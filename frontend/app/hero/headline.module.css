@@ -10,6 +10,13 @@
   font-size: clamp(2.1rem, 5.2vw, 4.2rem); text-shadow: 0 2px 18px rgb(70 25 15 / 0.3);
   animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
+/* marigold lettering with a brush stroke that sweeps in under it */
+.line mark {
+  color: #ffd169; padding-bottom: 0.02em;
+  background: linear-gradient(rgb(255 196 82 / 0.55), rgb(255 196 82 / 0.55)) left 92% / 100% 0.11em no-repeat;
+  animation: sweep 0.7s ease-out 0.8s both;
+}
+@keyframes sweep { from { background-size: 0% 0.11em; } }
 .more {
   font-weight: 500; font-size: 1.15rem; padding: 0.2rem 0.1rem 0.5rem; border-bottom: 1.5px solid currentColor; cursor: pointer;
   animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.35s both;
@@ -18,4 +25,4 @@
 
 @keyframes stay { 0% { opacity: 0; } 10%, 90% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
-@media (prefers-reduced-motion: reduce) { .wrap, .line, .more { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .wrap, .line, .line mark, .more { animation: none; } }

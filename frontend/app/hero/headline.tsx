@@ -17,7 +17,9 @@ export function Headline({ children }: { children: React.ReactNode }) {
   if (done) return children;
   return (
     <div className={`${s.wrap} ${font.className}`} style={{ "--hold": `${HOLD}ms` } as React.CSSProperties}>
-      <p className={s.line}>Your customers can now order just by chatting, by text or voice, in their own language.</p>
+      <p className={s.line}>
+        Your customers can now <mark>order</mark> just by <mark>chatting</mark>, by text or voice, in their own language.
+      </p>
       <button type="button" className={s.more} onClick={() => setDone(true)}>See how it works</button>
     </div>
   );
