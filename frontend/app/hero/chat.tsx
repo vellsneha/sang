@@ -37,7 +37,7 @@ function script(): Frame[] {
       frames.push({ chat, shown, typed, waiting, recording, hold });
     const type = (shown: number, line: string) => {
       let typed = "";
-      for (const { segment } of letters.segment(line)) step(shown, 25, typed += segment);
+      for (const { segment } of letters.segment(line)) step(shown, 70, typed += segment);
       step(shown, 200, typed);
     };
     step(0, 300);
