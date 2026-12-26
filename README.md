@@ -1,6 +1,6 @@
 # Sang
 
-Marketing and ordering for an independent grocery store in India.
+Helping neighbourhood grocery stores sell more, and making shopping as easy as a chat.
 
 ## What it does
 
