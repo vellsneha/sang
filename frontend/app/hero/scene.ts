@@ -310,16 +310,16 @@ export function createAisle(host: HTMLElement, onReady: () => void, onSettled: (
   // ---------- camera and drawing ----------
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const aim = new THREE.Vector2(), now = new THREE.Vector2();
-  // The opening move: look up at the garlands, then tilt and sink down to the aisle.
-  const HOLD = 250, GLIDE = 2200;
+  // The opening move: start among the marigold garlands, then drop slowly to the aisle.
+  const HOLD = 800, GLIDE = 4800;
   let frame = 0, shown = false, settled = false, started = 0;
   function draw() {
     frame = 0;
     now.lerp(aim, 0.06);
     const t = still.matches ? 1 : shown ? THREE.MathUtils.clamp((performance.now() - started - HOLD) / GLIDE, 0, 1) : 0;
-    const up = 1 - (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2); // 1 at the start, 0 once there, eased
-    camera.position.set(now.x * 0.25, EYE - now.y * 0.12 + up * 1.3, 0);
-    camera.rotation.x = up * 0.55;
+    const up = (1 + Math.cos(Math.PI * t)) / 2; // 1 at the start, 0 once there, eased
+    // Level with the flowers and a couple of steps closer to them, then down and back.
+    camera.position.set(now.x * 0.25, EYE - now.y * 0.12 + up * 1.7, -up * 2.2);
     renderer.render(scene, camera);
     if (!shown) { shown = true; started = performance.now(); onReady(); }
     if (t < 1) redraw();
