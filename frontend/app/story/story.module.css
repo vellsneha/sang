@@ -9,7 +9,7 @@
 .story h2 { font-size: clamp(2.3rem, 4.6vw, 3.8rem); letter-spacing: -0.012em; text-wrap: balance; }
 .story h3, .story dt { font-size: 1.55rem; }
 
-.part, .marketing, .demo { padding: clamp(5rem, 11vw, 9.5rem) max(1.5rem, calc((100% - 72rem) / 2)); }
+.part, .demo { padding: clamp(5rem, 11vw, 9.5rem) max(1.5rem, calc((100% - 72rem) / 2)); }
 .part + .part { border-top: 1px solid var(--rule); }
 .head { display: grid; gap: 1.4rem; align-items: end; }
 .head p { max-width: 38ch; color: var(--soft); }
@@ -51,20 +51,19 @@
 .example svg { width: 1.1rem; height: 1.1rem; color: var(--green); }
 @media (prefers-reduced-motion: reduce) { .node, .example, .flow > li::after { transition: none; } }
 
-.marketing { background: var(--green); color: var(--ivory); }
-.marketing .head p { color: #bfcbc2; }
-.posters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(0.6rem, 2.5vw, 2.5rem); width: 100%; max-width: 48rem; margin: clamp(3.5rem, 6vw, 5.5rem) auto 0; }
-/* each poster is framed by a fine brass arch */
-.poster {
-  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.6rem; text-align: center;
-  aspect-ratio: 3 / 4.3; padding: 0 0.5rem 12%; background: var(--ivory); color: var(--ink); line-height: 1.4;
-  outline: 1px solid var(--brass); outline-offset: -0.7rem; border-radius: 50% 50% 0 0 / 30% 30% 0 0;
-  font-size: clamp(0.75rem, 1.5vw, 1.2rem);
+/* a painted shop wall: vermilion with sun rays */
+.marketing {
+  overflow: hidden; color: #fdf6e6; text-align: center; padding: 0 1.5rem clamp(5rem, 9vw, 8rem);
+  background: repeating-conic-gradient(from 0deg at 50% 38%, rgb(255 200 90 / 0.09) 0 6deg, transparent 6deg 12deg), #b23a26;
 }
-.poster b { font-family: var(--display), serif; font-weight: 400; font-size: clamp(2.2rem, 6vw, 4.5rem); line-height: 1.1; color: var(--wine); }
-.poster:nth-child(2) { background: var(--wine); color: var(--ivory); }
-.poster:nth-child(2) b { color: #e6c78f; }
-.poster:nth-child(3) { background: #d8c6a3; }
+.ticker { display: flex; width: max-content; margin: 0 -1.5rem; background: #ffcb45; color: #7c1d18; font-size: 1.35rem; white-space: nowrap; animation: slide 28s linear infinite; }
+.ticker p { display: flex; }
+.ticker span { padding: 0.55rem 0; }
+.ticker span::after { content: "✺"; padding: 0 1.6rem; color: #b23a26; }
+@keyframes slide { to { translate: -50% 0; } }
+.campaign { padding-top: clamp(4rem, 8vw, 6.5rem); }
+.story .campaign h2 { max-width: 16ch; margin: 0 auto; font-size: clamp(2.6rem, 6.4vw, 5.2rem); line-height: 1.12; color: #ffe08a; text-shadow: 0.04em 0.06em 0 #6e1a12; }
+.campaign p { max-width: 46ch; margin: 1.2rem auto 0; color: #ffe9d6; }
 
 .demo { display: flex; flex-direction: column; align-items: center; gap: 1.6rem; text-align: center; background: var(--wine); color: var(--ivory); }
 .demo h2 { max-width: 18ch; }
@@ -84,12 +83,14 @@
 .call:focus-visible { outline: 2px solid var(--ivory); outline-offset: 4px; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
 
-/* the four steps really are in order, so they are numbered */
-.steps { display: grid; gap: 2rem; margin-top: clamp(4rem, 7vw, 6rem); list-style: none; counter-reset: step; }
-.steps li { counter-increment: step; border-top: 1px solid rgb(201 168 111 / 0.5); padding-top: 1.2rem; }
-.steps li::before { content: counter(step); font-family: var(--display), serif; font-size: 2.2rem; color: #e6c78f; }
-.steps p { color: #bfcbc2; font-size: 1.05rem; }
-.story .steps h3 { color: var(--ivory); font-size: 1.3rem; margin: 0.3rem 0; }
+/* the four steps as price tags strung up in a row */
+.steps { display: grid; gap: 1.6rem; max-width: 72rem; margin: clamp(4.5rem, 8vw, 6.5rem) auto 0; list-style: none; text-align: left; }
+.steps li { position: relative; padding: 2.6rem 1.4rem 1.5rem; background: #fdf6e6; color: #3a1c12; border-radius: 1.4rem 1.4rem 0.5rem 0.5rem; box-shadow: 0 14px 28px rgb(60 10 0 / 0.3); }
+.steps li::before { content: ""; position: absolute; top: 0.9rem; left: 50%; width: 0.9rem; height: 0.9rem; translate: -50% 0; border-radius: 50%; background: #b23a26; }
+.steps svg { width: 2.6rem; height: 2.6rem; color: #b23a26; }
+.story .steps h3 { margin: 0.8rem 0 0.2rem; color: #6e1a12; font-size: 1.3rem; }
+.steps p { font-size: 1.02rem; line-height: 1.55; }
+@media (prefers-reduced-motion: reduce) { .ticker { animation: none; } }
 
 .faq { display: grid; gap: 3rem; align-items: start; }
 .faq > div { border-top: 1px solid var(--ink); }

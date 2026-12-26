@@ -1,7 +1,9 @@
 /** Everything below the store: it slides up over the hero as the page scrolls. */
 import { DM_Sans, Mukta, Tiro_Devanagari_Hindi } from "next/font/google";
+import { BadgeCheck, FileSpreadsheet, Palette, Send } from "lucide-react";
 import chat from "../hero/chat.module.css";
 import { Flow } from "./flow";
+import { painted, Posters } from "./posters";
 import s from "./story.module.css";
 
 const display = Tiro_Devanagari_Hindi({ subsets: ["latin", "devanagari"], weight: "400", style: ["normal", "italic"], variable: "--display" });
@@ -14,11 +16,13 @@ const phone = (process.env.NEXT_PUBLIC_DEMO_PHONE || "+918143939688").replace(/[
 const whatsapp = `https://wa.me/${phone.replace("+", "")}?text=${encodeURIComponent("Hello! I would like a demo of Sang for my grocery store.")}`;
 
 const STEPS = [
-  ["Import your products", "Bring your list from a CSV or Excel file."],
-  ["Approve your prices", "No price goes on a poster until you say so."],
-  ["Create the poster", "In WhatsApp status, square or landscape size."],
-  ["Share it", "Download and send it on WhatsApp."],
-];
+  ["Import your products", "Bring your list from a CSV or Excel file.", FileSpreadsheet],
+  ["Approve your prices", "No price goes on a poster until you say so.", BadgeCheck],
+  ["Create the poster", "In WhatsApp status, square or landscape size.", Palette],
+  ["Share it", "Download and send it on WhatsApp.", Send],
+] as const;
+
+const SHOUTS = ["Weekend offer", "ताज़ा माल", "కొత్త స్టాక్", "Fresh stock", "त्योहार ऑफ़र", "పండగ ఆఫర్"];
 
 const QUESTIONS = [
   ["Do I need to change my billing software?", "No. Keep using what you have. You only bring your product list, as a CSV or Excel file."],
@@ -51,12 +55,6 @@ const PhoneIcon = () => (
     <path d="M9 5l5 1 2 6-3 2c1.5 3 4 5.5 7 7l2-3 6 2 1 5c-1 2-3 2.5-5 2C13 25 7 17 7 9c0-2 .5-3 2-4z" />
   </svg>
 );
-
-const POSTERS = [
-  { lang: "en", offer: "This weekend", item: "Sugar, 1 kg" },
-  { lang: "hi", offer: "इस वीकेंड", item: "चीनी, 1 किलो" },
-  { lang: "te", offer: "ఈ వారాంతం", item: "చక్కెర, 1 కిలో" },
-];
 
 /** The items as they appear in the chat, drawn with the same styles as the cart in the hero. */
 function Cart() {
@@ -126,22 +124,18 @@ export function Story() {
       </section>
 
       <section className={s.marketing} aria-labelledby="marketing">
-        <div className={s.head}>
-          <h2 id="marketing">Marketing, with posters made for your store</h2>
-          <p>Pick your offers and receive a poster in English, Hindi or Telugu. Nothing goes out until you have seen it.</p>
+        <div className={`${s.ticker} ${painted.className}`} aria-hidden="true">
+          {[0, 1].map(copy => <p key={copy}>{SHOUTS.map(shout => <span key={shout}>{shout}</span>)}</p>)}
         </div>
-        <div className={s.posters} aria-hidden="true">
-          {POSTERS.map(p => (
-            <div key={p.lang} lang={p.lang} className={s.poster}>
-              <span>{p.offer}</span>
-              <b>₹46</b>
-              <span>{p.item}</span>
-            </div>
-          ))}
+        <div className={s.campaign}>
+          <h2 id="marketing" style={{ fontFamily: painted.style.fontFamily }}>Put your offers on every phone</h2>
+          <p>Posters made for your store, in English, Hindi or Telugu. Pick your offers, check the poster, and share it.</p>
         </div>
+        <Posters />
         <ol className={s.steps}>
-          {STEPS.map(([title, text]) => (
+          {STEPS.map(([title, text, Icon]) => (
             <li key={title}>
+              <Icon aria-hidden="true" strokeWidth={1.6} />
               <h3>{title}</h3>
               <p>{text}</p>
             </li>
