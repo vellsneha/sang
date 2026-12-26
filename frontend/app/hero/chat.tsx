@@ -8,13 +8,13 @@ import s from "./chat.module.css";
 const font = DM_Sans({ subsets: ["latin"] }); // Hindi and Telugu fall back to the system's fonts
 
 const CHATS = [
-  { lang: "en", name: "English", placeholder: "Message", order: "2 bread, 1 milk and 12 eggs please",
+  { lang: "en", name: "English", letter: "A", placeholder: "Message", order: "2 bread, 1 milk and 12 eggs please",
     cart: "Your cart", count: "3 products", items: ["Bread", "Milk", "Eggs"], note: "Sample items · No payment required",
     confirm: "Confirm my order", done: "Demo order confirmed!", preview: "This is only a preview. No order was sent to a store." },
-  { lang: "hi", name: "हिन्दी", placeholder: "संदेश", order: "2 ब्रेड, 1 दूध और 12 अंडे चाहिए",
+  { lang: "hi", name: "हिन्दी", letter: "अ", placeholder: "संदेश", order: "2 ब्रेड, 1 दूध और 12 अंडे चाहिए",
     cart: "आपका कार्ट", count: "3 सामान", items: ["ब्रेड", "दूध", "अंडे"], note: "नमूना सामान · कोई भुगतान नहीं",
     confirm: "ऑर्डर पक्का कर दीजिए", done: "डेमो ऑर्डर पक्का हो गया!", preview: "यह सिर्फ़ एक झलक है। दुकान को कोई ऑर्डर नहीं भेजा गया।" },
-  { lang: "te", name: "తెలుగు", placeholder: "సందేశం", order: "2 బ్రెడ్, 1 పాలు, 12 గుడ్లు కావాలి",
+  { lang: "te", name: "తెలుగు", letter: "అ", placeholder: "సందేశం", order: "2 బ్రెడ్, 1 పాలు, 12 గుడ్లు కావాలి",
     cart: "మీ కార్ట్", count: "3 వస్తువులు", items: ["బ్రెడ్", "పాలు", "గుడ్లు"], note: "నమూనా వస్తువులు · చెల్లింపు అవసరం లేదు",
     confirm: "నా ఆర్డర్ ఖరారు చేయండి", done: "డెమో ఆర్డర్ ఖరారైంది!", preview: "ఇది ప్రివ్యూ మాత్రమే. షాప్‌కి ఆర్డర్ పంపలేదు." },
 ];
@@ -94,8 +94,9 @@ export function Chat() {
         <b>Kirana Store</b>
         <div className={s.languages} role="group" aria-label="Language of the sample chat">
           {CHATS.map((c, i) => (
-            <button key={c.lang} type="button" lang={c.lang} aria-pressed={i === frame.chat} onClick={() => pick(i)}>
-              {c.name}
+            <button key={c.lang} type="button" lang={c.lang} aria-pressed={i === frame.chat} aria-label={c.name} title={c.name}
+              onClick={() => pick(i)}>
+              {c.letter}
             </button>
           ))}
         </div>
