@@ -78,11 +78,11 @@ export function Chat() {
     <div className={s.chat}>
       {/* Screen readers get the whole conversation once, not letter by letter. */}
       <ul className="sr-only" aria-label="A sample order by chat">
-        {CHATS[0].lines.map((line, i) => <li key={line}>{i % 2 ? "Sang AI: " : "Customer: "}{line}</li>)}
+        {CHATS[0].lines.map((line, i) => <li key={line}>{i % 2 ? "Kirana Store: " : "Customer: "}{line}</li>)}
       </ul>
       <header>
-        <span className={s.avatar} aria-hidden="true">S</span>
-        <b>Sang AI</b>
+        <span className={s.avatar} aria-hidden="true">K</span>
+        <b>Kirana Store</b>
         <button type="button" onClick={() => setPaused(!paused)}>{paused ? "Play" : "Pause"}</button>
       </header>
       <div className={s.thread} lang={chat.lang} aria-hidden="true">

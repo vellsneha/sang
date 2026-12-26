@@ -1,5 +1,5 @@
 .chat {
-  position: absolute; left: 50%; bottom: clamp(0.75rem, 2.5svh, 2rem); translate: -50% 0;
+  position: absolute; left: 50%; bottom: clamp(1.5rem, 11svh, 8rem); translate: -50% 0;
   width: min(25rem, 100% - 1.5rem); height: min(18rem, 46svh);
   display: flex; flex-direction: column; overflow: hidden; color: #3a2c20; font-size: 0.95rem; line-height: 1.45;
   background: rgb(255 250 241 / 0.86); backdrop-filter: blur(14px);
