@@ -23,10 +23,10 @@ const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 const between = (a: number, b: number) => a + random() * (b - a);
 const choose = <T,>(list: T[]) => list[Math.floor(random() * list.length)];
 
-export function createAisle(host: HTMLElement) {
+export function createAisle(host: HTMLElement, onReady: () => void) {
   seed = 7;
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.domElement.style.display = "block";
   host.appendChild(renderer.domElement);
 
@@ -144,7 +144,7 @@ export function createAisle(host: HTMLElement) {
 
   // ---------- floor: pale, with a faint soft reflection ----------
   const floor = new Reflector(new THREE.PlaneGeometry(19, 44), {
-    textureWidth: 1024, textureHeight: 1024,
+    textureWidth: 512, textureHeight: 512,
     shader: {
       name: "SoftFloor",
       uniforms: {
@@ -309,12 +309,13 @@ export function createAisle(host: HTMLElement) {
   // ---------- camera and drawing ----------
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const aim = new THREE.Vector2(), now = new THREE.Vector2();
-  let frame = 0;
+  let frame = 0, shown = false;
   function draw() {
     frame = 0;
     now.lerp(aim, 0.06);
     camera.position.set(now.x * 0.25, EYE - now.y * 0.12, 0);
     renderer.render(scene, camera);
+    if (!shown) { shown = true; onReady(); }
     if (now.distanceTo(aim) > 0.001) redraw(); // draw only while something moves
   }
   function redraw() { frame ||= requestAnimationFrame(draw); }

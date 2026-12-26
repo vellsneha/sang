@@ -37,18 +37,18 @@ function script(): Frame[] {
       frames.push({ chat, shown, typed, waiting, recording, hold });
     const type = (shown: number, line: string) => {
       let typed = "";
-      for (const { segment } of letters.segment(line)) step(shown, 55, typed += segment);
-      step(shown, 500, typed);
+      for (const { segment } of letters.segment(line)) step(shown, 25, typed += segment);
+      step(shown, 200, typed);
     };
-    step(0, 900);
+    step(0, 300);
     type(0, order);
-    step(1, 400);
-    step(1, 1200, "", true);
-    step(2, 2400);
-    for (let tick = 1; tick <= 12; tick++) step(2, 200, "", false, tick); // speaking
-    step(3, 700);
-    step(3, 1200, "", true);
-    step(4, 4500);
+    step(1, 150);
+    step(1, 500, "", true);
+    step(2, 1100);
+    for (let tick = 1; tick <= 10; tick++) step(2, 100, "", false, tick); // speaking
+    step(3, 350);
+    step(3, 500, "", true);
+    step(4, 2500);
     return frames;
   });
 }
@@ -138,7 +138,7 @@ export function Chat() {
           {frame.recording ? (
             <div className={s.recording}>
               <b />
-              <small>0:0{Math.ceil(frame.recording / 6)}</small>
+              <small>0:0{Math.ceil(frame.recording / 5)}</small>
               <Wave />
             </div>
           ) : (

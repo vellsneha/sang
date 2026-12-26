@@ -1,4 +1,5 @@
 .chat {
+  animation: appear 0.5s ease-out both;
   position: absolute; left: 50%; bottom: clamp(1rem, 8svh, 6rem); translate: -50% 0;
   width: min(25rem, 100% - 1.5rem); height: min(27rem, 62svh);
   display: flex; flex-direction: column; overflow: hidden; color: #1d2f29; font-size: 0.95rem; line-height: 1.45;
@@ -59,8 +60,9 @@
 .voice small { color: #5c6662; font-size: 0.75rem; }
 .thread .voice p { max-width: none; margin: 0.2rem 0 0; padding: 0; font-size: 0.82rem; color: #46544e; }
 
+@keyframes appear { from { opacity: 0; } }
 @keyframes rise { from { opacity: 0; translate: 0 8px; } }
 @keyframes blink { 50% { opacity: 0.25; } }
 @keyframes speak { from { scale: 1 0.25; } }
 @keyframes ripple { from { box-shadow: 0 0 0 0 rgb(192 69 58 / 0.5); } to { box-shadow: 0 0 0 0.7rem rgb(192 69 58 / 0); } }
-@media (prefers-reduced-motion: reduce) { .thread > *, .dots i, .typing::after, .wave i, .live, .recording > b { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .chat, .thread > *, .dots i, .typing::after, .wave i, .live, .recording > b { animation: none; } }

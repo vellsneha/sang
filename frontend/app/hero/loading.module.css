@@ -1,0 +1,16 @@
+/* Marigolds bobbing while the store is built. Only transforms move, so it stays smooth while the page is busy. */
+.loading {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 0.9rem; color: #6d5a46; pointer-events: none;
+  transition: opacity 0.4s, visibility 0.4s;
+}
+.done { opacity: 0; visibility: hidden; }
+.loading span { display: flex; gap: 0.5rem; }
+.loading i { width: 1.1rem; height: 1.1rem; border-radius: 50%; background: #f08a12; animation: bob 0.9s ease-in-out infinite; }
+.loading i:nth-child(even) { background: #f7bd1d; }
+.loading i:nth-child(2) { animation-delay: 0.1s; }
+.loading i:nth-child(3) { animation-delay: 0.2s; }
+.loading i:nth-child(4) { animation-delay: 0.3s; }
+.loading i:nth-child(5) { animation-delay: 0.4s; }
+@keyframes bob { 50% { transform: translateY(-0.7rem); } }
+@media (prefers-reduced-motion: reduce) { .loading i { animation: none; } }
