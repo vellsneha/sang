@@ -42,40 +42,20 @@ const POSTERS = [
   { lang: "te", offer: "ఈ వారాంతం", item: "చక్కెర, 1 కిలో" },
 ];
 
-/** How an order looks in the chat, drawn with the same styles as the one in the hero. */
-function ChatExample() {
+/** The items as they appear in the chat, drawn with the same styles as the cart in the hero. */
+function Cart() {
   return (
-    <figure className={`${chat.chat} ${s.mock} ${chatFont.className}`} aria-label="A sample order in the chat">
-      <header>
-        <span className={chat.avatar} aria-hidden="true">K</span>
-        <b>Kirana Store</b>
-      </header>
-      <div className={chat.thread}>
-        <div className={`${chat.customer} ${chat.voice}`}>
-          <div>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor" /></svg>
-            <span className={chat.wave} aria-hidden="true">
-              {[6, 11, 17, 9, 19, 13, 7, 16, 20, 10, 14, 8, 18, 12, 6, 15, 9, 5].map((h, i) => <i key={i} style={{ height: h }} />)}
-            </span>
-            <small>0:04</small>
-          </div>
-          <p lang="hi-Latn">“Bhaiya, 2 kilo chawal aur ek litre doodh bhej do”</p>
-        </div>
-        <div className={chat.cart}>
-          <div className={chat.title}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l3 4v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7l3-4ZM3 7h18M16 11a4 4 0 0 1-8 0" /></svg>
-            <b>Your cart</b>
-            <small>2 products</small>
-          </div>
-          <ul>
-            <li><span aria-hidden="true">🍚</span>Rice<b>2 kg</b></li>
-            <li><span aria-hidden="true">🥛</span>Milk<b>1 L</b></li>
-          </ul>
-        </div>
-        <p className={chat.customer}>Confirm order</p>
-        <p className={chat.store}>Order confirmed! ✅</p>
+    <div className={`${chat.cart} ${s.cart} ${chatFont.className}`}>
+      <div className={chat.title}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l3 4v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7l3-4ZM3 7h18M16 11a4 4 0 0 1-8 0" /></svg>
+        <b>Your cart</b>
+        <small>2 products</small>
       </div>
-    </figure>
+      <ul>
+        <li><span aria-hidden="true">🍚</span>Rice<b>2 kg</b></li>
+        <li><span aria-hidden="true">🥛</span>Milk<b>1 L</b></li>
+      </ul>
+    </div>
   );
 }
 
@@ -88,22 +68,34 @@ export function Story() {
           <p>It does the listening, writing and designing, so you can look after the counter.</p>
         </div>
 
-        <div className={s.example}>
-          <div className={s.points}>
-            <div>
-              <h3>It understands everyday talk</h3>
-              <p>Typed or spoken, in the words your customers already use.</p>
+        <figure className={s.change}>
+          <div>
+            <div className={s.voice} aria-hidden="true">
+              {[8, 16, 26, 14, 30, 20, 34, 18, 26, 12, 22, 30, 16, 9].map((h, i) => <i key={i} style={{ height: h, animationDelay: `${i * 90}ms` }} />)}
             </div>
-            <div>
-              <h3>It writes the order for you</h3>
-              <p>A clear list arrives, ready to accept and pack.</p>
-            </div>
-            <div>
-              <h3>It replies in their language</h3>
-              <p>Customers read or hear the answer the way they asked.</p>
-            </div>
+            <blockquote lang="hi-Latn">“Bhaiya, 2 kilo chawal aur ek litre doodh bhej do.”</blockquote>
+            <figcaption>What your customer says</figcaption>
           </div>
-          <ChatExample />
+          <span className={s.arrow} aria-hidden="true">→</span>
+          <div>
+            <Cart />
+            <figcaption>What reaches you</figcaption>
+          </div>
+        </figure>
+
+        <div className={s.points}>
+          <div>
+            <h3>It understands everyday talk</h3>
+            <p>Typed or spoken, in the words your customers already use.</p>
+          </div>
+          <div>
+            <h3>It writes the order for you</h3>
+            <p>A clear list arrives, ready to accept and pack.</p>
+          </div>
+          <div>
+            <h3>It replies in their language</h3>
+            <p>Customers read or hear the answer the way they asked.</p>
+          </div>
         </div>
       </section>
 
