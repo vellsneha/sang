@@ -68,20 +68,22 @@ export function Story() {
           <p>It does the listening, writing and designing, so you can look after the counter.</p>
         </div>
 
-        <figure className={s.change}>
-          <div>
+        <div className={s.change}>
+          <div className={s.side}>
+            <p className={s.label}>What your customer says</p>
+            <div>
             <div className={s.voice} aria-hidden="true">
               {[8, 16, 26, 14, 30, 20, 34, 18, 26, 12, 22, 30, 16, 9].map((h, i) => <i key={i} style={{ height: h, animationDelay: `${i * 90}ms` }} />)}
             </div>
             <blockquote lang="hi-Latn">“Bhaiya, 2 kilo chawal aur ek litre doodh bhej do.”</blockquote>
-            <figcaption>What your customer says</figcaption>
+            </div>
           </div>
           <span className={s.arrow} aria-hidden="true">→</span>
-          <div>
+          <div className={s.side}>
+            <p className={s.label}>What reaches you</p>
             <Cart />
-            <figcaption>What reaches you</figcaption>
           </div>
-        </figure>
+        </div>
 
         <div className={s.points}>
           <div>
