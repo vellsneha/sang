@@ -28,7 +28,7 @@
 
 .points { display: grid; gap: 2.5rem; }
 .points > div { border-top: 1px solid var(--rule); padding-top: 1.5rem; }
-.points p, .owner dd, .makers dd { color: var(--soft); }
+.points p, .owner dd, .makers dd, .faq p { color: var(--soft); }
 .points p { margin-top: 0.6rem; max-width: 34ch; }
 
 .owner { display: grid; gap: 3.5rem; align-items: center; }
@@ -83,11 +83,30 @@
 .makers dd { font-size: 1.05rem; line-height: 1.55; }
 .demo p { color: #d3bfc1; max-width: 42ch; }
 .call { margin-top: 1.4rem; padding: 1rem 3rem; border: 1px solid #c9a86f; color: #ecd6a8; font-weight: 400; letter-spacing: 0.02em; transition: background 0.25s, color 0.25s; }
-.call:not(:disabled):hover { background: #e6c78f; color: var(--wine); }
+.call:hover { background: #e6c78f; color: var(--wine); }
 .call:focus-visible { outline: 2px solid var(--ivory); outline-offset: 4px; }
-.demo small { color: #a88f93; font-size: 0.85rem; }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
+
+/* the four steps really are in order, so they are numbered */
+.steps { display: grid; gap: 2rem; margin-top: clamp(4rem, 7vw, 6rem); list-style: none; counter-reset: step; }
+.steps li { counter-increment: step; border-top: 1px solid rgb(201 168 111 / 0.5); padding-top: 1.2rem; }
+.steps li::before { content: counter(step); font-family: var(--display), serif; font-size: 2.2rem; color: #e6c78f; }
+.steps p { color: #bfcbc2; font-size: 1.05rem; }
+.story .steps h3 { color: var(--ivory); font-size: 1.3rem; margin: 0.3rem 0; }
+
+.faq { display: grid; gap: 3rem; align-items: start; }
+.faq > div { border-top: 1px solid var(--ink); }
+.faq details { border-bottom: 1px solid var(--rule); }
+.faq summary { display: flex; justify-content: space-between; gap: 1.5rem; padding: 1.4rem 0; font-family: var(--display), serif; font-size: 1.35rem; line-height: 1.35; cursor: pointer; list-style: none; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; color: var(--brass); }
+.faq details[open] summary::after { content: "\2212"; }
+.faq summary:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.faq p { max-width: 58ch; padding-bottom: 1.5rem; }
 
 @media (min-width: 52rem) {
+  .steps { grid-template-columns: repeat(4, 1fr); }
+  .faq { grid-template-columns: 5fr 7fr; column-gap: 4rem; }
   .head { grid-template-columns: 7fr 5fr; column-gap: 4rem; }
   /* both headings share one row, so they always line up */
   .change { grid-template-columns: 6fr auto 5fr; grid-template-rows: auto auto; column-gap: 3rem; }

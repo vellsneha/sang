@@ -9,8 +9,23 @@ const body = Mukta({ subsets: ["latin", "devanagari"], weight: ["300", "400", "5
 
 const chatFont = DM_Sans({ subsets: ["latin"] });
 
-/** Digits with country code, e.g. +919876543210. Set in frontend/.env.local. */
-const phone = (process.env.NEXT_PUBLIC_DEMO_PHONE ?? "").replace(/[^\d+]/g, "");
+/** The demo number, digits with country code. NEXT_PUBLIC_DEMO_PHONE in frontend/.env.local overrides it. */
+const phone = (process.env.NEXT_PUBLIC_DEMO_PHONE || "+918143939688").replace(/[^\d+]/g, "");
+const whatsapp = `https://wa.me/${phone.replace("+", "")}?text=${encodeURIComponent("Hello! I would like a demo of Sang for my grocery store.")}`;
+
+const STEPS = [
+  ["Import your products", "Bring your list from a CSV or Excel file."],
+  ["Approve your prices", "No price goes on a poster until you say so."],
+  ["Create the poster", "In WhatsApp status, square or landscape size."],
+  ["Share it", "Download and send it on WhatsApp."],
+];
+
+const QUESTIONS = [
+  ["Do I need to change my billing software?", "No. Keep using what you have. You only bring your product list, as a CSV or Excel file."],
+  ["Which languages can I use?", "Customers order in their own language. Posters are made in English, Hindi and Telugu."],
+  ["Who approves prices and posters?", "You do. No price goes on a poster until you approve it, and you check each poster before sharing."],
+  ["Is my store data safe?", "Your costs, margins, sales and stock are never sent to any AI or messaging service. Typed messages have personal details and prices filtered out first; voice notes are sent as spoken so they can be understood."],
+];
 
 /** The model names are the ones the backend calls; keep them in step. */
 const MAKERS = [
@@ -138,6 +153,14 @@ export function Story() {
             </div>
           ))}
         </div>
+        <ol className={s.steps}>
+          {STEPS.map(([title, text]) => (
+            <li key={title}>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section className={s.part} aria-labelledby="ai">
@@ -168,15 +191,25 @@ export function Story() {
         </div>
       </section>
 
+      <section className={`${s.part} ${s.faq}`} aria-labelledby="questions">
+        <h2 id="questions">Questions shop owners ask</h2>
+        <div>
+          {QUESTIONS.map(([question, answer]) => (
+            <details key={question} name="faq">
+              <summary>{question}</summary>
+              <p>{answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
       <section className={s.demo} aria-labelledby="demo">
         <h2 id="demo">See it working for your store</h2>
         <p>A short call is all it takes. Tell us what you sell and we will show you.</p>
-        {phone ? <a className={s.call} href={`tel:${phone}`}><PhoneIcon />Book a demo call</a> : (
-          <>
-            <button type="button" className={s.call} disabled><PhoneIcon />Book a demo call</button>
-            <small>Add your phone number to switch this button on.</small>
-          </>
-        )}
+        <div className={s.actions}>
+          <a className={s.call} href={`tel:${phone}`}><PhoneIcon />Book a demo call</a>
+          <a className={s.call} href={whatsapp} target="_blank" rel="noreferrer">Chat on WhatsApp</a>
+        </div>
       </section>
     </div>
   );

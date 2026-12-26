@@ -34,7 +34,7 @@ Needs Docker, uv, pnpm and Google Chrome.
 4. In `frontend/`: `pnpm install && pnpm build`
 5. `./start.sh` and open http://127.0.0.1:3100
 
-The front page is a public marketing page; store staff sign in at `/login`. For its demo call button, put
-`NEXT_PUBLIC_DEMO_PHONE=` and the number with country code in `frontend/.env.local`, then build again.
+The front page is a public marketing page; store staff sign in at `/login`. To change the number behind its
+demo buttons, put `NEXT_PUBLIC_DEMO_PHONE=` with the country code in `frontend/.env.local`, then build again.
 
 Tests: `.venv/bin/pytest` in `backend/`.
