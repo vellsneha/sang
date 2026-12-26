@@ -1,0 +1,16 @@
+*.chr
+data/
+var/
+.env
+.venv/
+node_modules/
+.next/
+__pycache__/
+.pytest_cache/
+next-env.d.ts
+tsconfig.tsbuildinfo
+cred
+sample posters/
+.DS_Store
+IMPLEMENTATION_PLAN.md
+ARCHITECTURE.md
