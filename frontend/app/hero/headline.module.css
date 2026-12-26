@@ -11,6 +11,7 @@
   animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 .line mark { color: #f0d39a; background: none; }
+.own { display: block; margin-top: 0.15em; color: #f0d39a; font-size: 1.35em; line-height: 1.25; }
 .more {
   font-weight: 500; font-size: 1.15rem; padding: 0.2rem 0.1rem 0.5rem; border-bottom: 1.5px solid currentColor; cursor: pointer;
   animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.35s both;
