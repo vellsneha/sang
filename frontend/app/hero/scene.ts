@@ -215,8 +215,8 @@ export function createAisle(host: HTMLElement) {
   const bulb = flat({ color: "#fff3cf", fog: false });
   const dome = new THREE.CylinderGeometry(0.07, 0.24, 0.2, 24, 1, true);
   shade.side = THREE.DoubleSide;
-  for (const x of [-6, -3.5, 3.5, 6]) {
-    for (let z = Math.abs(x) > 4 ? -8.4 : -6; z > DOOR + 1; z -= 3.2) {
+  for (const x of [-3.8, 3.8]) {
+    for (const z of [-6.2, -11.4]) {
       box(0.008, 1.0, 0.008, cord, x, 4.1, z);
       add(dome, shade, x, 3.54, z).scale.setScalar(1.35);
       add(new THREE.SphereGeometry(0.11, 16, 12), bulb, x, 3.44, z);

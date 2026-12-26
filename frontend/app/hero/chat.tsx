@@ -9,14 +9,14 @@ const font = DM_Sans({ subsets: ["latin"] }); // Hindi and Telugu fall back to t
 
 const CHATS = [
   { lang: "en", name: "English", letter: "A", placeholder: "Message", order: "2 bread, 1 milk and 12 eggs please",
-    cart: "Your cart", count: "3 products", items: ["Bread", "Milk", "Eggs"], note: "Sample items · No payment required",
-    confirm: "Confirm my order", done: "Demo order confirmed!", preview: "This is only a preview. No order was sent to a store." },
+    cart: "Your cart", count: "3 products", items: ["Bread", "Milk", "Eggs"],
+    confirm: "Confirm my order", done: "Order confirmed!" },
   { lang: "hi", name: "हिन्दी", letter: "अ", placeholder: "संदेश", order: "2 ब्रेड, 1 दूध और 12 अंडे चाहिए",
-    cart: "आपका कार्ट", count: "3 सामान", items: ["ब्रेड", "दूध", "अंडे"], note: "नमूना सामान · कोई भुगतान नहीं",
-    confirm: "ऑर्डर पक्का कर दीजिए", done: "डेमो ऑर्डर पक्का हो गया!", preview: "यह सिर्फ़ एक झलक है। दुकान को कोई ऑर्डर नहीं भेजा गया।" },
+    cart: "आपका कार्ट", count: "3 सामान", items: ["ब्रेड", "दूध", "अंडे"],
+    confirm: "ऑर्डर पक्का कर दीजिए", done: "ऑर्डर पक्का हो गया!" },
   { lang: "te", name: "తెలుగు", letter: "అ", placeholder: "సందేశం", order: "2 బ్రెడ్, 1 పాలు, 12 గుడ్లు కావాలి",
-    cart: "మీ కార్ట్", count: "3 వస్తువులు", items: ["బ్రెడ్", "పాలు", "గుడ్లు"], note: "నమూనా వస్తువులు · చెల్లింపు అవసరం లేదు",
-    confirm: "నా ఆర్డర్ ఖరారు చేయండి", done: "డెమో ఆర్డర్ ఖరారైంది!", preview: "ఇది ప్రివ్యూ మాత్రమే. షాప్‌కి ఆర్డర్ పంపలేదు." },
+    cart: "మీ కార్ట్", count: "3 వస్తువులు", items: ["బ్రెడ్", "పాలు", "గుడ్లు"],
+    confirm: "నా ఆర్డర్ ఖరారు చేయండి", done: "ఆర్డర్ ఖరారైంది!" },
 ];
 const PICTURES = ["🍞", "🥛", "🥚"];
 const AMOUNTS = [2, 1, 12];
@@ -87,7 +87,7 @@ export function Chat() {
       {/* Screen readers get the whole conversation once, not letter by letter. */}
       <p className="sr-only">
         A sample order by chat. Customer: {english.order}. {english.cart}: {english.items.map((name, i) => `${name} × ${AMOUNTS[i]}`).join(", ")}.
-        Customer: {english.confirm}. {english.done} {english.preview}
+        Customer: {english.confirm}. {english.done}
       </p>
       <header>
         <span className={s.avatar} aria-hidden="true">K</span>
@@ -115,11 +115,10 @@ export function Chat() {
                 <li key={name}><span>{PICTURES[i]}</span>{name}<b>× {AMOUNTS[i]}</b></li>
               ))}
             </ul>
-            <small>{chat.note}</small>
           </div>
         )}
         {frame.shown >= 3 && <p className={s.customer}>{chat.confirm}</p>}
-        {frame.shown >= 4 && <p className={s.store}>{chat.done} ✅<small>{chat.preview}</small></p>}
+        {frame.shown >= 4 && <p className={s.store}>{chat.done} ✅</p>}
         {frame.waiting && <p className={`${s.store} ${s.dots}`}><i /><i /><i /></p>}
       </div>
       <div className={s.input} lang={chat.lang} aria-hidden="true">
