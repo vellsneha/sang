@@ -8,13 +8,13 @@ import s from "./chat.module.css";
 const font = DM_Sans({ subsets: ["latin"] }); // Hindi and Telugu fall back to the system's fonts
 
 const CHATS = [
-  { lang: "en", placeholder: "Message", order: "2 bread, 1 milk and 12 eggs please",
+  { lang: "en", name: "English", placeholder: "Message", order: "2 bread, 1 milk and 12 eggs please",
     cart: "Your cart", count: "3 products", items: ["Bread", "Milk", "Eggs"], note: "Sample items · No payment required",
     confirm: "Confirm my order", done: "Demo order confirmed!", preview: "This is only a preview. No order was sent to a store." },
-  { lang: "hi", placeholder: "संदेश", order: "2 ब्रेड, 1 दूध और 12 अंडे चाहिए",
+  { lang: "hi", name: "हिन्दी", placeholder: "संदेश", order: "2 ब्रेड, 1 दूध और 12 अंडे चाहिए",
     cart: "आपका कार्ट", count: "3 सामान", items: ["ब्रेड", "दूध", "अंडे"], note: "नमूना सामान · कोई भुगतान नहीं",
     confirm: "ऑर्डर पक्का कर दीजिए", done: "डेमो ऑर्डर पक्का हो गया!", preview: "यह सिर्फ़ एक झलक है। दुकान को कोई ऑर्डर नहीं भेजा गया।" },
-  { lang: "te", placeholder: "సందేశం", order: "2 బ్రెడ్, 1 పాలు, 12 గుడ్లు కావాలి",
+  { lang: "te", name: "తెలుగు", placeholder: "సందేశం", order: "2 బ్రెడ్, 1 పాలు, 12 గుడ్లు కావాలి",
     cart: "మీ కార్ట్", count: "3 వస్తువులు", items: ["బ్రెడ్", "పాలు", "గుడ్లు"], note: "నమూనా వస్తువులు · చెల్లింపు అవసరం లేదు",
     confirm: "నా ఆర్డర్ ఖరారు చేయండి", done: "డెమో ఆర్డర్ ఖరారైంది!", preview: "ఇది ప్రివ్యూ మాత్రమే. షాప్‌కి ఆర్డర్ పంపలేదు." },
 ];
@@ -53,22 +53,31 @@ function script(): Frame[] {
 export function Chat() {
   const [frames, setFrames] = useState<Frame[]>([]);
   const [at, setAt] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [picked, setPicked] = useState(false);
+  const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   useEffect(() => {
     const all = script();
     setFrames(all);
     // With reduced motion, show one finished conversation and leave it still.
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (still()) {
+      setPicked(true);
       setAt(all.findIndex(f => f.shown === 4));
-      setPaused(true);
     }
   }, []);
   useEffect(() => {
-    if (paused || !frames.length) return;
-    const timer = setTimeout(() => setAt(i => (i + 1) % frames.length), frames[at].hold);
+    if (!frames.length) return;
+    // Languages take turns until the visitor picks one; that one plays once and stays.
+    const next = (at + 1) % frames.length;
+    if (picked && frames[next].chat !== frames[at].chat) return;
+    const timer = setTimeout(() => setAt(next), frames[at].hold);
     return () => clearTimeout(timer);
-  }, [frames, at, paused]);
+  }, [frames, at, picked]);
+
+  function pick(chat: number) {
+    setPicked(true);
+    setAt(frames.findIndex(f => f.chat === chat && (!still() || f.shown === 4)));
+  }
 
   const frame = frames[at] ?? { chat: 0, shown: 0, typed: "", waiting: false };
   const chat = CHATS[frame.chat];
@@ -83,7 +92,13 @@ export function Chat() {
       <header>
         <span className={s.avatar} aria-hidden="true">K</span>
         <b>Kirana Store</b>
-        <button type="button" onClick={() => setPaused(!paused)}>{paused ? "Play" : "Pause"}</button>
+        <div className={s.languages} role="group" aria-label="Language of the sample chat">
+          {CHATS.map((c, i) => (
+            <button key={c.lang} type="button" lang={c.lang} aria-pressed={i === frame.chat} onClick={() => pick(i)}>
+              {c.name}
+            </button>
+          ))}
+        </div>
       </header>
       <div className={s.thread} lang={chat.lang} aria-hidden="true">
         {frame.shown >= 1 && <p className={s.customer}>{chat.order}</p>}
