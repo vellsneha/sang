@@ -5,11 +5,12 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
+import { addEntrance, DOOR } from "./entrance";
 import { banner, canvasTexture } from "./textures";
 
 const EYE = 1.75;
 const AISLE = 1.45;          // half the width of the floor between shelves
-const NEAR = 0.8, FAR = 22;  // how deep the shelving runs
+const NEAR = 0.8, FAR = 12.5;  // how deep the shelving runs
 const SHELVES = [0.14, 0.64, 1.14, 1.64];
 const MIST = "#f1e2c6";
 
@@ -163,15 +164,14 @@ export function createAisle(host: HTMLElement) {
   floor.position.z = -20;
   scene.add(floor);
 
-  // ---------- a plain ceiling, three soft light strips and a far wall ----------
+  // ---------- a plain ceiling and three soft light strips, ending at the entrance ----------
   const plane = (w: number, h: number) => new THREE.PlaneGeometry(w, h);
-  add(plane(14, 44), lambert({ color: "#f6e9cd", emissive: "#6b6048" }), 0, 4.6, -20).rotation.x = Math.PI / 2;
+  add(plane(14, 2 - DOOR), lambert({ color: "#f6e9cd", emissive: "#6b6048" }), 0, 4.6, (2 + DOOR) / 2).rotation.x = Math.PI / 2;
   const beam = lambert({ color: "#b98552", emissive: "#3a2814" });
-  for (let z = -4; z > -32; z -= 4) box(14, 0.16, 0.12, beam, 0, 4.52, z);
+  for (let z = -4; z > DOOR; z -= 4) box(14, 0.16, 0.12, beam, 0, 4.52, z);
   const lamp = flat({ color: "#fffaf0", fog: false, transparent: true, opacity: 0.95 });
-  for (const x of [-2.6, 0, 2.6]) box(0.09, 0.04, 26, lamp, x, 4.3, -15);
-  add(plane(14, 5), lambert({ color: "#d9a066" }), 0, 2.3, -31);
-  for (const side of [-1, 1]) add(plane(44, 5), back, side * 7, 2.3, -20).rotation.y = -side * Math.PI / 2;
+  for (const x of [-2.6, 0, 2.6]) box(0.09, 0.04, -DOOR - 1.5, lamp, x, 4.3, (DOOR - 1.5) / 2);
+  for (const side of [-1, 1]) add(plane(2 - DOOR, 5), back, side * 7, 2.3, (2 + DOOR) / 2).rotation.y = -side * Math.PI / 2;
 
   // ---------- two hanging banners ----------
   const cord = lambert({ color: "#8a5a30" });
@@ -186,16 +186,17 @@ export function createAisle(host: HTMLElement) {
   // ---------- toran: marigold swags with mango leaves ----------
   const flowers: { at: THREE.Vector3; color: string }[] = [];
   const leaves: THREE.Vector3[] = [];
-  for (const z of [-5, -10.5, -16.5]) {
+  for (const z of [-5, -10, DOOR + 0.3]) {
     for (let span = -2; span < 2; span++) {
       for (let i = 0; i <= 18; i++) {
         const t = i / 18, x = (span + t) * 0.95;
-        const y = 3.62 - Math.sin(t * Math.PI) * 0.22;
+        const top = z < -12 ? 3.12 : 3.62; // the last one hangs over the door
+        const y = top - Math.sin(t * Math.PI) * 0.22;
         flowers.push({ at: new THREE.Vector3(x, y, z), color: i % 6 < 3 ? "#f08a12" : "#f7bd1d" });
         if (i % 3 === 1) leaves.push(new THREE.Vector3(x, y - 0.13, z));
       }
       for (let i = 1; i < 6; i++) // a short hanging string where two swags meet
-        flowers.push({ at: new THREE.Vector3(span * 0.95, 3.62 - i * 0.075, z), color: i % 2 ? "#f7bd1d" : "#f08a12" });
+        flowers.push({ at: new THREE.Vector3(span * 0.95, (z < -12 ? 3.12 : 3.62) - i * 0.075, z), color: i % 2 ? "#f7bd1d" : "#f08a12" });
     }
   }
   const bloom = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.048, 1), lambert({ emissive: "#3a1c00" }), flowers.length);
@@ -230,6 +231,8 @@ export function createAisle(host: HTMLElement) {
       add(heap, lambert({ color }), x, 0.34, z);
     });
   });
+
+  addEntrance(scene);
 
   // A soft shadow where each shelf unit meets the floor.
   const contact = flat({

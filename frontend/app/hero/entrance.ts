@@ -1,0 +1,157 @@
+/** The shop entrance at the far end of the aisle, and the street seen through it. */
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { canvasTexture } from "./textures";
+
+export const DOOR = -15;       // where the front wall stands
+const HALF = 1.5, TOP = 3.05;  // half the width and the height of the opening
+
+/** Sky, neighbouring shops and trees, painted in soft colours. Ground level is near the bottom. */
+function street() {
+  return canvasTexture(1024, 512, c => {
+    const sky = c.createLinearGradient(0, 0, 0, 420);
+    sky.addColorStop(0, "#9fd0ee");
+    sky.addColorStop(1, "#fdf3dc");
+    c.fillStyle = sky;
+    c.fillRect(0, 0, 1024, 512);
+    const shops: [x: number, w: number, h: number, wall: string, awning: string][] = [
+      [0, 190, 230, "#e9b9a0", "#3f6238"], [190, 150, 290, "#f2d48a", "#8e3142"], [340, 180, 220, "#a9c6c0", "#b9573a"],
+      [520, 150, 300, "#e8a87c", "#3d5a80"], [670, 190, 240, "#f0ddb4", "#3f6238"], [860, 164, 280, "#c9b3cf", "#8e3142"],
+    ];
+    for (const [x, w, h, wall, awning] of shops) {
+      const top = 430 - h;
+      c.fillStyle = wall;
+      c.fillRect(x, top, w, h);
+      c.fillStyle = "rgba(90,50,30,.25)";
+      c.fillRect(x, top, w, 12);
+      c.fillStyle = "#6e4a34";
+      for (let i = 0; i < 3; i++) c.fillRect(x + 20 + i * (w - 40) / 3, top + 40, (w - 40) / 3 - 14, 52);
+      c.fillRect(x + w * 0.2, 340, w * 0.6, 90);
+      for (let i = 0; i < 8; i++) {
+        c.fillStyle = i % 2 ? "#f8edd3" : awning;
+        c.fillRect(x + 8 + i * (w - 16) / 8, 312, (w - 16) / 8 + 1, 36);
+      }
+    }
+    for (const [x, r] of [[175, 62], [850, 74]]) {
+      c.fillStyle = "#6e4a34";
+      c.fillRect(x - 7, 290, 14, 140);
+      c.fillStyle = "#5e8a3c";
+      for (const [dx, dy] of [[0, 0], [-0.7, 0.35], [0.7, 0.35], [0, -0.6]]) {
+        c.beginPath();
+        c.arc(x + dx * r, 260 + dy * r, r * 0.72, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+    c.fillStyle = "#c9b79a"; // footpath
+    c.fillRect(0, 430, 1024, 82);
+  });
+}
+
+function welcome() {
+  return canvasTexture(1024, 192, c => {
+    c.fillStyle = "#8e3142";
+    c.fillRect(0, 0, 1024, 192);
+    c.strokeStyle = "#e8b75a";
+    c.lineWidth = 10;
+    c.strokeRect(16, 16, 992, 160);
+    c.fillStyle = "#fff6e3";
+    c.font = "700 84px system-ui, -apple-system, sans-serif";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText("स्वागत  •  స్వాగతం", 512, 100, 920);
+  });
+}
+
+function rangoli() {
+  return canvasTexture(512, 512, c => {
+    c.translate(256, 256);
+    const ring = (count: number, at: number, long: number, wide: number, color: string) => {
+      c.fillStyle = color;
+      for (let i = 0; i < count; i++) {
+        c.save();
+        c.rotate(i * Math.PI * 2 / count);
+        c.beginPath();
+        c.ellipse(at, 0, long, wide, 0, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+    };
+    ring(16, 200, 46, 24, "#8e3142");
+    ring(16, 196, 24, 11, "#f8edd3");
+    ring(12, 130, 60, 30, "#e08a1e");
+    ring(8, 72, 56, 30, "#3f6238");
+    ring(8, 58, 30, 14, "#f7c52d");
+    ring(1, 0, 34, 34, "#b9573a");
+  });
+}
+
+export function addEntrance(scene: THREE.Scene) {
+  const lambert = (color: string, emissive = "#000000") => new THREE.MeshLambertMaterial({ color, emissive });
+  // Outdoors is lit by the sun, so it ignores the shop's lights and haze.
+  const sun = (p: THREE.MeshBasicMaterialParameters) => new THREE.MeshBasicMaterial({ ...p, fog: false });
+  const add = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number) => {
+    const mesh = new THREE.Mesh(g, m);
+    mesh.position.set(x, y, z);
+    scene.add(mesh);
+    return mesh;
+  };
+  const box = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number) =>
+    add(new THREE.BoxGeometry(w, h, d), m, x, y, z);
+  const flatOnFloor = (w: number, h: number, m: THREE.Material, y: number, z: number) =>
+    add(new THREE.PlaneGeometry(w, h), m, 0, y, z).rotation.x = -Math.PI / 2;
+
+  const wall = lambert("#d9a066", "#2a1a08"), teak = lambert("#6e3f22"), steel = lambert("#a9a196");
+  for (const side of [-1, 1]) {
+    box(6, 4.6, 0.2, wall, side * (HALF + 3), 2.3, DOOR);
+    box(0.16, TOP, 0.3, teak, side * (HALF + 0.08), TOP / 2, DOOR);
+    // a glass door slid open
+    box(0.75, TOP - 0.1, 0.04, new THREE.MeshBasicMaterial({ color: "#d6f0f4", transparent: true, opacity: 0.22, depthWrite: false }),
+      side * (HALF - 0.37), TOP / 2, DOOR + 0.12);
+    for (const x of [HALF - 0.01, HALF - 0.74]) box(0.045, TOP, 0.06, teak, side * x, TOP / 2, DOOR + 0.12);
+    box(0.75, 0.09, 0.06, teak, side * (HALF - 0.37), 1.0, DOOR + 0.12);
+  }
+  box(HALF * 2, 4.6 - TOP, 0.2, wall, 0, (4.6 + TOP) / 2, DOOR);
+  box(HALF * 2 + 0.32, 0.16, 0.32, teak, 0, TOP + 0.08, DOOR);
+  for (let i = 0; i < 4; i++) box(HALF * 2, 0.06, 0.08, steel, 0, TOP - 0.03 - i * 0.07, DOOR - 0.05); // rolled shutter
+  add(new THREE.PlaneGeometry(3.2, 0.6), new THREE.MeshBasicMaterial({ map: welcome() }), 0, TOP + 0.55, DOOR + 0.11);
+
+  // ---------- the street ----------
+  add(new THREE.PlaneGeometry(20, 10), sun({ map: street() }), 0, 3.5, DOOR - 11);
+  flatOnFloor(20, 11, sun({ color: "#cbbb9d" }), 0.004, DOOR - 5.6);
+  flatOnFloor(20, 3.4, sun({ color: "#8d857b" }), 0.006, DOOR - 4.2);
+  box(HALF * 2, 0.04, 0.5, sun({ color: "#b4a68d" }), 0, 0.02, DOOR - 0.15); // threshold
+
+  // an auto rickshaw waiting outside
+  const auto = new THREE.Group();
+  const part = (w: number, h: number, d: number, color: string, x: number, y: number, z = 0, round = 0.1) => {
+    const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, round), sun({ color }));
+    mesh.position.set(x, y, z);
+    auto.add(mesh);
+  };
+  part(2.1, 0.62, 1.1, "#2f7d46", 0, 0.62);
+  part(1.75, 0.26, 1.12, "#f2bd22", 0.12, 1.77);
+  part(0.55, 0.3, 1.0, "#2f7d46", -0.95, 0.98);
+  part(0.09, 0.75, 1.05, "#f2bd22", 0.95, 1.28, 0, 0.03);
+  part(0.07, 0.75, 1.05, "#24201c", -0.62, 1.28, 0, 0.02);
+  part(0.65, 0.4, 0.95, "#3a2c22", 0.45, 1.08);
+  for (const x of [-0.78, 0.65]) {
+    const tyre = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 1.16, 20).rotateX(Math.PI / 2), sun({ color: "#1f1c1a" }));
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.18, 12).rotateX(Math.PI / 2), sun({ color: "#b9b4aa" }));
+    tyre.position.set(x, 0.28, 0);
+    hub.position.copy(tyre.position);
+    auto.add(tyre, hub);
+  }
+  auto.position.set(0.75, 0, DOOR - 3.6);
+  scene.add(auto);
+
+  // rangoli inside the door, and daylight falling on the floor
+  flatOnFloor(2, 2, new THREE.MeshBasicMaterial({ map: rangoli(), transparent: true, depthWrite: false }), 0.008, DOOR + 1.5);
+  const spill = canvasTexture(8, 128, c => {
+    const g = c.createLinearGradient(0, 0, 0, 128);
+    g.addColorStop(0, "rgba(255,246,220,.55)");
+    g.addColorStop(1, "rgba(255,246,220,0)");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 8, 128);
+  });
+  flatOnFloor(HALF * 2, 4, new THREE.MeshBasicMaterial({ map: spill, transparent: true, depthWrite: false }), 0.01, DOOR + 2);
+}
