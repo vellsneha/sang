@@ -18,22 +18,32 @@
 .tomato .shout { font-size: 14cqw; }
 .tomato svg { width: 88%; }
 .tomato .item { font-size: 8cqw; }
-.tomato .burst { font-size: 10cqw; align-self: center; }
+.tomato .deal { font-size: 12cqw; align-self: center; }
 
 .oil { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 7%; color: #fff8e8; background: #cc432e; }
 .oil .shout { font-size: 10cqw; }
 .oil svg { width: 52%; }
 .oil .item { font-size: 5.6cqw; }
-.oil .burst { position: absolute; right: 5cqw; top: 34cqw; font-size: 6.5cqw; }
+.oil .deal { position: absolute; right: 3cqw; top: 25cqw; font-size: 8.2cqw; rotate: 8deg; }
 
 .sugar { aspect-ratio: 1200 / 628; display: grid; grid-template-columns: 1fr 1.15fr; align-items: center; gap: 2%; padding: 4%; color: #173f6b; background: #ffc93f; }
 .sugar svg { width: 92%; }
 .sugar > div { display: flex; flex-direction: column; align-items: center; gap: 2cqw; }
-.sugar .shout { font-size: 8cqw; color: #b3261e; }
+.sugar .shout { font-size: 7.4cqw; color: #b3261e; }
 .sugar .item { font-size: 5cqw; }
-.sugar .burst { font-size: 5.8cqw; }
+.sugar .deal { font-size: 6.4cqw; }
 
-/* the price, in a plain round label */
-.burst { display: grid; place-items: center; width: 3.2em; height: 3.2em; border-radius: 50%; background: #ffd66b; color: #7c1d18; }
+/* the offer: a round price label with the saving tucked under it */
+.deal { display: inline-flex; flex-direction: column; align-items: center; }
+.burst { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 3.6em; height: 3.6em; border-radius: 50%; background: #ffd66b; color: #7c1d18; line-height: 1.1; outline: 0.09em dashed currentColor; outline-offset: -0.28em; }
+.burst s { font-size: 0.72em; opacity: 0.85; text-decoration-thickness: 0.14em; }
+.burst b { font-size: 1.15em; font-weight: 700; }
+.save { position: relative; margin-top: -0.55em; padding: 0.15em 0.7em; font-size: 0.72em; font-style: normal; font-weight: 600; white-space: nowrap; border-radius: 0.3em; background: #7c1d18; color: #fff8e8; rotate: -3deg; }
 .sugar .burst { background: #b3261e; color: #fff8e8; }
-.burst b { font-weight: 600; }
+.sugar .save { background: #173f6b; }
+
+/* printed paper: fine grain, a little uneven ink and darker edges */
+.poster::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; mix-blend-mode: multiply; opacity: 0.28;
+  background: radial-gradient(ellipse at 45% 40%, transparent 55%, rgb(80 40 10 / 0.45)), url(/grain.svg);
+}

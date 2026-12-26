@@ -43,18 +43,24 @@ const Sugar = () => (
   </svg>
 );
 
-const Burst = ({ price }: { price: string }) => <span className={s.burst}><b>{price}</b></span>;
+/** The offer: old price struck out, new price, and what the customer saves. */
+const Deal = ({ was, now, save }: { was: string; now: string; save: string }) => (
+  <span className={s.deal}>
+    <span className={s.burst}><s>{was}</s><b>{now}</b></span>
+    <em className={s.save}>{save}</em>
+  </span>
+);
 
 export function Posters() {
   return (
-    <div className={s.wall} role="img" aria-label="Sample posters: tomatoes in WhatsApp status size, cooking oil in square size in Hindi, sugar in landscape size in Telugu">
+    <div className={s.wall} role="img" aria-label="Sample posters: tomatoes in WhatsApp status size, cooking oil in square size in Hindi, sugar in landscape size in Telugu, each showing the old price, the offer price and the saving">
       <figure className={s.status}>
         <div className={`${s.poster} ${s.tomato}`}>
           <p className={`${s.shop} ${painted.className}`}>Lakshmi Stores</p>
           <p className={`${s.shout} ${painted.className}`}>Fresh today</p>
           <Tomatoes />
           <p className={s.item}>Tomatoes, 1 kg</p>
-          <Burst price="₹29" />
+          <Deal was="₹40" now="₹29" save="Save ₹11" />
         </div>
         <figcaption>WhatsApp status</figcaption>
       </figure>
@@ -64,7 +70,7 @@ export function Posters() {
           <p className={`${s.shout} ${painted.className}`}>इस वीकेंड</p>
           <Oil />
           <p className={s.item}>सूरजमुखी तेल, 1 लीटर</p>
-          <Burst price="₹129" />
+          <Deal was="₹150" now="₹129" save="₹21 की बचत" />
         </div>
         <figcaption>Square</figcaption>
       </figure>
@@ -75,7 +81,7 @@ export function Posters() {
           <div>
             <p className={s.shout}>పండగ ఆఫర్</p>
             <p className={s.item}>చక్కెర, 1 కిలో</p>
-            <Burst price="₹46" />
+            <Deal was="₹55" now="₹46" save="₹9 ఆదా" />
           </div>
         </div>
         <figcaption>Landscape</figcaption>

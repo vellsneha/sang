@@ -31,7 +31,9 @@
 .points p, .makers dd, .faq p { color: var(--soft); }
 .points p { margin-top: 0.6rem; max-width: 34ch; }
 
-.marketing { background: #fbe4bd; color: var(--ink); }
+.marketing { position: relative; isolation: isolate; background: #fbe4bd; color: var(--ink); }
+/* the same paper grain behind the whole section */
+.marketing::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url(/grain.svg); mix-blend-mode: multiply; opacity: 0.16; }
 .story .marketing h2 { color: #8c2f22; }
 .marketing .head p { color: #6a4a34; }
 
