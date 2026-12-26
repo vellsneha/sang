@@ -1,5 +1,5 @@
 /**
- * A calm, simplified grocery aisle, in metres. The camera stands at x=0, level, looking down -z,
+ * A simplified Indian grocery aisle, in metres. The camera stands at x=0, level, looking down -z,
  * so the shelf lines meet at one point near the middle of the screen.
  */
 import * as THREE from "three";
@@ -11,10 +11,10 @@ const EYE = 1.75;
 const AISLE = 1.45;          // half the width of the floor between shelves
 const NEAR = 0.8, FAR = 22;  // how deep the shelving runs
 const SHELVES = [0.14, 0.64, 1.14, 1.64];
-const MIST = "#ece8e1";
+const MIST = "#f1e2c6";
 
-/** Muted pack colours: sage, clay, sand, dusty blue, oat, rose. */
-const TONES = ["#9caf94", "#c4917a", "#d9c29a", "#93a9b8", "#e6ddcb", "#c9a5a0"];
+/** Pack colours: mehendi green, terracotta, turmeric, indigo, maroon, oat. */
+const TONES = ["#5e7d48", "#b9573a", "#d99a2e", "#3d5a80", "#8e3142", "#e0cfa8"];
 
 /** Repeatable randomness, so the store looks the same on every visit. */
 let seed = 7;
@@ -31,11 +31,11 @@ export function createAisle(host: HTMLElement) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(MIST);
-  scene.fog = new THREE.Fog(MIST, 7, 34); // the far end fades softly
+  scene.fog = new THREE.Fog(MIST, 14, 46); // the far end fades softly
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 80);
 
-  scene.add(new THREE.HemisphereLight("#ffffff", "#c4bbae", 2.4));
-  const key = new THREE.DirectionalLight("#fff6ea", 0.9);
+  scene.add(new THREE.HemisphereLight("#fff8ec", "#a98d6c", 2.3));
+  const key = new THREE.DirectionalLight("#ffe9c4", 1.2);
   key.position.set(1, 4, 3);
   scene.add(key);
 
@@ -91,12 +91,12 @@ export function createAisle(host: HTMLElement) {
   }
 
   // ---------- shelving: pale wood boards on a light back ----------
-  const wood = lambert({ color: "#d8c6a8" });
-  const back = lambert({ color: "#d9d3c8" });
+  const wood = lambert({ color: "#a56f42" });
+  const back = lambert({ color: "#e6d3b0" });
   const length = FAR - NEAR, middle = -(NEAR + FAR) / 2;
   for (const side of [-1, 1]) {
     box(0.05, 2.15, length, back, side * (AISLE + 0.45), 1.075, middle);
-    box(0.4, 0.12, length, lambert({ color: "#b9b1a4" }), side * (AISLE + 0.23), 0.06, middle);
+    box(0.4, 0.12, length, lambert({ color: "#7c4a2d" }), side * (AISLE + 0.23), 0.06, middle);
     for (const y of SHELVES) {
       box(0.44, 0.04, length, wood, side * (AISLE + 0.22), y - 0.02, middle);
       stock(side, y, AISLE);
@@ -105,7 +105,7 @@ export function createAisle(host: HTMLElement) {
     for (let z = -NEAR; z >= -FAR; z -= 2.65) box(0.46, 2.15, 0.045, wood, side * (AISLE + 0.22), 1.075, z);
   }
 
-  const white = new THREE.Color("#f3efe7");
+  const white = new THREE.Color("#f8edd3");
   for (const [shape, list] of places) {
     const body = new THREE.InstancedMesh(shape.body, lambert({}), list.length);
     const band = new THREE.InstancedMesh(shape.band, lambert({ color: white }), list.length);
@@ -125,7 +125,8 @@ export function createAisle(host: HTMLElement) {
       name: "SoftFloor",
       uniforms: {
         color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null },
-        base: { value: new THREE.Color("#c9c4bb") }, mist: { value: new THREE.Color(MIST) },
+        base: { value: new THREE.Color("#c9a981") }, mist: { value: new THREE.Color(MIST) },
+        red: { value: new THREE.Color("#96432c") }, cream: { value: new THREE.Color("#ead9b4") },
       },
       vertexShader: `
         uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vAt;
@@ -135,15 +136,25 @@ export function createAisle(host: HTMLElement) {
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }`,
       fragmentShader: `
-        uniform sampler2D tDiffuse; uniform vec3 base, mist; varying vec4 vUv; varying vec3 vAt;
+        uniform sampler2D tDiffuse; uniform vec3 base, mist, red, cream; varying vec4 vUv; varying vec3 vAt;
         void main() {
           vec3 mirror = vec3(0.0);
           vec2 uv = vUv.xy / vUv.w;
           for (int x = -3; x <= 3; x++) for (int y = -5; y <= 5; y++)
             mirror += texture2D(tDiffuse, uv + vec2(float(x) * 0.004, float(y) * 0.006)).rgb;
           mirror /= 77.0;
-          vec3 ground = base * (1.0 - 0.16 * smoothstep(0.85, 1.5, abs(vAt.x)));
-          gl_FragColor = vec4(mix(mix(ground, mirror, 0.18), mist, smoothstep(7.0, 34.0, -vAt.z)), 1.0);
+          float side = abs(vAt.x);
+          vec3 ground = base;
+          vec2 tile = abs(fract(vAt.xz / 0.7 + vec2(0.5, 0.0)) - 0.5);
+          ground *= 1.0 - 0.09 * step(0.488, max(tile.x, tile.y));       // grout
+          ground = mix(ground, cream, step(tile.x + tile.y, 0.11) * 0.8); // small diamond in each tile
+          // a red border down both sides, with a row of cream diamonds in it
+          float border = step(0.98, side) * step(side, 1.24);
+          float diamond = step(abs(side - 1.11) / 0.09 + abs(fract(vAt.z / 0.26) - 0.5) / 0.38, 1.0);
+          ground = mix(ground, mix(red, cream, diamond), border);
+          ground = mix(ground, red, step(0.9, side) * step(side, 0.93));
+          ground *= 1.0 - 0.16 * smoothstep(1.2, 1.5, side);
+          gl_FragColor = vec4(mix(mix(ground, mirror, 0.12), mist, smoothstep(14.0, 46.0, -vAt.z)), 1.0);
           #include <colorspace_fragment>
         }`,
     },
@@ -154,23 +165,71 @@ export function createAisle(host: HTMLElement) {
 
   // ---------- a plain ceiling, three soft light strips and a far wall ----------
   const plane = (w: number, h: number) => new THREE.PlaneGeometry(w, h);
-  add(plane(14, 44), lambert({ color: "#eeeae2", emissive: "#77736b" }), 0, 4.6, -20).rotation.x = Math.PI / 2;
-  const beam = lambert({ color: "#e2dcd0", emissive: "#55514a" });
+  add(plane(14, 44), lambert({ color: "#f6e9cd", emissive: "#6b6048" }), 0, 4.6, -20).rotation.x = Math.PI / 2;
+  const beam = lambert({ color: "#b98552", emissive: "#3a2814" });
   for (let z = -4; z > -32; z -= 4) box(14, 0.16, 0.12, beam, 0, 4.52, z);
-  const lamp = flat({ color: "#ffffff", fog: false, transparent: true, opacity: 0.95 });
+  const lamp = flat({ color: "#fffaf0", fog: false, transparent: true, opacity: 0.95 });
   for (const x of [-2.6, 0, 2.6]) box(0.09, 0.04, 26, lamp, x, 4.3, -15);
-  add(plane(14, 5), lambert({ color: "#d3cdc1" }), 0, 2.3, -31);
+  add(plane(14, 5), lambert({ color: "#d9a066" }), 0, 2.3, -31);
   for (const side of [-1, 1]) add(plane(44, 5), back, side * 7, 2.3, -20).rotation.y = -side * Math.PI / 2;
 
   // ---------- two hanging banners ----------
-  const cord = lambert({ color: "#8d867a" });
+  const cord = lambert({ color: "#8a5a30" });
   const hang = (ground: string, line: string, x: number, y: number, z: number) => {
-    add(plane(0.72, 1.2), flat({ map: banner(ground, line) }), x, y, z);
-    box(0.78, 0.025, 0.025, cord, x, y + 0.6, z);
-    for (const dx of [-0.3, 0.3]) box(0.006, 4.6 - y - 0.6, 0.006, cord, x + dx, (4.6 + y + 0.6) / 2, z);
+    add(plane(0.72, 1.2), flat({ map: banner(ground, line), transparent: true, alphaTest: 0.5 }), x, y, z);
+    box(0.82, 0.03, 0.03, cord, x, y - 0.61, z);
+    for (const dx of [-0.3, 0.3]) box(0.006, 4.6 - y - 0.4, 0.006, cord, x + dx, (4.6 + y + 0.4) / 2, z - 0.01);
   };
-  hang("#7f9479", "Orders by chat", -1.35, 3.0, -6.5);
-  hang("#b07f6b", "In your language", 1.35, 3.0, -6.5);
+  hang("#3f6238", "ऑर्डर चैट पर", -1.35, 3.0, -6.5);
+  hang("#8e3142", "మీ భాషలో", 1.35, 3.0, -6.5);
+
+  // ---------- toran: marigold swags with mango leaves ----------
+  const flowers: { at: THREE.Vector3; color: string }[] = [];
+  const leaves: THREE.Vector3[] = [];
+  for (const z of [-5, -10.5, -16.5]) {
+    for (let span = -2; span < 2; span++) {
+      for (let i = 0; i <= 18; i++) {
+        const t = i / 18, x = (span + t) * 0.95;
+        const y = 3.62 - Math.sin(t * Math.PI) * 0.22;
+        flowers.push({ at: new THREE.Vector3(x, y, z), color: i % 6 < 3 ? "#f08a12" : "#f7bd1d" });
+        if (i % 3 === 1) leaves.push(new THREE.Vector3(x, y - 0.13, z));
+      }
+      for (let i = 1; i < 6; i++) // a short hanging string where two swags meet
+        flowers.push({ at: new THREE.Vector3(span * 0.95, 3.62 - i * 0.075, z), color: i % 2 ? "#f7bd1d" : "#f08a12" });
+    }
+  }
+  const bloom = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.048, 1), lambert({ emissive: "#3a1c00" }), flowers.length);
+  flowers.forEach(({ at, color }, i) => {
+    bloom.setMatrixAt(i, dummy.matrix.makeTranslation(at));
+    bloom.setColorAt(i, new THREE.Color(color));
+  });
+  const leaf = new THREE.SphereGeometry(1, 8, 8).scale(0.038, 0.115, 0.008);
+  const green = new THREE.InstancedMesh(leaf, lambert({ color: "#3f7a2c" }), leaves.length);
+  leaves.forEach((at, i) => green.setMatrixAt(i, dummy.matrix.makeTranslation(at)));
+  bloom.frustumCulled = green.frustumCulled = false;
+  scene.add(bloom, green);
+
+  // ---------- open jute sacks of rice, spices and dal ----------
+  const jute = lambert({
+    side: THREE.DoubleSide,
+    map: canvasTexture(128, 128, c => {
+      c.fillStyle = "#b8935c";
+      c.fillRect(0, 0, 128, 128);
+      c.fillStyle = "rgba(80,52,22,.28)";
+      for (let i = 0; i < 128; i += 6) { c.fillRect(i, 0, 2, 128); c.fillRect(0, i, 128, 2); }
+    }),
+  });
+  const bag = turned([[0, 0], [.19, 0], [.235, .08], [.23, .24], [.2, .34], [.215, .38]]);
+  const rim = new THREE.TorusGeometry(0.215, 0.032, 8, 28);
+  const heap = new THREE.SphereGeometry(0.2, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1);
+  [["#f3ead2", "#e0a012"], ["#b52d17", "#d9a441"], ["#7a8b3a", "#f3ead2"]].forEach((pair, row) => {
+    pair.forEach((color, i) => {
+      const x = (i ? 1 : -1) * 1.16, z = -4.5 - row * 0.52;
+      add(bag, jute, x, 0, z);
+      add(rim, jute, x, 0.38, z).rotation.x = Math.PI / 2;
+      add(heap, lambert({ color }), x, 0.34, z);
+    });
+  });
 
   // A soft shadow where each shelf unit meets the floor.
   const contact = flat({
