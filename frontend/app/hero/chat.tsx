@@ -1,6 +1,6 @@
 "use client";
 
-/** A sample order that types itself out over the store, in one language after another. */
+/** A sample order over the store: typed, then confirmed by voice, in one language after another. */
 import { DM_Sans } from "next/font/google";
 import { useEffect, useState } from "react";
 import s from "./chat.module.css";
@@ -20,18 +20,21 @@ const CHATS = [
 ];
 const PICTURES = ["🍞", "🥛", "🥚"];
 const AMOUNTS = [2, 1, 12];
+/** Bar heights of a spoken message, as percentages. */
+const WAVE = [35, 60, 90, 55, 75, 100, 65, 40, 80, 95, 50, 70, 45, 85, 60, 30, 55, 40];
+const Wave = () => <span className={s.wave}>{WAVE.map((h, i) => <i key={i} style={{ height: `${h}%`, animationDelay: `${i * -0.11}s` }} />)}</span>;
 
-/** shown: 1 the order, 2 the cart, 3 the confirmation request, 4 the reply to it. */
-type Frame = { chat: number; shown: number; typed: string; waiting: boolean; hold: number };
+/** shown: 1 the order, 2 the cart, 3 the spoken confirmation, 4 the reply to it. recording counts up while speaking. */
+type Frame = { chat: number; shown: number; typed: string; waiting: boolean; recording: number; hold: number };
 
 /** Every step of the animation, in order. */
 function script(): Frame[] {
-  return CHATS.flatMap(({ lang, order, confirm }, chat) => {
+  return CHATS.flatMap(({ lang, order }, chat) => {
     // Split by written letter, so Hindi and Telugu vowel signs never appear on their own.
     const letters = new Intl.Segmenter(lang);
     const frames: Frame[] = [];
-    const step = (shown: number, hold: number, typed = "", waiting = false) =>
-      frames.push({ chat, shown, typed, waiting, hold });
+    const step = (shown: number, hold: number, typed = "", waiting = false, recording = 0) =>
+      frames.push({ chat, shown, typed, waiting, recording, hold });
     const type = (shown: number, line: string) => {
       let typed = "";
       for (const { segment } of letters.segment(line)) step(shown, 55, typed += segment);
@@ -42,8 +45,8 @@ function script(): Frame[] {
     step(1, 400);
     step(1, 1200, "", true);
     step(2, 2400);
-    type(2, confirm);
-    step(3, 400);
+    for (let tick = 1; tick <= 12; tick++) step(2, 200, "", false, tick); // speaking
+    step(3, 700);
     step(3, 1200, "", true);
     step(4, 4500);
     return frames;
@@ -79,7 +82,7 @@ export function Chat() {
     setAt(frames.findIndex(f => f.chat === chat && (!still() || f.shown === 4)));
   }
 
-  const frame = frames[at] ?? { chat: 0, shown: 0, typed: "", waiting: false };
+  const frame = frames[at] ?? { chat: 0, shown: 0, typed: "", waiting: false, recording: 0 };
   const chat = CHATS[frame.chat];
   const english = CHATS[0];
   return (
@@ -87,7 +90,7 @@ export function Chat() {
       {/* Screen readers get the whole conversation once, not letter by letter. */}
       <p className="sr-only">
         A sample order by chat. Customer: {english.order}. {english.cart}: {english.items.map((name, i) => `${name} × ${AMOUNTS[i]}`).join(", ")}.
-        Customer: {english.confirm}. {english.done}
+        Customer, by voice message: {english.confirm}. {english.done}
       </p>
       <header>
         <span className={s.avatar} aria-hidden="true">K</span>
@@ -117,13 +120,42 @@ export function Chat() {
             </ul>
           </div>
         )}
-        {frame.shown >= 3 && <p className={s.customer}>{chat.confirm}</p>}
+        {frame.shown >= 3 && (
+          <div className={`${s.customer} ${s.voice}`}>
+            <div>
+              <svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor" /></svg>
+              <Wave />
+              <small>0:02</small>
+            </div>
+            <p>“{chat.confirm}”</p>
+          </div>
+        )}
         {frame.shown >= 4 && <p className={s.store}>{chat.done} ✅</p>}
         {frame.waiting && <p className={`${s.store} ${s.dots}`}><i /><i /><i /></p>}
       </div>
-      <div className={s.input} lang={chat.lang} aria-hidden="true">
-        <span className={frame.typed ? s.typing : s.empty}>{frame.typed || chat.placeholder}</span>
-        <svg viewBox="0 0 24 24"><path d="M3 20l18-8L3 4v6l12 2-12 2z" fill="currentColor" /></svg>
+      <div className={s.bar} lang={chat.lang} aria-hidden="true">
+        <div className={s.input}>
+          {frame.recording ? (
+            <div className={s.recording}>
+              <b />
+              <small>0:0{Math.ceil(frame.recording / 6)}</small>
+              <Wave />
+            </div>
+          ) : (
+            <span className={frame.typed ? s.typing : s.empty}>{frame.typed || chat.placeholder}</span>
+          )}
+        </div>
+        {/* a microphone until there is something typed to send, as in messaging apps */}
+        <div className={`${s.action} ${frame.recording ? s.live : ""}`}>
+          {frame.typed ? (
+            <svg viewBox="0 0 24 24"><path d="M3 20l18-8L3 4v6l12 2-12 2z" fill="currentColor" /></svg>
+          ) : (
+            <svg viewBox="0 0 24 24">
+              <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
+              <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          )}
+        </div>
       </div>
     </div>
   );
