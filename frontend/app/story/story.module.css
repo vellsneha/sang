@@ -92,5 +92,5 @@
   .head { grid-template-columns: 7fr 5fr; column-gap: 4rem; }
   .change { grid-template-columns: 6fr auto 5fr; column-gap: 3rem; align-items: end; }
   .points { grid-template-columns: repeat(3, 1fr); }
-  .rows > div { grid-template-columns: 7fr 5fr; column-gap: 4rem; align-items: baseline; }
+  .rows > div { grid-template-columns: 7fr 5fr; column-gap: 4rem; align-items: center; }
 }
