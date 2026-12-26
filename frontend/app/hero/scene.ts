@@ -189,15 +189,45 @@ export function createAisle(host: HTMLElement) {
 
   // ---------- a plain ceiling and three soft light strips, ending at the entrance ----------
   const plane = (w: number, h: number) => new THREE.PlaneGeometry(w, h);
-  add(plane(19, 2 - DOOR), flat({ color: "#e9e3d3" }), 0, 4.6, (2 + DOOR) / 2).rotation.x = Math.PI / 2;
+  add(plane(19, 2 - DOOR), flat({ color: "#d8cdb6" }), 0, 4.6, (2 + DOOR) / 2).rotation.x = Math.PI / 2;
   const beam = flat({ color: "#dcc6a6" });
   for (let z = -4; z > DOOR; z -= 4) box(19, 0.16, 0.12, beam, 0, 4.52, z);
   const lamp = flat({ color: "#fffaf0", fog: false, transparent: true, opacity: 0.95 });
   for (const x of [-2.6, 0, 2.6]) box(0.09, 0.04, -DOOR - 1.5, lamp, x, 4.3, (DOOR - 1.5) / 2);
   for (const side of [-1, 1]) add(plane(2 - DOOR, 5), back, side * 9, 2.3, (2 + DOOR) / 2).rotation.y = -side * Math.PI / 2;
 
-  // ---------- two hanging banners ----------
   const cord = lambert({ color: "#8a6a4c" });
+  // ---------- warm lights: a glow along each strip and two lines of hanging lamps ----------
+  const halo = new THREE.SpriteMaterial({
+    depthWrite: false, fog: false,
+    map: canvasTexture(128, 128, c => {
+      const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+      g.addColorStop(0, "rgba(255,240,190,.95)");
+      g.addColorStop(0.3, "rgba(255,214,130,.55)");
+      g.addColorStop(1, "rgba(255,200,110,0)");
+      c.fillStyle = g;
+      c.fillRect(0, 0, 128, 128);
+    }),
+  });
+  const glow = flat({ color: "#ffd98c", transparent: true, opacity: 0.45, depthWrite: false, fog: false });
+  for (const x of [-2.6, 0, 2.6]) box(0.3, 0.008, -DOOR - 1.5, glow, x, 4.325, (DOOR - 1.5) / 2);
+  const shade = lambert({ color: "#9a6a3a" });
+  const bulb = flat({ color: "#fff3cf", fog: false });
+  const dome = new THREE.CylinderGeometry(0.07, 0.24, 0.2, 24, 1, true);
+  shade.side = THREE.DoubleSide;
+  for (const x of [-2.3, 2.3]) {
+    for (let z = -5.6; z > DOOR + 1; z -= 2.6) {
+      box(0.008, 0.66, 0.008, cord, x, 4.27, z);
+      add(dome, shade, x, 3.86, z);
+      add(new THREE.SphereGeometry(0.11, 16, 12), bulb, x, 3.78, z);
+      const light = new THREE.Sprite(halo);
+      light.position.set(x, 3.74, z + 0.12);
+      light.scale.setScalar(0.95);
+      scene.add(light);
+    }
+  }
+
+  // ---------- two hanging banners ----------
   const hang = (ground: string, line: string, x: number, y: number, z: number) => {
     add(plane(0.72, 1.2), flat({ map: banner(ground, line), transparent: true, alphaTest: 0.5 }), x, y, z);
     box(0.82, 0.03, 0.03, cord, x, y - 0.61, z);
