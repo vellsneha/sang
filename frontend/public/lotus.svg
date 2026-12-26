@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="230" height="170" viewBox="0 0 230 170"><defs><g id="lotus"><g fill="#eadbd8" stroke="#8a2f41" stroke-width="1.6" stroke-linejoin="round">
+<path d="M0 11C-9 14-21 9-25-1C-16-4-6 1 0 11Z"/><path d="M0 11C9 14 21 9 25-1C16-4 6 1 0 11Z"/>
+<path d="M0 11C-12 7-18-3-17-13C-8-9-1-1 0 11Z"/><path d="M0 11C12 7 18-3 17-13C8-9 1-1 0 11Z"/>
+<path d="M0 11C-9 3-9-10 0-19C9-10 9 3 0 11Z"/></g>
+<path d="M0 11v6" stroke="#eadbd8" stroke-width="1.6"/></g></defs><use href="#lotus" x="115" y="42"/><use href="#lotus" x="0" y="127"/><use href="#lotus" x="230" y="127"/><g transform="translate(0 42)" fill="#e2cfcc"><circle cy="-6" r="2"/><circle cx="6" r="2"/><circle cy="6" r="2"/><circle cx="-6" r="2"/></g><g transform="translate(230 42)" fill="#e2cfcc"><circle cy="-6" r="2"/><circle cx="6" r="2"/><circle cy="6" r="2"/><circle cx="-6" r="2"/></g><g transform="translate(115 127)" fill="#e2cfcc"><ellipse cy="-3" rx="2" ry="5"/><ellipse cx="-5" rx="2" ry="4.5" transform="rotate(-45 -5 0)"/><ellipse cx="5" rx="2" ry="4.5" transform="rotate(45 5 0)"/></g></svg>

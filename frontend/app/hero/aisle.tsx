@@ -38,7 +38,14 @@ export function Aisle({ children }: { children: React.ReactNode }) {
       <div className={`${s.loading} ${state === "ready" ? s.done : ""}`} role="status">
         {state === "failed" ? <p>This browser can’t show the 3D store.</p> : (
           <>
-            <span aria-hidden="true"><i /><i /><i /><i /><i /></span>
+            {/* a lotus whose petals open and close */}
+            <svg viewBox="-30 -24 60 44" aria-hidden="true">
+              <path className={s.outer} d="M0 11C-9 14-21 9-25-1C-16-4-6 1 0 11Z" />
+              <path className={s.outer} d="M0 11C9 14 21 9 25-1C16-4 6 1 0 11Z" />
+              <path className={s.inner} d="M0 11C-12 7-18-3-17-13C-8-9-1-1 0 11Z" />
+              <path className={s.inner} d="M0 11C12 7 18-3 17-13C8-9 1-1 0 11Z" />
+              <path d="M0 11C-9 3-9-10 0-19C9-10 9 3 0 11Z" />
+            </svg>
             <p>{state === "ready" ? "" : "Opening the store…"}</p>
           </>
         )}

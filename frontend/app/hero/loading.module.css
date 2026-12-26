@@ -1,16 +1,25 @@
-/* Marigolds bobbing while the store is built. Only transforms move, so it stays smooth while the page is busy. */
+/* The lotus pattern drifting slowly, with one bloom opening, while the store is built.
+   Only transforms and opacity move, so it stays smooth while the page is busy. */
 .loading {
-  position: absolute; inset: 0; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 0.9rem; color: #6d5a46; pointer-events: none;
-  transition: opacity 0.4s, visibility 0.4s;
+  position: absolute; inset: 0; overflow: hidden; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 0.9rem; color: #fbf1ee; pointer-events: none;
+  background: linear-gradient(#86525a, #9d6064); transition: opacity 0.5s, visibility 0.5s;
 }
+/* one tile larger than the screen, so it can slide by exactly one tile and start again */
+.loading::before {
+  content: ""; position: absolute; inset: -95px 0 0 -128px; background: url(/lotus.svg) 0 0 / 128px;
+  animation: drift 6s linear infinite;
+}
+.loading > * { position: relative; }
 .done { opacity: 0; visibility: hidden; }
-.loading span { display: flex; gap: 0.5rem; }
-.loading i { width: 1.1rem; height: 1.1rem; border-radius: 50%; background: #f08a12; animation: bob 0.9s ease-in-out infinite; }
-.loading i:nth-child(even) { background: #f7bd1d; }
-.loading i:nth-child(2) { animation-delay: 0.1s; }
-.loading i:nth-child(3) { animation-delay: 0.2s; }
-.loading i:nth-child(4) { animation-delay: 0.3s; }
-.loading i:nth-child(5) { animation-delay: 0.4s; }
-@keyframes bob { 50% { transform: translateY(-0.7rem); } }
-@media (prefers-reduced-motion: reduce) { .loading i { animation: none; } }
+
+.loading svg { width: 7.5rem; fill: #f4e7e4; stroke: #8a2f41; stroke-width: 1.2; stroke-linejoin: round; overflow: visible; }
+.loading path { transform-origin: 0 11px; animation: bloom 1.6s ease-in-out infinite alternate; }
+.inner { --closed: 0.45; }
+.outer { --closed: 0.2; }
+.loading p { background: #8a4f57; padding: 0.1rem 0.8rem; border-radius: 99px; }
+
+/* side petals start folded up towards the middle one */
+@keyframes bloom { from { transform: scale(var(--closed, 1), 1); } }
+@keyframes drift { to { transform: translate(128px, 94.6px); } }
+@media (prefers-reduced-motion: reduce) { .loading::before, .loading path { animation: none; } }
