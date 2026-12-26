@@ -2,7 +2,6 @@
 import { DM_Sans, Mukta, Tiro_Devanagari_Hindi } from "next/font/google";
 import { BadgeCheck, FileSpreadsheet, Palette, Send } from "lucide-react";
 import chat from "../hero/chat.module.css";
-import { Flow } from "./flow";
 import { Posters } from "./posters";
 import s from "./story.module.css";
 
@@ -113,14 +112,6 @@ export function Story() {
             <p>Customers read or hear the answer the way they asked.</p>
           </div>
         </div>
-      </section>
-
-      <section className={s.part} aria-labelledby="counter">
-        <div className={s.head}>
-          <h2 id="counter">Your side of the counter</h2>
-          <p>From a message to money in four steps. The only one that takes your hands is packing.</p>
-        </div>
-        <Flow />
       </section>
 
       <section className={s.marketing} aria-labelledby="marketing">
