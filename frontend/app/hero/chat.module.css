@@ -3,7 +3,7 @@
   position: absolute; left: 50%; bottom: clamp(1rem, 8svh, 6rem); translate: -50% 0;
   width: min(25rem, 100% - 1.5rem); height: min(27rem, 62svh);
   display: flex; flex-direction: column; overflow: hidden; color: #1d2f29; font-size: 0.95rem; line-height: 1.45;
-  background: url(/lotus.svg) top center / 128px, linear-gradient(#86525a, #9d6064);
+  background: linear-gradient(rgb(242 235 221 / 0.45), rgb(242 235 221 / 0.45)), url(/marigold.svg) top center / 120px, #f2ebdd;
   border: 1px solid rgb(255 255 255 / 0.7); border-radius: 1.25rem; box-shadow: 0 18px 50px rgb(40 30 15 / 0.24);
 }
 .chat header { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.9rem; background: #f7f9fc; border-bottom: 1px solid #d5d3ca; }
