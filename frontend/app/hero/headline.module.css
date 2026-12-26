@@ -1,0 +1,18 @@
+.wrap {
+  position: absolute; inset: 0; display: grid; place-items: center; padding: 1.25rem; pointer-events: none;
+  animation: show var(--hold) ease both;
+}
+.line {
+  max-width: 17ch; margin: 0; padding: 1.1rem 2rem 0.9rem; text-align: center; text-wrap: balance;
+  font-size: clamp(2rem, 5.2vw, 3.6rem); line-height: 1.15; color: #7d2a3a;
+  background: rgb(250 245 234 / 0.94); border: 2px solid #d9a655; border-radius: 1.5rem;
+  box-shadow: 0 18px 50px rgb(40 30 15 / 0.24);
+}
+
+/* rise in, stay, then make way for the chat */
+@keyframes show {
+  0% { opacity: 0; transform: translateY(14px); }
+  15%, 86% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-10px); }
+}
+@media (prefers-reduced-motion: reduce) { .wrap { animation: none; } }
