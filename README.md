@@ -4,14 +4,13 @@ Marketing and ordering for an independent grocery store in India.
 
 ## What it does
 
-**For the store owner**
-- Manage products and approve selling prices.
-- Make posters and stickers from a simple chat, in English, Hindi or Telugu.
-- Receive pickup orders.
+**Store owners**
+- Keep stock details organised in one place.
+- Take orders online and grow sales.
+- Create customised marketing and stay in control of it.
 
-**For customers**
-- Browse and order by typing or sending a voice note, in their own language.
-- Repeat past orders.
+**Customers**
+- Shop on WhatsApp as easily as chatting with a friend, by text or voice, in their own language.
 
 AI helps understand messages, translate replies and design poster backgrounds. Names, prices and photos
 always come from the store's own data. See [DATA_PRIVACY.md](DATA_PRIVACY.md).
