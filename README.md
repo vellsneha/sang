@@ -34,7 +34,6 @@ Needs Docker, uv, pnpm and Google Chrome.
 4. In `frontend/`: `pnpm install && pnpm build`
 5. `./start.sh` and open http://127.0.0.1:3100
 
-The front page is a public landing page; store staff use **Store login**. For its WhatsApp button, put
-`NEXT_PUBLIC_WHATSAPP_NUMBER=` and the number with country code in `frontend/.env.local`, then build again.
+The front page is a public marketing page; store staff sign in at `/login`.
 
 Tests: `.venv/bin/pytest` in `backend/`.
