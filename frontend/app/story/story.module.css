@@ -1,0 +1,68 @@
+/* Shop colours from the hero: cream, maroon, marigold, teak and peacock teal. */
+.story {
+  --cream: #f7f0e1; --maroon: #6f2232; --marigold: #e8a33a; --teal: #2f5f59; --ink: #33261d;
+  position: relative; z-index: 10; background: var(--cream); color: var(--ink);
+  font-family: var(--body), sans-serif; font-size: 1.15rem; line-height: 1.6;
+  box-shadow: 0 -12px 40px rgb(50 30 10 / 0.25);
+}
+/* a scalloped awning edge leading the page up over the store */
+.story::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 18px;
+  background: radial-gradient(circle at 50% 100%, var(--cream) 17px, var(--marigold) 18px 20px, transparent 21px) center bottom / 40px 100% repeat-x;
+}
+.story h2, .story h3, .story dt { font-family: var(--display), serif; font-weight: 600; line-height: 1.2; color: var(--maroon); }
+.story h2 { font-size: clamp(2rem, 4.4vw, 3.2rem); text-wrap: balance; }
+.story h3 { font-size: 1.45rem; margin-bottom: 0.3rem; }
+
+.part { max-width: 68rem; margin: 0 auto; padding: clamp(4rem, 9vw, 7rem) 1.5rem; }
+.lead { max-width: 40ch; margin-top: 0.8rem; font-size: 1.35rem; }
+
+.change { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.5rem 2.5rem; margin: 3.5rem 0; }
+.change blockquote { max-width: 16ch; background: #dcebc9; border-radius: 1.6rem 1.6rem 0.3rem 1.6rem; padding: 1.2rem 1.6rem; font-size: 1.6rem; line-height: 1.4; }
+.becomes { font-family: var(--display), serif; color: #9a6a24; font-size: 1.3rem; }
+.change ul { list-style: none; min-width: 15rem; background: #fffdf7; border-radius: 1rem; padding: 0.6rem 1.4rem; box-shadow: 0 10px 30px rgb(80 50 20 / 0.12); }
+.change li { display: flex; justify-content: space-between; gap: 2rem; padding: 0.6rem 0; border-bottom: 1px solid #e3d8c0; }
+.change li:last-child { border: 0; }
+
+.points, .makers { display: grid; gap: 2rem; }
+.points > div, .makers > div { border-top: 2px solid var(--marigold); padding-top: 1.1rem; }
+
+.services { margin-top: 2.5rem; }
+.services > div { display: grid; gap: 0.4rem 3rem; padding: 1.8rem 0; border-bottom: 1px solid #ddcfb2; }
+.services dt { font-size: 1.6rem; }
+
+.marketing {
+  display: grid; gap: 3rem; align-items: center; background: var(--teal); color: #f7f0e1;
+  padding: clamp(4rem, 8vw, 6rem) max(1.5rem, calc((100% - 65rem) / 2));
+}
+.marketing h2 { color: #ffd169; }
+.marketing p { max-width: 36ch; margin-top: 1rem; }
+.posters { display: flex; justify-content: center; align-items: center; }
+.poster {
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center;
+  width: min(11rem, 30vw); aspect-ratio: 3 / 4; padding: 1.1rem 0.6rem; font-weight: 600; line-height: 1.3;
+  background: #b9402f; color: #fff6e6; border: 6px solid var(--marigold); border-radius: 0.5rem; box-shadow: 0 16px 30px rgb(0 0 0 / 0.3);
+}
+.poster b { font-family: var(--display), serif; font-size: clamp(2rem, 7vw, 3.4rem); color: #ffd169; }
+.poster:nth-child(1) { rotate: -6deg; translate: 0.6rem 0.5rem; }
+.poster:nth-child(2) { z-index: 1; background: #7d2a3a; }
+.poster:nth-child(3) { rotate: 6deg; translate: -0.6rem 0.5rem; background: #c4761f; }
+.poster:nth-child(3) b { color: #fff6e6; }
+
+.makers { margin-top: 2.5rem; }
+
+.demo { display: flex; flex-direction: column; align-items: center; gap: 1.2rem; text-align: center; background: var(--maroon); color: #f7f0e1; padding: clamp(4rem, 9vw, 7rem) 1.5rem; }
+.demo h2 { color: #fffaf0; }
+.call { display: inline-block; margin-top: 0.8rem; background: #ffd169; color: #4a1520; font-weight: 600; font-size: 1.25rem; padding: 0.8rem 2.2rem; border-radius: 99px; }
+.call:not(:disabled):hover { background: #ffdd8f; }
+.call:focus-visible { outline: 3px solid #fffaf0; outline-offset: 4px; }
+.demo small { opacity: 0.75; font-size: 0.85rem; }
+
+@media (min-width: 50rem) {
+  .points { grid-template-columns: repeat(3, 1fr); }
+  .makers { grid-template-columns: 1fr 1fr; gap: 3rem; }
+  .services > div { grid-template-columns: 22rem 1fr; align-items: baseline; }
+  .marketing { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 30rem) { .poster { font-size: 0.85rem; padding: 0.9rem 0.35rem; } }
