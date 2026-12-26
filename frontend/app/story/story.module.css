@@ -28,31 +28,28 @@
 
 .points { display: grid; gap: 2.5rem; }
 .points > div { border-top: 1px solid var(--rule); padding-top: 1.5rem; }
-.points p, .owner dd, .makers dd, .faq p { color: var(--soft); }
+.points p, .makers dd, .faq p { color: var(--soft); }
 .points p { margin-top: 0.6rem; max-width: 34ch; }
 
-.owner { display: grid; gap: 3.5rem; align-items: center; }
-.lead { max-width: 38ch; margin-top: 1.2rem; color: var(--soft); }
-.owner dl { margin-top: 2.5rem; border-top: 1px solid var(--ink); }
-.owner dl > div { padding: 1.2rem 0; border-bottom: 1px solid var(--rule); }
-.owner dt { font-size: 1.35rem; }
-
-.ticket { width: min(26rem, 100%); justify-self: center; padding: 1.6rem; background: #fffdf8; border: 1px solid var(--rule); border-radius: 1.1rem; box-shadow: 0 24px 60px rgb(60 42 20 / 0.14); font-weight: 400; }
-.ticket ol { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; list-style: none; font-size: 0.85rem; color: #8b8377; }
-.ticket ol li { border-top: 3px solid var(--rule); padding-top: 0.4rem; transition: border-color 0.35s, color 0.35s; }
-.ticket ol li[data-reached="true"] { border-color: var(--green); color: var(--ink); }
-.who, .total, .ticket ul li { display: flex; align-items: center; gap: 0.8rem; }
-.who { margin: 1.6rem 0 0.6rem; font-size: 1.15rem; }
-.who b, .ticket ul b, .total b { font-weight: 500; }
-.who span { margin-left: auto; font-size: 0.8rem; color: #8b8377; }
-.ticket ul { list-style: none; }
-.ticket ul li { padding: 0.7rem 0; border-top: 1px solid var(--rule); }
-.ticket ul li span { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 0.5rem; background: #f0ebdf; }
-.ticket ul b, .total b, .who span { margin-left: auto; }
-.total { padding-top: 0.9rem; border-top: 1px solid var(--ink); font-size: 1.2rem; }
-.ticket button { width: 100%; margin-top: 1.4rem; padding: 0.85rem; border-radius: 0.6rem; background: var(--green); color: var(--ivory); font-weight: 500; cursor: pointer; transition: background 0.25s; }
-.ticket button:hover { background: #1f443b; }
-.ticket button:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
+/* a line of steps: down the page on phones, across on wider screens */
+.flow { display: grid; gap: 2.5rem; margin-top: clamp(3.5rem, 7vw, 5.5rem); list-style: none; }
+.flow > li { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 1.4rem; align-content: start; cursor: pointer; }
+.flow > li:not(:last-child)::after { content: ""; position: absolute; left: calc(2.25rem - 1px); top: 4.5rem; bottom: -2.5rem; width: 2px; background: var(--rule); transition: background 0.5s; }
+.flow > li[data-reached="true"]:not(:last-child)::after { background: var(--brass); }
+.node { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 50%; border: 1px solid var(--brass); background: var(--ivory); color: var(--green); transition: background 0.4s, color 0.4s, box-shadow 0.4s; }
+.node svg { width: 1.9rem; height: 1.9rem; }
+.flow > li[data-reached="true"] .node { background: var(--green); border-color: var(--green); color: #e6c78f; }
+.flow > li[data-current="true"] .node { box-shadow: 0 0 0 0.5rem rgb(165 131 79 / 0.22); }
+.flow h3 { font-size: 1.4rem; }
+.flow p { margin-top: 0.4rem; color: var(--soft); font-size: 1.05rem; }
+.example { margin-top: 1.1rem; min-height: 5.6rem; padding: 0.9rem 1rem; border-radius: 0.9rem; background: #fffdf8; border: 1px solid var(--rule); font-weight: 400; transition: translate 0.4s, box-shadow 0.4s; }
+.flow > li[data-current="true"] .example { translate: 0 -0.35rem; box-shadow: 0 16px 34px rgb(60 42 20 / 0.14); }
+.flow .example p { margin: 0; color: var(--ink); font-style: italic; }
+.example ul { list-style: none; font-size: 0.98rem; }
+.example li { display: flex; align-items: center; gap: 0.45rem; padding: 0.15rem 0; }
+.example b { margin-left: auto; font-weight: 500; }
+.example svg { width: 1.1rem; height: 1.1rem; color: var(--green); }
+@media (prefers-reduced-motion: reduce) { .node, .example, .flow > li::after { transition: none; } }
 
 .marketing { background: var(--green); color: var(--ivory); }
 .marketing .head p { color: #bfcbc2; }
@@ -116,5 +113,8 @@
   .side:last-child { grid-column: 3; grid-row: 1 / span 2; }
   .points { grid-template-columns: repeat(3, 1fr); }
   .makers { grid-template-columns: 1fr 1fr; column-gap: 4rem; align-items: start; }
-  .owner { grid-template-columns: 7fr 5fr; column-gap: 4rem; }
+  .flow { grid-template-columns: repeat(4, 1fr); gap: 1.8rem; }
+  .flow > li > div > p { min-height: 3.2em; } /* keeps the examples level */
+  .flow > li { grid-template-columns: 1fr; gap: 1.4rem; }
+  .flow > li:not(:last-child)::after { left: 4.5rem; right: -1.8rem; top: calc(2.25rem - 1px); bottom: auto; width: auto; height: 2px; }
 }
