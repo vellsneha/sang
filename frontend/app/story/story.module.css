@@ -51,8 +51,9 @@
 .example svg { width: 1.1rem; height: 1.1rem; color: var(--green); }
 @media (prefers-reduced-motion: reduce) { .node, .example, .flow > li::after { transition: none; } }
 
-.marketing { background: var(--green); color: var(--ivory); }
-.marketing .head p { color: #bfcbc2; }
+.marketing { background: #fbe4bd; color: var(--ink); }
+.story .marketing h2 { color: #8c2f22; }
+.marketing .head p { color: #6a4a34; }
 
 .demo { display: flex; flex-direction: column; align-items: center; gap: 1.6rem; text-align: center; background: var(--wine); color: var(--ivory); }
 .demo h2 { max-width: 18ch; }
@@ -74,10 +75,13 @@
 
 /* the four steps really are in order */
 .steps { display: grid; gap: 2rem; margin-top: clamp(4rem, 7vw, 5.5rem); list-style: none; }
-.steps li { border-top: 1px solid rgb(201 168 111 / 0.45); padding-top: 1.3rem; }
-.steps svg { width: 1.8rem; height: 1.8rem; color: #e6c78f; }
-.story .steps h3 { margin: 0.7rem 0 0.2rem; color: var(--ivory); font-size: 1.3rem; }
-.steps p { color: #bfcbc2; font-size: 1.05rem; line-height: 1.55; }
+.steps li { border-top: 1px solid rgb(140 47 34 / 0.25); padding-top: 1.4rem; }
+.steps svg { width: 3.2rem; height: 3.2rem; padding: 0.75rem; border-radius: 50%; background: #c4452f; color: #fff6e6; }
+.steps li:nth-child(2) svg { background: #2c7a53; }
+.steps li:nth-child(3) svg { background: #2a5d8f; }
+.steps li:nth-child(4) svg { background: #c77a12; }
+.story .steps h3 { margin: 0.8rem 0 0.2rem; color: #4a1f18; font-size: 1.3rem; }
+.steps p { color: #6a4a34; font-size: 1.05rem; line-height: 1.55; }
 
 .faq { display: grid; gap: 3rem; align-items: start; }
 .faq > div { border-top: 1px solid var(--ink); }

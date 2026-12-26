@@ -1,36 +1,39 @@
-.wall { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2.8rem 2rem; margin-top: clamp(3.5rem, 6vw, 5rem); }
-.wall figure { margin: 0; }
-.wall figcaption { margin-top: 0.9rem; text-align: center; font-size: 0.95rem; color: #bfcbc2; }
-.status { width: min(14rem, 75%); }
+.wall { position: relative; isolation: isolate; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2.8rem 2rem; margin-top: clamp(3.5rem, 6vw, 5rem); }
+/* a soft marigold sun behind the posters */
+.wall::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 45%; width: min(32rem, 100%); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: #f8cd74; }
+.wall figure { margin: 0; transition: rotate 0.35s, translate 0.35s; }
+.wall figure:hover { rotate: 0deg; translate: 0 -0.5rem; }
+.wall figcaption { margin-top: 0.9rem; text-align: center; font-size: 0.95rem; color: #6a4a34; font-weight: 500; }
+.status { width: min(14rem, 75%); rotate: -2.5deg; }
 .square { width: min(20rem, 100%); }
-.landscape { width: min(26rem, 100%); }
+.landscape { width: min(26rem, 100%); rotate: 2.5deg; }
 
 .poster { container-type: inline-size; position: relative; overflow: hidden; border-radius: 0.5rem; box-shadow: 0 14px 30px rgb(0 0 0 / 0.22); line-height: 1.2; text-align: center; }
 .poster svg { display: block; margin: 0 auto; }
 .shout { line-height: 1.12; }
 .item { font-weight: 500; }
 
-.tomato { aspect-ratio: 9 / 16; display: flex; flex-direction: column; justify-content: space-between; padding: 9% 7%; color: #2b2a20; background: #f3eee2; }
-.tomato .shop { font-size: 7cqw; color: #7a6a4c; }
-.tomato .shout { font-size: 14cqw; color: #2f5a41; }
+.tomato { aspect-ratio: 9 / 16; display: flex; flex-direction: column; justify-content: space-between; padding: 9% 7%; color: #fff8e8; background: #23774d; }
+.tomato .shop { font-size: 7cqw; color: #ffd66b; }
+.tomato .shout { font-size: 14cqw; }
 .tomato svg { width: 88%; }
 .tomato .item { font-size: 8cqw; }
 .tomato .burst { font-size: 10cqw; align-self: center; }
 
-.oil { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 7%; color: #f7f0e1; background: #7c3b34; }
+.oil { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 7%; color: #fff8e8; background: #cc432e; }
 .oil .shout { font-size: 10cqw; }
 .oil svg { width: 52%; }
 .oil .item { font-size: 5.6cqw; }
 .oil .burst { position: absolute; right: 5cqw; top: 34cqw; font-size: 6.5cqw; }
 
-.sugar { aspect-ratio: 1200 / 628; display: grid; grid-template-columns: 1fr 1.15fr; align-items: center; gap: 2%; padding: 4%; color: #2b2a20; background: #e2cfa4; }
+.sugar { aspect-ratio: 1200 / 628; display: grid; grid-template-columns: 1fr 1.15fr; align-items: center; gap: 2%; padding: 4%; color: #173f6b; background: #ffc93f; }
 .sugar svg { width: 92%; }
 .sugar > div { display: flex; flex-direction: column; align-items: center; gap: 2cqw; }
-.sugar .shout { font-size: 8cqw; color: #7c3b34; }
+.sugar .shout { font-size: 8cqw; color: #b3261e; }
 .sugar .item { font-size: 5cqw; }
 .sugar .burst { font-size: 5.8cqw; }
 
 /* the price, in a plain round label */
-.burst { display: grid; place-items: center; width: 3.2em; height: 3.2em; border-radius: 50%; background: #ecd193; color: #4a1f18; }
-.sugar .burst { background: #7c3b34; color: #f7f0e1; }
+.burst { display: grid; place-items: center; width: 3.2em; height: 3.2em; border-radius: 50%; background: #ffd66b; color: #7c1d18; }
+.sugar .burst { background: #b3261e; color: #fff8e8; }
 .burst b { font-weight: 600; }
