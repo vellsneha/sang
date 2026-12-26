@@ -193,11 +193,11 @@ export function createAisle(host: HTMLElement) {
   const beam = flat({ color: "#dcc6a6" });
   for (let z = -4; z > DOOR; z -= 4) box(19, 0.16, 0.12, beam, 0, 4.52, z);
   const lamp = flat({ color: "#fffaf0", fog: false, transparent: true, opacity: 0.95 });
-  for (const x of [-2.6, 0, 2.6]) box(0.09, 0.04, -DOOR - 1.5, lamp, x, 4.3, (DOOR - 1.5) / 2);
+  for (const x of [-4.8, 4.8]) box(0.09, 0.04, -DOOR - 1.5, lamp, x, 4.3, (DOOR - 1.5) / 2);
   for (const side of [-1, 1]) add(plane(2 - DOOR, 5), back, side * 9, 2.3, (2 + DOOR) / 2).rotation.y = -side * Math.PI / 2;
 
   const cord = lambert({ color: "#8a6a4c" });
-  // ---------- warm lights: a glow along each strip and two lines of hanging lamps ----------
+  // ---------- warm lights on both sides: a glow along each strip and hanging lamps over the side rows ----------
   const halo = new THREE.SpriteMaterial({
     depthWrite: false, fog: false,
     map: canvasTexture(128, 128, c => {
@@ -210,19 +210,19 @@ export function createAisle(host: HTMLElement) {
     }),
   });
   const glow = flat({ color: "#ffd98c", transparent: true, opacity: 0.45, depthWrite: false, fog: false });
-  for (const x of [-2.6, 0, 2.6]) box(0.3, 0.008, -DOOR - 1.5, glow, x, 4.325, (DOOR - 1.5) / 2);
+  for (const x of [-4.8, 4.8]) box(0.3, 0.008, -DOOR - 1.5, glow, x, 4.325, (DOOR - 1.5) / 2);
   const shade = lambert({ color: "#9a6a3a" });
   const bulb = flat({ color: "#fff3cf", fog: false });
   const dome = new THREE.CylinderGeometry(0.07, 0.24, 0.2, 24, 1, true);
   shade.side = THREE.DoubleSide;
-  for (const x of [-2.3, 2.3]) {
-    for (let z = -5.6; z > DOOR + 1; z -= 2.6) {
-      box(0.008, 0.66, 0.008, cord, x, 4.27, z);
-      add(dome, shade, x, 3.86, z);
-      add(new THREE.SphereGeometry(0.11, 16, 12), bulb, x, 3.78, z);
+  for (const x of [-6, -3.5, 3.5, 6]) {
+    for (let z = Math.abs(x) > 4 ? -8.4 : -6; z > DOOR + 1; z -= 3.2) {
+      box(0.008, 1.0, 0.008, cord, x, 4.1, z);
+      add(dome, shade, x, 3.54, z).scale.setScalar(1.35);
+      add(new THREE.SphereGeometry(0.11, 16, 12), bulb, x, 3.44, z);
       const light = new THREE.Sprite(halo);
-      light.position.set(x, 3.74, z + 0.12);
-      light.scale.setScalar(0.95);
+      light.position.set(x, 3.38, z + 0.18);
+      light.scale.setScalar(1.3);
       scene.add(light);
     }
   }
