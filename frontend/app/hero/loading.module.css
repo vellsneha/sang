@@ -1,22 +1,14 @@
-/* Marigolds and mango leaves drifting slowly, with one flower opening, while the store is built.
+/* A marigold opening while the store is built.
    Only transforms and opacity move, so it stays smooth while the page is busy. */
 .loading {
-  position: absolute; inset: 0; overflow: hidden; display: flex; flex-direction: column;
+  position: absolute; inset: 0; display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 1rem; color: #6d5a46; pointer-events: none;
   background: #f2ebdd; transition: opacity 0.5s, visibility 0.5s;
 }
-/* one tile larger than the screen, so it can slide by exactly one tile and start again */
-.loading::before {
-  content: ""; position: absolute; inset: -140px 0 0 -140px; background: url(/marigold.svg) 0 0 / 140px;
-  opacity: 0.45; animation: drift 7s linear infinite;
-}
-.loading > * { position: relative; }
 .done { opacity: 0; visibility: hidden; }
 
 .loading svg { width: 5.5rem; overflow: visible; }
 .loading g { animation: bloom 1.4s ease-in-out infinite alternate; }
-.loading p { background: #f2ebdd; padding: 0.1rem 0.8rem; border-radius: 99px; }
 
 @keyframes bloom { from { transform: scale(0.55) rotate(-25deg); } }
-@keyframes drift { to { transform: translate(140px, 140px); } }
-@media (prefers-reduced-motion: reduce) { .loading::before, .loading g { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .loading g { animation: none; } }
