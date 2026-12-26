@@ -51,7 +51,7 @@ export function Posters() {
       <figure className={s.status}>
         <div className={`${s.poster} ${s.tomato}`}>
           <p className={`${s.shop} ${painted.className}`}>Lakshmi Stores</p>
-          <p className={`${s.shout} ${painted.className}`}>Fresh<br />today!</p>
+          <p className={`${s.shout} ${painted.className}`}>Fresh today</p>
           <Tomatoes />
           <p className={s.item}>Tomatoes, 1 kg</p>
           <Burst price="₹29" />
@@ -61,12 +61,11 @@ export function Posters() {
 
       <figure className={s.square}>
         <div className={`${s.poster} ${s.oil}`} lang="hi">
-          <p className={`${s.shout} ${painted.className}`}>वीकेंड धमाका</p>
+          <p className={`${s.shout} ${painted.className}`}>इस वीकेंड</p>
           <Oil />
           <p className={s.item}>सूरजमुखी तेल, 1 लीटर</p>
           <Burst price="₹129" />
         </div>
-        <span className={s.stamp}>Approved<br />by you</span>
         <figcaption>Square</figcaption>
       </figure>
 

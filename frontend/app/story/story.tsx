@@ -3,7 +3,7 @@ import { DM_Sans, Mukta, Tiro_Devanagari_Hindi } from "next/font/google";
 import { BadgeCheck, FileSpreadsheet, Palette, Send } from "lucide-react";
 import chat from "../hero/chat.module.css";
 import { Flow } from "./flow";
-import { painted, Posters } from "./posters";
+import { Posters } from "./posters";
 import s from "./story.module.css";
 
 const display = Tiro_Devanagari_Hindi({ subsets: ["latin", "devanagari"], weight: "400", style: ["normal", "italic"], variable: "--display" });
@@ -22,7 +22,7 @@ const STEPS = [
   ["Share it", "Download and send it on WhatsApp.", Send],
 ] as const;
 
-const SHOUTS = ["Weekend offer", "ताज़ा माल", "కొత్త స్టాక్", "Fresh stock", "त्योहार ऑफ़र", "పండగ ఆఫర్"];
+
 
 const QUESTIONS = [
   ["Do I need to change my billing software?", "No. Keep using what you have. You only bring your product list, as a CSV or Excel file."],
@@ -124,11 +124,8 @@ export function Story() {
       </section>
 
       <section className={s.marketing} aria-labelledby="marketing">
-        <div className={`${s.ticker} ${painted.className}`} aria-hidden="true">
-          {[0, 1].map(copy => <p key={copy}>{SHOUTS.map(shout => <span key={shout}>{shout}</span>)}</p>)}
-        </div>
-        <div className={s.campaign}>
-          <h2 id="marketing" style={{ fontFamily: painted.style.fontFamily }}>Put your offers on every phone</h2>
+        <div className={s.head}>
+          <h2 id="marketing">Put your offers on every phone</h2>
           <p>Posters made for your store, in English, Hindi or Telugu. Pick your offers, check the poster, and share it.</p>
         </div>
         <Posters />
