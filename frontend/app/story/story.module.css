@@ -1,0 +1,90 @@
+/* Quiet and editorial: ivory, ink, bottle green and a little brass. Fine rules, square edges, room to breathe. */
+.story {
+  --ivory: #f5f1e8; --ink: #1d1a16; --soft: #5d564c; --brass: #a5834f; --rule: #d9cfbc; --green: #14302a; --wine: #2b1219;
+  position: relative; z-index: 10; background: linear-gradient(rgb(245 241 232 / 0.65), rgb(245 241 232 / 0.65)), url(/jaali.svg) top center / 30px 42px, var(--ivory); color: var(--ink);
+  font-family: var(--body), sans-serif; font-weight: 300; font-size: 1.15rem; line-height: 1.7;
+  box-shadow: 0 -24px 60px rgb(20 12 6 / 0.35);
+}
+.story h2, .story h3, .story dt { font-family: var(--display), serif; font-weight: 400; line-height: 1.15; }
+.story h2 { font-size: clamp(2.3rem, 4.6vw, 3.8rem); letter-spacing: -0.012em; text-wrap: balance; }
+.story h3, .story dt { font-size: 1.55rem; }
+
+.part, .marketing, .demo { padding: clamp(5rem, 11vw, 9.5rem) max(1.5rem, calc((100% - 72rem) / 2)); }
+.part + .part { border-top: 1px solid var(--rule); }
+.head { display: grid; gap: 1.4rem; align-items: end; }
+.head p { max-width: 38ch; color: var(--soft); }
+
+.change { display: grid; gap: 2.5rem; margin: clamp(3.5rem, 7vw, 6rem) 0; }
+.change blockquote { font-family: var(--display), serif; font-style: italic; font-size: clamp(2rem, 3.4vw, 2.8rem); line-height: 1.3; text-wrap: balance; }
+.side { display: grid; grid-template-rows: auto 1fr; gap: 1.8rem; align-items: center; }
+.label { padding-bottom: 0.8rem; border-bottom: 1px solid var(--ink); font-family: var(--display), serif; font-size: 1.35rem; line-height: 1.3; }
+.voice { display: flex; align-items: center; gap: 0.3rem; margin-bottom: 1.6rem; color: var(--brass); }
+.voice i { width: 3px; border-radius: 3px; background: currentColor; animation: talk 1.4s ease-in-out infinite; }
+@keyframes talk { 50% { scale: 1 0.35; } }
+.arrow { justify-self: center; align-self: center; rotate: 90deg; font-size: 2.6rem; color: var(--brass); }
+@media (prefers-reduced-motion: reduce) { .voice i { animation: none; } }
+/* the chat's own cart card, lifted a little off the page */
+.story .cart { padding: 1.1rem 1.3rem; border-radius: 1.1rem; font-weight: 400; font-size: 1.05rem; box-shadow: 0 18px 45px rgb(60 42 20 / 0.14); }
+
+.points { display: grid; gap: 2.5rem; }
+.points > div { border-top: 1px solid var(--rule); padding-top: 1.5rem; }
+.points p, .makers dd, .faq p { color: var(--soft); }
+.points p { margin-top: 0.6rem; max-width: 34ch; }
+
+.marketing { position: relative; isolation: isolate; background: #fbe4bd; color: var(--ink); }
+/* the same paper grain behind the whole section */
+.marketing::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url(/grain.svg); mix-blend-mode: multiply; opacity: 0.16; }
+.story .marketing h2 { color: #8c2f22; }
+.marketing .head p { color: #6a4a34; }
+
+.demo { display: flex; flex-direction: column; align-items: center; gap: 1.6rem; text-align: center; background: var(--wine); color: var(--ivory); }
+.demo h2 { max-width: 18ch; }
+.call { display: inline-flex; align-items: center; gap: 0.8rem; }
+.call svg { width: 1.4rem; }
+
+.makers { display: grid; gap: 3.5rem; margin-top: clamp(3rem, 6vw, 4.5rem); }
+.makers h3 { display: flex; align-items: center; gap: 1rem; padding-bottom: 1.4rem; border-bottom: 1px solid var(--ink); }
+.logo { display: grid; place-items: center; width: 3.2rem; height: 3.2rem; border-radius: 0.7rem; border: 1px solid var(--rule); }
+.logo img { width: 70%; height: 70%; }
+.makers dl > div { padding: 1.1rem 0; border-bottom: 1px solid var(--rule); }
+.makers dt { font-family: var(--body), sans-serif; font-size: 1.05rem; font-weight: 500; overflow-wrap: anywhere; }
+.makers dd { font-size: 1.05rem; line-height: 1.55; }
+.demo p { color: #d3bfc1; max-width: 42ch; }
+.call { margin-top: 1.4rem; padding: 1rem 3rem; border: 1px solid #c9a86f; color: #ecd6a8; font-weight: 400; letter-spacing: 0.02em; transition: background 0.25s, color 0.25s; }
+.call:hover { background: #e6c78f; color: var(--wine); }
+.call:focus-visible { outline: 2px solid var(--ivory); outline-offset: 4px; }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
+
+/* the four steps really are in order */
+.steps { display: grid; gap: 2rem; margin-top: clamp(4rem, 7vw, 5.5rem); list-style: none; }
+.steps li { border-top: 1px solid rgb(140 47 34 / 0.25); padding-top: 1.4rem; }
+.steps svg { width: 3.2rem; height: 3.2rem; padding: 0.75rem; border-radius: 50%; background: #c4452f; color: #fff6e6; }
+.steps li:nth-child(2) svg { background: #2c7a53; }
+.steps li:nth-child(3) svg { background: #2a5d8f; }
+.steps li:nth-child(4) svg { background: #c77a12; }
+.story .steps h3 { margin: 0.8rem 0 0.2rem; color: #4a1f18; font-size: 1.3rem; }
+.steps p { color: #6a4a34; font-size: 1.05rem; line-height: 1.55; }
+
+.faq { display: grid; gap: 3rem; align-items: start; }
+.faq > div { border-top: 1px solid var(--ink); }
+.faq details { border-bottom: 1px solid var(--rule); }
+.faq summary { display: flex; justify-content: space-between; gap: 1.5rem; padding: 1.4rem 0; font-family: var(--display), serif; font-size: 1.35rem; line-height: 1.35; cursor: pointer; list-style: none; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; color: var(--brass); }
+.faq details[open] summary::after { content: "\2212"; }
+.faq summary:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.faq p { max-width: 58ch; padding-bottom: 1.5rem; }
+
+@media (min-width: 52rem) {
+  .steps { grid-template-columns: repeat(4, 1fr); }
+  .faq { grid-template-columns: 5fr 7fr; column-gap: 4rem; }
+  .head { grid-template-columns: 7fr 5fr; column-gap: 4rem; }
+  /* both headings share one row, so they always line up */
+  .change { grid-template-columns: 6fr auto 5fr; grid-template-rows: auto auto; column-gap: 3rem; }
+  .side { grid-row: span 2; grid-template-rows: subgrid; }
+  .arrow { rotate: none; grid-row: 2; grid-column: 2; }
+  .side:first-child { grid-column: 1; grid-row: 1 / span 2; }
+  .side:last-child { grid-column: 3; grid-row: 1 / span 2; }
+  .points { grid-template-columns: repeat(3, 1fr); }
+  .makers { grid-template-columns: 1fr 1fr; column-gap: 4rem; align-items: start; }
+}

@@ -1,0 +1,14 @@
+/* A marigold opening while the store is built.
+   Only transforms and opacity move, so it stays smooth while the page is busy. */
+.loading {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 1rem; color: #6d5a46; pointer-events: none;
+  background: #f2ebdd; transition: opacity 0.5s, visibility 0.5s;
+}
+.done { opacity: 0; visibility: hidden; }
+
+.loading svg { width: 5.5rem; overflow: visible; }
+.loading g { animation: bloom 1.4s ease-in-out infinite alternate; }
+
+@keyframes bloom { from { transform: scale(0.55) rotate(-25deg); } }
+@media (prefers-reduced-motion: reduce) { .loading g { animation: none; } }

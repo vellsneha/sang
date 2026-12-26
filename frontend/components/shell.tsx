@@ -8,17 +8,20 @@ import { api, type Me } from "@/lib/api";
 const MeContext = createContext<Me | null>(null);
 export const useMe = () => useContext(MeContext)!;
 
-const LINKS = [["/", "Overview"], ["/products", "Products"], ["/studio", "Marketing Studio"],
+const LINKS = [["/overview", "Overview"], ["/products", "Products"], ["/studio", "Marketing Studio"],
   ["/campaigns", "Campaigns"], ["/chat", "Test chat"], ["/orders", "Orders"], ["/imports", "Imports"]];
+
+/** Pages anyone can open: no login and no dashboard menu. */
+const PUBLIC = ["/", "/login"];
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const [me, setMe] = useState<Me | null>(null);
   useEffect(() => {
-    if (path !== "/login") api<Me>("/auth/me").then(setMe).catch(() => {});
+    if (!PUBLIC.includes(path)) api<Me>("/auth/me").then(setMe).catch(() => {});
   }, [path]);
 
-  if (path === "/login") return <>{children}</>;
+  if (PUBLIC.includes(path)) return <>{children}</>;
   if (!me) return <p className="p-8">Loading…</p>;
   return (
     <MeContext.Provider value={me}>

@@ -1,0 +1,23 @@
+/* White type straight on a warm evening wash over the store. */
+.wrap {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2.2rem; padding: 1.25rem; color: #fffaf3; text-align: center;
+  background: linear-gradient(rgb(150 62 46 / 0.86), rgb(166 80 52 / 0.78) 55%, rgb(120 58 40 / 0.55));
+  animation: stay var(--hold) ease both;
+}
+.line {
+  max-width: 21ch; margin: 0; text-wrap: balance; font-weight: 400; line-height: 1.22;
+  font-size: clamp(2.1rem, 5.2vw, 4.2rem); text-shadow: 0 2px 18px rgb(70 25 15 / 0.3);
+  animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.line mark { color: #f0d39a; background: none; }
+.own { display: block; margin-top: 0.15em; color: #f0d39a; font-size: 1.35em; line-height: 1.25; }
+.more {
+  font-weight: 500; font-size: 1.15rem; padding: 0.2rem 0.1rem 0.5rem; border-bottom: 1.5px solid currentColor; cursor: pointer;
+  animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.35s both;
+}
+.more:focus-visible { outline: 2px solid #fffaf3; outline-offset: 4px; }
+
+@keyframes stay { 0% { opacity: 0; } 10%, 90% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+@media (prefers-reduced-motion: reduce) { .wrap, .line, .more { animation: none; } }
