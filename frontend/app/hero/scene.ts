@@ -106,6 +106,21 @@ export function createAisle(host: HTMLElement) {
     for (let z = -NEAR; z >= -FAR; z -= 2.65) box(0.46, 2.15, 0.045, wood, side * (AISLE + 0.22), 1.075, z);
   }
 
+  // Two more rows behind each front row, each taller so it shows over the one before.
+  for (const side of [-1, 1]) {
+    for (const [at, extra] of [[3.5, [2.14, 2.64, 3.08]], [5.6, [2.14, 2.64, 3.14, 3.64, 4.06]]] as const) {
+      const levels = [...SHELVES, ...extra];
+      const height = levels[levels.length - 1] + 0.05;
+      box(0.05, height, length, back, side * (at + 0.45), height / 2, middle);
+      for (const y of levels) {
+        box(0.44, 0.04, length, wood, side * (at + 0.22), y - 0.02, middle);
+        // The lower shelves are hidden behind the row in front, so only the top ones are filled.
+        if (y > 1.5) stock(side, y, at);
+      }
+      for (let z = -NEAR; z >= -FAR; z -= 2.65) box(0.46, height + 0.5, 0.045, wood, side * (at + 0.22), (height + 0.5) / 2, z);
+    }
+  }
+
   const white = new THREE.Color("#f8edd3");
   // A little print on every label: a leaf over a line. Round labels carry it on both sides,
   // so one always faces the aisle; boxes carry it once.
@@ -134,7 +149,7 @@ export function createAisle(host: HTMLElement) {
   }
 
   // ---------- floor: pale, with a faint soft reflection ----------
-  const floor = new Reflector(new THREE.PlaneGeometry(14, 44), {
+  const floor = new Reflector(new THREE.PlaneGeometry(19, 44), {
     textureWidth: 1024, textureHeight: 1024,
     shader: {
       name: "SoftFloor",
@@ -180,12 +195,12 @@ export function createAisle(host: HTMLElement) {
 
   // ---------- a plain ceiling and three soft light strips, ending at the entrance ----------
   const plane = (w: number, h: number) => new THREE.PlaneGeometry(w, h);
-  add(plane(14, 2 - DOOR), flat({ color: "#e9e3d3" }), 0, 4.6, (2 + DOOR) / 2).rotation.x = Math.PI / 2;
+  add(plane(19, 2 - DOOR), flat({ color: "#e9e3d3" }), 0, 4.6, (2 + DOOR) / 2).rotation.x = Math.PI / 2;
   const beam = flat({ color: "#dcc6a6" });
-  for (let z = -4; z > DOOR; z -= 4) box(14, 0.16, 0.12, beam, 0, 4.52, z);
+  for (let z = -4; z > DOOR; z -= 4) box(19, 0.16, 0.12, beam, 0, 4.52, z);
   const lamp = flat({ color: "#fffaf0", fog: false, transparent: true, opacity: 0.95 });
   for (const x of [-2.6, 0, 2.6]) box(0.09, 0.04, -DOOR - 1.5, lamp, x, 4.3, (DOOR - 1.5) / 2);
-  for (const side of [-1, 1]) add(plane(2 - DOOR, 5), back, side * 7, 2.3, (2 + DOOR) / 2).rotation.y = -side * Math.PI / 2;
+  for (const side of [-1, 1]) add(plane(2 - DOOR, 5), back, side * 9, 2.3, (2 + DOOR) / 2).rotation.y = -side * Math.PI / 2;
 
   // ---------- two hanging banners ----------
   const cord = lambert({ color: "#8a6a4c" });

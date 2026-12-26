@@ -102,7 +102,7 @@ export function addEntrance(scene: THREE.Scene) {
 
   const wall = lambert("#a9cbc3", "#1c2a28"), teak = lambert("#8a6247"), steel = lambert("#a9a196");
   for (const side of [-1, 1]) {
-    box(6, 4.6, 0.2, wall, side * (HALF + 3), 2.3, DOOR);
+    box(8, 4.6, 0.2, wall, side * (HALF + 4), 2.3, DOOR);
     box(0.16, TOP, 0.3, teak, side * (HALF + 0.08), TOP / 2, DOOR);
     // a glass door slid open
     box(0.75, TOP - 0.1, 0.04, new THREE.MeshBasicMaterial({ color: "#d6f0f4", transparent: true, opacity: 0.22, depthWrite: false }),
