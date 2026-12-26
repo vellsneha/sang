@@ -11,7 +11,7 @@ export default function Login() {
     const form = new FormData(event.currentTarget);
     try {
       await api("/auth/login", { body: Object.fromEntries(form) });
-      location.href = "/";
+      location.href = "/overview";
     } catch (e: any) {
       setError(e.message);
     }

@@ -1,52 +1,97 @@
-"use client";
-
+import { Baloo_2, Baloo_Tammudu_2, Mukta } from "next/font/google";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { ErrorNote, useMe } from "@/components/shell";
-import { api } from "@/lib/api";
+import { ChatDemo } from "./chat-demo";
+import s from "./landing.module.css";
 
-export default function Overview() {
-  const me = useMe();
-  const [data, setData] = useState<{ offers: any[]; campaigns: any[]; changes: any[] } | null>(null);
-  const [error, setError] = useState("");
-  const load = useCallback(async () => {
-    try {
-      const [offers, campaigns, changes] = await Promise.all([
-        api("/offers"), api("/campaigns"), me.role === "owner" ? api("/price-changes") : Promise.resolve([]),
-      ]);
-      setData({ offers, campaigns, changes });
-    } catch (e: any) { setError(e.message); }
-  }, [me.role]);
-  useEffect(() => { load(); }, [load]);
+const display = Baloo_2({ subsets: ["latin", "devanagari"], variable: "--display" });
+const telugu = Baloo_Tammudu_2({ subsets: ["telugu"], variable: "--telugu", preload: false });
+const body = Mukta({ subsets: ["latin", "devanagari"], weight: ["400", "600"], variable: "--body" });
 
-  if (!data) return <ErrorNote message={error} />;
+export const metadata = {
+  title: "Sang for grocery stores",
+  description: "Stock, pickup orders and posters for your neighbourhood grocery store, with WhatsApp ordering for your customers.",
+};
+
+/** Digits only, with country code, e.g. 919876543210. Set in frontend/.env.local. */
+const number = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "").replace(/\D/g, "");
+
+function WhatsAppButton() {
+  if (!number) return <span className={`${s.button} ${s.off}`}>WhatsApp number not added yet</span>;
+  const text = encodeURIComponent("Hello, I would like to know about Sang for my store.");
+  return <a className={s.button} href={`https://wa.me/${number}?text=${text}`}>Message us on WhatsApp</a>;
+}
+
+export default function Landing() {
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Overview</h1>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="card"><div className="text-3xl font-bold">{data.offers.length}</div>Approved offers</div>
-        <div className="card"><div className="text-3xl font-bold">{data.campaigns.filter(c => c.status === "approved").length}</div>Approved campaigns</div>
-        <div className="card"><div className="text-3xl font-bold">{data.campaigns.filter(c => c.status === "draft").length}</div>Drafts</div>
-      </div>
-      <p>Start in <Link className="underline" href="/products">Products</Link>: set your price on the items you want to promote,
-        then build a poster in <Link className="underline" href="/studio">Marketing Studio</Link>.</p>
-      {data.changes.length > 0 && (
-        <section className="card">
-          <h2 className="font-bold">Enter these prices into the billing software</h2>
-          <p className="text-sm text-slate-600">Approving a price here does not change your till.</p>
-          <ul className="divide-y">
-            {data.changes.map(c => (
-              <li key={c.id} className="flex items-center justify-between gap-2 py-2">
-                <span>{c.product} <span className="text-slate-500">(code {c.sku})</span>: <b>₹{c.new_price}</b></span>
-                <button className="btn-plain text-sm" onClick={async () => {
-                  await api(`/price-changes/${c.id}/pos-confirmed`, { method: "POST" }); load();
-                }}>Done</button>
-              </li>
-            ))}
-          </ul>
+    <div className={`${s.page} ${display.variable} ${telugu.variable} ${body.variable}`}>
+      <header className={s.top}>
+        <span className={s.brand}>Sang</span>
+        <Link href="/login">Store login</Link>
+      </header>
+
+      <main>
+        <section className={s.front}>
+          <div className={s.board}>
+            <h1>Your kirana store, now taking orders on WhatsApp</h1>
+          </div>
+          <div className={s.awning} aria-hidden="true" />
+          <div className={s.counter}>
+            <div className={s.pitch}>
+              <p>
+                Sang keeps your stock in order, takes pickup orders and makes your offer posters.
+                Your customers just chat, by text or voice, in their own language.
+              </p>
+              <WhatsAppButton />
+              <p className={s.small}>Sang is an early version. Message us to hear where it stands.</p>
+            </div>
+            <ChatDemo />
+          </div>
         </section>
-      )}
-      <ErrorNote message={error} />
+
+        <section className={s.shelf} aria-labelledby="yours">
+          <h2 id="yours">What you get behind the counter</h2>
+
+          <article className={s.row}>
+            <div className={s.tags} aria-hidden="true">
+              <span>Sugar ₹46</span><span>Toor dal ₹160</span><span>Atta 5 kg ₹260</span>
+            </div>
+            <div>
+              <h3>Stock and prices in one place</h3>
+              <p>Bring in your item list and set your own prices. Customers only ever see a price you have set.</p>
+            </div>
+          </article>
+
+          <article className={s.row}>
+            <div className={s.slip} aria-hidden="true">
+              <b>Pickup order</b>
+              <span>Sugar, 2 kg</span><span>Sunflower oil, 1 L</span><span>Tea powder, 250 g</span>
+              <em>Ready</em>
+            </div>
+            <div>
+              <h3>Orders that arrive written down</h3>
+              <p>Accept an order, pack it and mark it ready. No more noting items during a phone call.</p>
+            </div>
+          </article>
+
+          <article className={s.row}>
+            <div className={s.poster} aria-hidden="true">
+              <span>Weekend offer</span><b>₹46</b><span>Sugar, 1 kg</span>
+            </div>
+            <div>
+              <h3>Offer posters in English, Hindi and Telugu</h3>
+              <p>Pick the items, choose a background and check the poster. Nothing goes out until you approve it.</p>
+            </div>
+          </article>
+        </section>
+
+        <section className={s.close}>
+          <h2>Want it for your store?</h2>
+          <p>Tell us your store’s name and what you sell.</p>
+          <WhatsAppButton />
+        </section>
+      </main>
+
+      <footer className={s.foot}>Sang. Prices and items shown here are examples.</footer>
     </div>
   );
 }

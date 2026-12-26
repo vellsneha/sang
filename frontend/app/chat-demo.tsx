@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import s from "./welcome.module.css";
+import s from "./landing.module.css";
 
 const CHATS = [
   { code: "en", name: "English", lines: [

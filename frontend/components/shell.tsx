@@ -8,11 +8,11 @@ import { api, type Me } from "@/lib/api";
 const MeContext = createContext<Me | null>(null);
 export const useMe = () => useContext(MeContext)!;
 
-const LINKS = [["/", "Overview"], ["/products", "Products"], ["/studio", "Marketing Studio"],
+const LINKS = [["/overview", "Overview"], ["/products", "Products"], ["/studio", "Marketing Studio"],
   ["/campaigns", "Campaigns"], ["/chat", "Test chat"], ["/orders", "Orders"], ["/imports", "Imports"]];
 
 /** Pages anyone can open: no login and no dashboard menu. */
-const PUBLIC = ["/login", "/welcome"];
+const PUBLIC = ["/", "/login"];
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
