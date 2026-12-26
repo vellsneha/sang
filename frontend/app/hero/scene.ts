@@ -240,6 +240,11 @@ export function createAisle(host: HTMLElement) {
   const flowers: { at: THREE.Vector3; color: string }[] = [];
   const leaves: THREE.Vector3[] = [];
   for (const z of [-5, -10, DOOR + 0.3]) {
+    // a short hanging string where two swags meet, and at both ends
+    const hangString = (x: number) => {
+      for (let i = 1; i < 6; i++)
+        flowers.push({ at: new THREE.Vector3(x, (z < -12 ? 3.12 : 3.62) - i * 0.075, z), color: i % 2 ? "#f7bd1d" : "#f08a12" });
+    };
     for (let span = -2; span < 2; span++) {
       for (let i = 0; i <= 18; i++) {
         const t = i / 18, x = (span + t) * 0.95;
@@ -248,9 +253,9 @@ export function createAisle(host: HTMLElement) {
         flowers.push({ at: new THREE.Vector3(x, y, z), color: i % 6 < 3 ? "#f08a12" : "#f7bd1d" });
         if (i % 3 === 1) leaves.push(new THREE.Vector3(x, y - 0.13, z));
       }
-      for (let i = 1; i < 6; i++) // a short hanging string where two swags meet
-        flowers.push({ at: new THREE.Vector3(span * 0.95, (z < -12 ? 3.12 : 3.62) - i * 0.075, z), color: i % 2 ? "#f7bd1d" : "#f08a12" });
+      hangString(span * 0.95);
     }
+    hangString(2 * 0.95);
   }
   const bloom = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.048, 1), lambert({ emissive: "#3a1c00" }), flowers.length);
   flowers.forEach(({ at, color }, i) => {
