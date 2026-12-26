@@ -5,68 +5,34 @@ Marketing and ordering for an independent grocery store in India.
 ## What it does
 
 **For the store owner**
-- Import the stock list, edit products and add photos (with local background removal).
-- Approve selling prices. Nothing is published without approval, and no price is changed automatically.
-- Make Status images and broadcast stickers, from the web pages or by chat ("sugar 1kg 50, sankranti").
-  Posters are in English, Hindi or Telugu. Edit one by replying to it.
-- Accept pickup orders.
+- Manage products and approve selling prices.
+- Make posters and stickers from a simple chat, in English, Hindi or Telugu.
+- Receive pickup orders.
 
-**For customers** (shop chat)
-- Search, browse, fill a cart and order for pickup; pay at the store.
-- Type or send a voice note in any Indian language or English. Replies come back in the same language,
-  with a voice note where Sarvam has a voice for it.
-- Returning customers are recognised, and can see and repeat past orders.
+**For customers**
+- Browse and order by typing or sending a voice note, in their own language.
+- Repeat past orders.
 
-Posters are drawn by the app, so names, prices and photos come from the store's own data. AI is used to
-understand messages, translate replies and paint poster backgrounds. See [DATA_PRIVACY.md](DATA_PRIVACY.md).
+AI helps understand messages, translate replies and design poster backgrounds. Names, prices and photos
+always come from the store's own data. See [DATA_PRIVACY.md](DATA_PRIVACY.md).
 
 ## Status
 
-A first stage, running on one computer. Before real customers use it:
+An early version that runs on one computer. WhatsApp and online hosting are not set up yet.
 
-- **WhatsApp:** only the owner's poster chat is connected in code, and it has not been tried with a real
-  account. The customer chat works in the built-in test chat only.
-- **Hosting:** there is no HTTPS or public address yet.
-- **Backups:** none are automatic. Data lives in the Docker volume `sang_sang-pgdata` and in `var/`.
-- **Wording:** translations need checking by native speakers.
+## Built with
 
-## Stack
+Python (FastAPI), PostgreSQL and Next.js, with Sarvam and Google Gemini for AI.
 
-FastAPI, SQLAlchemy and PostgreSQL 16; Next.js and Tailwind. Posters are drawn with Playwright and Chrome.
-Sarvam (chat, speech, translation) and Google Gemini (backgrounds) are optional.
+## Run it
 
-The database has two schemas: `core` (catalogue, prices, customers, orders) and `marketing` (approved offers,
-campaigns, backgrounds). Marketing code connects with an account that cannot read `core`.
-
-## Setup
-
-Needs Docker, [uv](https://docs.astral.sh/uv/), pnpm and Google Chrome.
+Needs Docker, uv, pnpm and Google Chrome.
 
 1. Copy `.env.example` to `.env` and fill it in.
 2. `docker compose up -d`
-3. In `backend/`: `uv sync`, then `.venv/bin/alembic upgrade head`
-4. `.venv/bin/python -m app.cli create-user you@example.com "Your name" owner`
-5. In `frontend/`: `pnpm install && pnpm build`
-6. `./start.sh`, open http://127.0.0.1:3100 and import your stock list on the Imports page.
+3. In `backend/`: `uv sync`, `.venv/bin/alembic upgrade head`, then
+   `.venv/bin/python -m app.cli create-user you@example.com "Your name" owner`
+4. In `frontend/`: `pnpm install && pnpm build`
+5. `./start.sh` and open http://127.0.0.1:3100
 
-Another store with its own owner: `.venv/bin/python -m app.cli create-store "Store name" owner@example.com "Name"`
-
-Removing photo backgrounds needs `isnet-general-use.onnx` (from the rembg project's releases) in `var/models/`.
-
-## Tests
-
-In `backend/`:
-
-```sh
-.venv/bin/pytest                # uses the separate sang_test database
-.venv/bin/python tests/e2e.py   # browser test
-uvx ruff check .
-```
-
-## Data
-
-Do not commit real store data: stock lists, invoices or customer details. `data/`, `var/`, `.env` and
-`*.chr` are ignored by git.
-
-Posters are kept for 30 days, and each chat poster keeps its latest 3 versions. Backgrounds, approved
-prices and campaign wording are kept.
+Tests: `.venv/bin/pytest` in `backend/`.
