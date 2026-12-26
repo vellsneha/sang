@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import s from "./loading.module.css";
 
-/** The 3D store. Whatever is passed in appears on top of it only once the store is there. */
+/** The 3D store. Whatever is passed in appears on top of it only once the store is in view. */
 export function Aisle({ children }: { children: React.ReactNode }) {
   const host = useRef<HTMLDivElement>(null);
-  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  const [state, setState] = useState<"loading" | "entering" | "ready" | "failed">("loading");
+  const visible = state === "entering" || state === "ready";
 
   useEffect(() => {
     let dispose: (() => void) | undefined, gone = false, timer = 0;
@@ -17,7 +18,7 @@ export function Aisle({ children }: { children: React.ReactNode }) {
       timer = window.setTimeout(async () => {
         try {
           const { createAisle } = await scene;
-          if (!gone) dispose = createAisle(host.current!, () => setState("ready"));
+          if (!gone) dispose = createAisle(host.current!, () => setState("entering"), () => setState("ready"));
         } catch {
           setState("failed"); // no WebGL, or the download failed
         }
@@ -33,9 +34,9 @@ export function Aisle({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <div ref={host} className={`absolute inset-0 transition-opacity duration-500 ${state === "ready" ? "" : "opacity-0"}`}
+      <div ref={host} className={`absolute inset-0 transition-opacity duration-500 ${visible ? "" : "opacity-0"}`}
         role="img" aria-label="A bright grocery store aisle with stocked shelves and Sang AI banners" />
-      <div className={`${s.loading} ${state === "ready" ? s.done : ""}`} role="status">
+      <div className={`${s.loading} ${visible ? s.done : ""}`} role="status">
         {state === "failed" ? <p>This browser can’t show the 3D store.</p> : (
           <>
             {/* a marigold opening ring by ring */}
@@ -49,13 +50,13 @@ export function Aisle({ children }: { children: React.ReactNode }) {
                 </g>
               ))}
             </svg>
-            <p>{state === "ready" ? "" : "Opening the store…"}</p>
+            <p>{visible ? "" : "Opening the store…"}</p>
           </>
         )}
       </div>
       {/* a soft shade at the edges, to settle the eye in the middle */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgb(20_50_50/0.16))]" />
-      {state !== "loading" && children}
+      {(state === "ready" || state === "failed") && children}
     </>
   );
 }

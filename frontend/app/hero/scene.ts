@@ -23,7 +23,8 @@ const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 const between = (a: number, b: number) => a + random() * (b - a);
 const choose = <T,>(list: T[]) => list[Math.floor(random() * list.length)];
 
-export function createAisle(host: HTMLElement, onReady: () => void) {
+/** onReady: the first picture is drawn. onSettled: the opening camera move has finished. */
+export function createAisle(host: HTMLElement, onReady: () => void, onSettled: () => void) {
   seed = 7;
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -309,13 +310,20 @@ export function createAisle(host: HTMLElement, onReady: () => void) {
   // ---------- camera and drawing ----------
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const aim = new THREE.Vector2(), now = new THREE.Vector2();
-  let frame = 0, shown = false;
+  // The opening move: look up at the garlands, then tilt and sink down to the aisle.
+  const HOLD = 250, GLIDE = 2200;
+  let frame = 0, shown = false, settled = false, started = 0;
   function draw() {
     frame = 0;
     now.lerp(aim, 0.06);
-    camera.position.set(now.x * 0.25, EYE - now.y * 0.12, 0);
+    const t = still.matches ? 1 : shown ? THREE.MathUtils.clamp((performance.now() - started - HOLD) / GLIDE, 0, 1) : 0;
+    const up = 1 - (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2); // 1 at the start, 0 once there, eased
+    camera.position.set(now.x * 0.25, EYE - now.y * 0.12 + up * 1.3, 0);
+    camera.rotation.x = up * 0.55;
     renderer.render(scene, camera);
-    if (!shown) { shown = true; onReady(); }
+    if (!shown) { shown = true; started = performance.now(); onReady(); }
+    if (t < 1) redraw();
+    else if (!settled) { settled = true; onSettled(); }
     if (now.distanceTo(aim) > 0.001) redraw(); // draw only while something moves
   }
   function redraw() { frame ||= requestAnimationFrame(draw); }
