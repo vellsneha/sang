@@ -83,7 +83,8 @@ def parse(headers, rows, mapping) -> tuple[list[dict], list[dict]]:
             item = {
                 "sku": cell["sku"], "name": cell["name"], "mrp": mrp, "suggested_price": price,
                 "brand": cell.get("brand", ""), "category": cell.get("category", ""),
-                "pricing_group": cell.get("pricing_group", "") if cell.get("pricing_group") in ("A", "B", "C") else None,
+                "pricing_group": cell.get("pricing_group")
+                if cell.get("pricing_group") in ("A", "B", "C") else None,
                 "pack_size": cell.get("pack_size", ""),
                 "sold_by": "weight" if cell.get("sold_by") == "weight" else "piece",
                 "estimated_qty_sold": _decimal(cell.get("estimated_qty_sold", ""), "Quantity", "0.001"),

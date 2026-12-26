@@ -6,21 +6,23 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from conftest import login
 from PIL import Image, ImageDraw
 from pydantic import ValidationError
 from sqlalchemy import select, text
 from sqlalchemy.exc import ProgrammingError
 
 from app.catalog import cutout
-from app.db.marketing import Session, engine as marketing_engine
+from app.db.marketing import Session
+from app.db.marketing import engine as marketing_engine
 from app.db.models_marketing import Asset
 from app.marketing import render
 from app.marketing.frame import content_box
 from app.marketing.providers import background as ai
 from app.marketing.providers.background import BackgroundRequest
-from conftest import login
 
-CSV = ("product_id,product_name,brand,category,pack_size,sold_by,mrp,our_price,estimated_qty_sold,sales_rank,pricing_group\n"
+CSV = ("product_id,product_name,brand,category,pack_size,"
+       "sold_by,mrp,our_price,estimated_qty_sold,sales_rank,pricing_group\n"
        "100,TOOR DAL,,Pulses and lentils,1 kg,weight,145.00,,987654.00,1,A\n"
        "101,SUGAR,,Sugar and salt,1 kg,weight,60.00,,10,2,A\n")
 
@@ -80,7 +82,8 @@ def test_missing_column_and_wrong_type_are_refused(owner):
 def test_owner_edits_survive_reimport(owner):
     do_import(owner)
     product = first_product(owner)
-    body = {k: product[k] for k in ("brand", "pack_size", "sold_by", "category_id", "mrp")} | {"name": "Toor Dal Premium"}
+    kept = ("brand", "pack_size", "sold_by", "category_id", "mrp")
+    body = {k: product[k] for k in kept} | {"name": "Toor Dal Premium"}
     assert owner.patch(f"/api/products/{product['id']}", json=body).status_code == 200
     do_import(owner)
     assert first_product(owner)["name"] == "Toor Dal Premium"
@@ -209,6 +212,7 @@ def test_other_store_sees_nothing(owner, other):
 
 def test_login_csrf_and_lockout(owner):
     from fastapi.testclient import TestClient
+
     from app.main import app
     anonymous = TestClient(app)
     for path in ("/api/products", "/api/offers", "/api/campaigns", "/api/imports"):
@@ -225,7 +229,9 @@ def test_login_csrf_and_lockout(owner):
 
 # --- AI backgrounds (the provider is faked; tests never call out) ---
 
-PIXEL = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpXqwAAAABJRU5ErkJggg==")
+PIXEL = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8"
+    "z8BQDwAEhQGAhWpXqwAAAABJRU5ErkJggg==")
 
 
 @pytest.fixture

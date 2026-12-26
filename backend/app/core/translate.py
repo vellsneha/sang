@@ -50,6 +50,17 @@ def _ask(text: str, language: str) -> str:
         return json.load(response)["translated_text"]
 
 
+def _mask(line: str, pattern: str) -> tuple[str, list[str]]:
+    """Swap everything that must not leave for [0], [1], …"""
+    held: list[str] = []
+
+    def hold(match):
+        held.append(match[0])
+        return f"[{len(held) - 1}]"
+
+    return re.sub(pattern, hold, line), held
+
+
 def translate(text: str, language: str, keep: tuple[str, ...] = ()) -> str:
     if (language not in LANGUAGES or language == "en" or not os.environ.get("SARVAM_API_KEY")
             or script_of(text)):
@@ -57,13 +68,7 @@ def translate(text: str, language: str, keep: tuple[str, ...] = ()) -> str:
     pattern = "|".join([re.escape(k) for k in keep if k] + [_PRODUCT, _NUMBER])
     lines = []
     for line in text.split("\n"):
-        held: list[str] = []
-
-        def hold(match):
-            held.append(match[0])
-            return f"[{len(held) - 1}]"
-
-        masked = re.sub(pattern, hold, line)
+        masked, held = _mask(line, pattern)
         if not re.search(r"[A-Za-z]", masked):
             lines.append(line)
             continue
@@ -74,5 +79,5 @@ def translate(text: str, language: str, keep: tuple[str, ...] = ()) -> str:
         except Exception as error:
             log.warning("Translation unavailable: %s %s", type(error).__name__, getattr(error, "code", ""))
             return text
-        lines.append(re.sub(r"\[(\d+)\]", lambda m: held[int(m[1])], done))
+        lines.append(re.sub(r"\[(\d+)\]", lambda m, held=held: held[int(m[1])], done))
     return "\n".join(lines)

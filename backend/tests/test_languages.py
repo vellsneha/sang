@@ -1,7 +1,6 @@
 from app.core import translate as t
 from app.marketing import copy
-from app.shop import ai, voice
-from app.shop import service
+from app.shop import ai, service, voice
 
 
 def test_prices_names_and_numbers_never_reach_the_translator(monkeypatch):

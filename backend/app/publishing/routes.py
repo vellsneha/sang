@@ -1,7 +1,6 @@
 """The only path from internal data to marketing: an owner approves a price,
 and named public fields are copied into marketing.publishable_offers."""
 
-import shutil
 from datetime import date, datetime
 from decimal import Decimal
 
@@ -51,8 +50,9 @@ def approve(body: Approval, who=Depends(identity.require_owner), db: Session = D
     product.current_selling_price = body.selling_price
     _revoke(db, who["store_id"], product.id)
     # Field by field on purpose. Never serialize the product record.
-    offer = Offer(store_id=who["store_id"], store_name=db.get(Store, who["store_id"]).name, product_ref=product.id, product_name=product.name,
-                  brand=product.brand, pack_size=product.pack_size, sold_by=product.sold_by,
+    offer = Offer(store_id=who["store_id"], store_name=db.get(Store, who["store_id"]).name,
+                  product_ref=product.id, product_name=product.name, brand=product.brand,
+                  pack_size=product.pack_size, sold_by=product.sold_by,
                   selling_price=body.selling_price, mrp=product.mrp, image_file=product.image_file,
                   valid_from=body.valid_from, valid_until=body.valid_until, approved_by=who["user_id"])
     db.add(offer)

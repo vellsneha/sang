@@ -1,7 +1,7 @@
 """Draw posters locally. All text comes from approved offers and is escaped."""
 
-import math
 import base64
+import math
 from html import escape
 from math import cos, pi, sin
 from pathlib import Path
@@ -90,7 +90,10 @@ def build_html(campaign, offers, fmt: str, background: Path | None = None) -> st
     # Scale card contents to the room each card gets.
     card = min(1.25, max(0.6, 3 / (rows + 0.6))) * {"status": 1.0, "square": 0.62, "landscape": 0.55}[fmt]
     pad = {"status": "90px 70px 80px", "square": "44px 60px 40px", "landscape": "24px 60px 20px"}[fmt]
-    px = lambda value, scale=big: f"{round(value * scale)}px"
+
+    def px(value, scale=big):
+        return f"{round(value * scale)}px"
+
     room = content_box(background, (width, height))[2] if background else width - 140
     headline_px = round(min(78 * big, max(52 * big, (room - 90 * big) / (max(len(campaign.headline), 1) * 0.62))))
     # With an AI background the products go inside its empty box; the heading and
@@ -99,7 +102,10 @@ def build_html(campaign, offers, fmt: str, background: Path | None = None) -> st
     if background:
         left, top, inner_w, inner_h = content_box(background, (width, height))
         # A long headline or store name wraps, so estimate the heading's height.
-        lines = lambda text, size: math.ceil(len(text) * size * big / max(inner_w - 90 * big, 1)) or 1
+
+        def lines(text, size):
+            return math.ceil(len(text) * size * big / max(inner_w - 90 * big, 1)) or 1
+
         head_h = round(big * (48 + 46 * lines(store, 27) + 94 * lines(campaign.headline, 43)
                               + 41 * lines(campaign.body, 15)))
         foot_h = round(115 * big)

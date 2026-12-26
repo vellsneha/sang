@@ -259,7 +259,8 @@ def _add(db: Session, store_id: int, chat: dict, said: str) -> list[dict]:
     except InvalidOperation:
         qty = Decimal(0)
     if not _valid(p, qty):
-        return [say("Send a quantity up to 50, such as 2." if unit_of(p) == "pack" else "Send kilos, such as 0.5 or 2.")]
+        hint = "Send a quantity up to 50, such as 2." if unit_of(p) == "pack" else "Send kilos, such as 0.5 or 2."
+        return [say(hint)]
     return _next(db, store_id, chat, [_put(chat, p, qty)])
 
 
@@ -417,9 +418,10 @@ def _handle(db: Session, store_id: int, customer: str, message: str) -> list[dic
 
     found = search(db, store_id, said)
     # A short item name needs no AI. Sentences, several items and other languages do.
-    if not found or not said.isascii() or len(said.split()) > 3 or re.search(r",|\band\b|\d\s*(packet|pack)s?\b", low):
-        if (reply := _understood(db, store_id, customer, chat, said)) is not None:
-            return reply
+    unclear = not found or not said.isascii() or len(said.split()) > 3
+    unclear = unclear or re.search(r",|\band\b|\d\s*(packet|pack)s?\b", low)
+    if unclear and (reply := _understood(db, store_id, customer, chat, said)) is not None:
+        return reply
     chat["queue"], chat["want"] = [], 0
     if found:
         return _show(db, chat, found, "Tap an item:") if len(found) > 1 else _ask_quantity(db, chat, found[0])

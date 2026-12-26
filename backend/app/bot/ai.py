@@ -16,11 +16,13 @@ UNIT = (r"(?:kgs?|gms?|grams?|g|ml|l|lt|ltr|litres?|liters?)(?![a-z])"
 NUMBER = re.compile(rf"(?<![\w.])\d+(?:\.\d+)?(?!\.?\d)(?!\s*(?:{UNIT}))", re.IGNORECASE)
 
 PROMPT = """You read a grocery shop owner's request to make an offer poster. It may be English, Hindi,
-Telugu, Tamil, Kannada, Malayalam or a mix. Prices are hidden as PRICEA, PRICEB. Answer with one compact JSON object only:
+Telugu, Tamil, Kannada, Malayalam or a mix. Prices are hidden as PRICEA, PRICEB.
+Answer with one compact JSON object only:
 {"item":"sugar","size":"1kg","price":"PRICEA","theme":"sankranti","language":"","design":"","new_design":false}
 item: product name ALWAYS in English letters as a shop label writes it, never in Telugu or Hindi script,
 keeping brand names (रजनी गोल्ड तेल = rajni gold oil, chakkera = sugar,
-Tamil sakkarai / Kannada sakkare / Malayalam panchasara = sugar, bellam = jagari, kandi pappu = toor dal, pesara pappu = moong dal, nune = oil, godhuma pindi = atta).
+Tamil sakkarai / Kannada sakkare / Malayalam panchasara = sugar, bellam = jagari,
+kandi pappu = toor dal, pesara pappu = moong dal, nune = oil, godhuma pindi = atta).
 Empty if the message names no product.
 size: pack size if stated, as 500g, 1kg, 1l; otherwise empty.
 price: the placeholder that is the selling price, otherwise empty.

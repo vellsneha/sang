@@ -56,7 +56,8 @@ def payload(request: BackgroundRequest, design: str = "") -> dict:
               "colour between them; neither bare nor crowded. Not photorealistic, no 3D rendering, no glossy shine, "
               "no glow, bokeh or sparkles, no intricate filigree. In the middle, one large plain warm cream "
               "rectangle with a thin frame, completely empty, covering about 82 percent of the width and 86 percent "
-              "of the height, so the decorated border is medium-narrow. Decoration only outside that rectangle. No text, no letters, no numbers, no products, "
+              "of the height, so the decorated border is medium-narrow. Decoration only outside that rectangle. "
+              "No text, no letters, no numbers, no products, "
               "no logos, no people.")
     return {"contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"responseModalities": ["IMAGE"],
@@ -80,7 +81,8 @@ def generate(body: dict) -> tuple[bytes, str]:
                 kind = {"image/jpeg": "jpg", "image/png": "png"}[part["inlineData"]["mimeType"]]
                 return base64.b64decode(part["inlineData"]["data"]), kind
     except urllib.error.HTTPError as error:
-        reason = {402: "the account has no credit", 429: "too many requests; try later"}.get(error.code, f"error {error.code}")
+        reasons = {402: "the account has no credit", 429: "too many requests; try later"}
+        reason = reasons.get(error.code, f"error {error.code}")
         raise ProviderError(f"Gemini refused: {reason}") from None
     except (urllib.error.URLError, TimeoutError):
         raise ProviderError("Could not connect to Gemini. Check the internet connection and try again.") from None

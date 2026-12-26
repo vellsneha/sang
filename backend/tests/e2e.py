@@ -15,12 +15,11 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 
 import conftest  # noqa: E402,F401  points this process at sang_test
-from test_app import CSV  # noqa: E402
-
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 from sqlalchemy import text  # noqa: E402
+from test_app import CSV  # noqa: E402
 
 from app.cli import create_user  # noqa: E402
 from app.db.core import engine  # noqa: E402

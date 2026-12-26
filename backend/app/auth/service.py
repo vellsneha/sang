@@ -34,9 +34,9 @@ def authenticate(request: Request, db: Session = Depends(session)) -> None:
     user = db.get(User, row.user_id) if row and row.expires_at > datetime.now() else None
     if not user or not user.is_active:
         raise HTTPException(401, "Please log in")
-    if request.method not in ("GET", "HEAD", "OPTIONS"):
-        if not secrets.compare_digest(request.headers.get("x-csrf-token", "").encode(), row.csrf_token.encode()):
-            raise HTTPException(403, "Security token missing or wrong; reload the page")
+    sent = request.headers.get("x-csrf-token", "").encode()
+    if request.method not in ("GET", "HEAD", "OPTIONS") and not secrets.compare_digest(sent, row.csrf_token.encode()):
+        raise HTTPException(403, "Security token missing or wrong; reload the page")
     request.state.identity = {"user_id": user.id, "store_id": user.store_id, "role": user.role,
                               "name": user.name, "csrf_token": row.csrf_token}
 

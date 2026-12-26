@@ -1,7 +1,7 @@
-from datetime import date, timedelta
+
+from test_app import approval, do_import, first_product
 
 from app.shop import ai
-from test_app import approval, do_import, first_product
 
 
 def say(client, message):
@@ -57,7 +57,8 @@ def test_ai_reading_adds_several_items(owner, monkeypatch):
         {"name": "sugar", "size": "1kg", "quantity": 2}, {"name": "toor dal", "size": "", "quantity": 1},
         {"name": "dragon fruit", "size": "", "quantity": 1}]}
     monkeypatch.setattr(ai, "interpret", lambda text, customer: meant)
-    replies = owner.post("/api/shop/test-message", json={"text": "naaku chakkera, kandi pappu kavali"}).json()["replies"]
+    asked = {"text": "naaku chakkera, kandi pappu kavali"}
+    replies = owner.post("/api/shop/test-message", json=asked).json()["replies"]
     text = " ".join(r["text"] for r in replies)
     assert "Added SUGAR 1 kg × 2" in text and "Added TOOR DAL 1 kg × 1" in text and "could not find dragon" in text
 

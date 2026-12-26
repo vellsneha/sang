@@ -44,14 +44,14 @@ async def test_voice(file: UploadFile, who=Depends(identity.require_owner), db: 
 
 
 def _json(order: Order) -> dict:
-    priced = [l.unit_price * l.qty for l in order.lines if l.unit_price is not None]
+    priced = [line.unit_price * line.qty for line in order.lines if line.unit_price is not None]
     return {
         "id": order.id, "customer_name": order.customer_name, "status": order.status,
         "test": order.customer.startswith("test-"), "created_at": order.created_at.isoformat(),
         "next": list(NEXT.get(order.status, ())),
         "total": str(sum(priced, start=0)), "complete": len(priced) == len(order.lines),
-        "lines": [{"name": l.name, "qty": f"{l.qty.normalize():f}", "unit": l.unit,
-                   "unit_price": None if l.unit_price is None else str(l.unit_price)} for l in order.lines],
+        "lines": [{"name": line.name, "qty": f"{line.qty.normalize():f}", "unit": line.unit,
+                   "unit_price": None if line.unit_price is None else str(line.unit_price)} for line in order.lines],
     }
 
 

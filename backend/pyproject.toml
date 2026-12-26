@@ -24,3 +24,16 @@ dev = ["pytest", "httpx"]
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["F", "E", "W", "B", "I", "UP", "SIM", "RUF100"]
+# B008: FastAPI's Depends() in defaults. SIM905: word lists read better as one string.
+ignore = ["B008", "SIM905"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/marketing/render.py" = ["E501"]  # HTML and CSS
+"migrations/*" = ["E501"]  # generated
+"tests/conftest.py" = ["E402"]  # the environment must be set before the imports

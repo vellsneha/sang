@@ -13,6 +13,7 @@ from app.core.config import VAR_DIR
 from app.db.core import session
 
 router = APIRouter(prefix="/api/bot")
+TYPES = {".png": "image/png", ".webp": "image/webp", ".mp3": "audio/mpeg"}
 
 
 class Message(BaseModel):
@@ -31,4 +32,4 @@ def file(name: str, who=Depends(identity.require_owner)):
     path = VAR_DIR / "bot" / name
     if not re.fullmatch(rf"{who['store_id']}-[0-9a-f]{{32}}\.(png|webp|mp3)", name) or not path.exists():
         raise HTTPException(404, "Not found")
-    return FileResponse(path, media_type={".png": "image/png", ".webp": "image/webp", ".mp3": "audio/mpeg"}[path.suffix])
+    return FileResponse(path, media_type=TYPES[path.suffix])

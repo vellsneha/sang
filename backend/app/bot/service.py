@@ -146,7 +146,8 @@ def _make(db: Session, who: dict, chat: dict) -> list[dict]:
             problem = f"I could not make the new design ({error}), so I used a saved one."
     last = _last[who["user_id"]] = {
         "offer": offer.id, "style": chat["style"], "language": chat["language"],
-        "headline": chat.get("headline", ""), "header": chat.get("header", render.HEADERS[0]), "root": chat.get("root", ""),
+        "headline": chat.get("headline", ""), "header": chat.get("header", render.HEADERS[0]),
+        "root": chat.get("root", ""),
         "frame": frame or chat.get("frame") or _frame(db, who["store_id"], chat["style"])}
     notes = ["Approved. Add the image to your Status and forward the sticker to your broadcast list."]
     if problem:
@@ -177,7 +178,8 @@ def _draw(db: Session, who: dict, last: dict) -> list[dict]:
     sticker.render_webp(sticker.build_html(offer, style, language), folder / f"{name}.webp")
     frame = last["frame"].name if last["frame"] else None
     last["root"] = last.get("root") or name  # edits of one poster share this
-    (folder / f"{name}.json").write_text(json.dumps({**last, "user_id": who["user_id"], "frame": frame, "at": time.time_ns()}))
+    note = {**last, "user_id": who["user_id"], "frame": frame, "at": time.time_ns()}
+    (folder / f"{name}.json").write_text(json.dumps(note))
     cleanup.old_versions(who["store_id"], last["root"])
     return [{"type": "image", "file": f"{name}.png"}, {"type": "sticker", "file": f"{name}.webp"}]
 
@@ -346,10 +348,9 @@ def handle(db: Session, who: dict, message: str, reply_to: str = "") -> list[dic
                     chat["style"] = reply.style
                 return _ask(db, chat, db.get(Product, chat["product"]))
 
-    if chat and chat["step"] in ("choose", "price", "confirm"):
-        # A message naming another item starts a new poster; anything else changes this one.
-        if not _read(db, who, message)[0]:
-            return _change_pending(db, who, chat, message)
+    # A message naming another item starts a new poster; anything else changes this one.
+    if chat and chat["step"] in ("choose", "price", "confirm") and not _read(db, who, message)[0]:
+        return _change_pending(db, who, chat, message)
 
     pending = chat and chat["step"] in ("choose", "price", "confirm")
     last, said_parts = None if pending else _last.get(who["user_id"]), parse(message)

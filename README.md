@@ -1,37 +1,72 @@
-# Sang — Grocery Store Intelligence & Marketing Platform
+# Sang
 
-A single-store pricing intelligence and marketing tool for an independent grocery store in India. The store's POS remains the source of truth for billing.
+Marketing and ordering for an independent grocery store in India. The store's billing software (POS) remains the source of truth for billing.
 
-**Status:** foundation and marketing studio built. Pricing intelligence, analytics and sales import are not built yet.
+## What it does
 
-| Document | Contents |
-|---|---|
-| [DATA_PRIVACY.md](DATA_PRIVACY.md) | What may leave the system and how that is enforced |
+**For the store owner**
+- Import the stock list, edit products and add photos (with local background removal).
+- Approve selling prices. Nothing is published without approval, and no price is changed automatically.
+- Make Status images and broadcast stickers, from the web pages or by chat ("sugar 1kg 50, sankranti").
+  Posters are in English, Hindi or Telugu. Edit one by replying to it.
+- Accept pickup orders.
 
-## Run
-Needs Docker Desktop, uv, pnpm and Google Chrome (used to draw posters).
+**For customers** (shop chat)
+- Search, browse, fill a cart and order for pickup; pay at the store.
+- Type or send a voice note in any Indian language or English. Replies come back in the same language,
+  with a voice note where Sarvam has a voice for it.
+- Returning customers are recognised, and can see and repeat past orders.
 
-```
-./start.sh          # then open http://127.0.0.1:3100
-```
-The owner login is `owner@store.local`; its password is `DEV_OWNER_PASSWORD` in `.env`.
+Posters are drawn by the app, so names, prices and photos come from the store's own data. AI is used to
+understand messages, translate replies and paint poster backgrounds. See [DATA_PRIVACY.md](DATA_PRIVACY.md).
 
-## First-time setup on another machine
-1. Create `.env` with `POSTGRES_PASSWORD`, `CORE_DB_PASSWORD`, `MARKETING_DB_PASSWORD`, `CORE_DATABASE_URL`, `MARKETING_DATABASE_URL` (see `backend/app/core/config.py` and `infra/init-db.sh`; database `sang` on port 5433, roles `sang_core` and `sang_marketing`), and `COOKIE_SECURE=false` for local HTTP only.
+## Status
+
+A first stage, running on one computer. Before real customers use it:
+
+- **WhatsApp:** only the owner's poster chat is connected in code, and it has not been tried with a real
+  account. The customer chat works in the built-in test chat only.
+- **Hosting:** there is no HTTPS or public address yet.
+- **Backups:** none are automatic. Data lives in the Docker volume `sang_sang-pgdata` and in `var/`.
+- **Wording:** translations need checking by native speakers.
+
+## Stack
+
+FastAPI, SQLAlchemy and PostgreSQL 16; Next.js and Tailwind. Posters are drawn with Playwright and Chrome.
+Sarvam (chat, speech, translation) and Google Gemini (backgrounds) are optional.
+
+The database has two schemas: `core` (catalogue, prices, customers, orders) and `marketing` (approved offers,
+campaigns, backgrounds). Marketing code connects with an account that cannot read `core`.
+
+## Setup
+
+Needs Docker, [uv](https://docs.astral.sh/uv/), pnpm and Google Chrome.
+
+1. Copy `.env.example` to `.env` and fill it in.
 2. `docker compose up -d`
-3. In `backend/`: `uv sync && .venv/bin/alembic upgrade head`
-4. `.venv/bin/python -m app.cli create-user you@example.com "Name" owner`
+3. In `backend/`: `uv sync`, then `.venv/bin/alembic upgrade head`
+4. `.venv/bin/python -m app.cli create-user you@example.com "Your name" owner`
 5. In `frontend/`: `pnpm install && pnpm build`
-6. Import `data/catalogue.csv` on the Imports page.
+6. `./start.sh`, open http://127.0.0.1:3100 and import your stock list on the Imports page.
+
+Another store with its own owner: `.venv/bin/python -m app.cli create-store "Store name" owner@example.com "Name"`
+
+Removing photo backgrounds needs `isnet-general-use.onnx` (from the rembg project's releases) in `var/models/`.
 
 ## Tests
-In `backend/`: `.venv/bin/pytest` and `.venv/bin/python tests/e2e.py`. Both use the separate `sang_test` database.
 
-## Not ready for real customers yet
-- Runs on this computer only; no HTTPS, so phones cannot reach it.
-- No backups. Data lives in the Docker volume `sang_sang-pgdata` and `var/`.
-- Telugu and Hindi wording needs a fluent reviewer.
+In `backend/`:
 
-**Do not put real store data (POS exports, invoices, customer details) in this repository.** Development and tests use synthetic data. The POS export (`*.chr`) and `data/` are git-ignored.
+```sh
+.venv/bin/pytest                # uses the separate sang_test database
+.venv/bin/python tests/e2e.py   # browser test
+uvx ruff check .
+```
 
-Posters are kept for 30 days, and each chat poster keeps its latest 3 versions. Backgrounds, approved prices and campaign wording are kept.
+## Data
+
+Do not commit real store data: stock exports, invoices or customer details. `data/`, `var/`, `.env` and
+`*.chr` are ignored by git.
+
+Posters are kept for 30 days, and each chat poster keeps its latest 3 versions. Backgrounds, approved
+prices and campaign wording are kept.

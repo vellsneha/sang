@@ -14,7 +14,6 @@ from app.publishing import routes as publishing
 from app.shop import routes as shop
 
 
-
 def _clean() -> None:
     try:
         with MarketingSession() as db:

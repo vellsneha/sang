@@ -4,9 +4,9 @@ import json
 
 import pytest
 from fastapi.testclient import TestClient
+from test_app import do_import
 
 from app.bot import service, webhook, whatsapp
-from test_app import do_import
 
 OWNER = "919000000001"
 
@@ -17,7 +17,8 @@ def meta(monkeypatch):
                         ("OWNER_EMAIL", "owner@t.local")):
         monkeypatch.setenv(f"WHATSAPP_{name}", value)
     sent = []
-    monkeypatch.setattr(whatsapp, "send", lambda to, kind, content: sent.append((to, kind, content)) or f"wamid{len(sent)}")
+    monkeypatch.setattr(whatsapp, "send",
+                        lambda to, kind, content: sent.append((to, kind, content)) or f"wamid{len(sent)}")
     monkeypatch.setattr(whatsapp, "upload", lambda path: path.suffix)
     webhook._seen.clear()
     return sent

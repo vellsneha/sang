@@ -4,15 +4,15 @@ import time
 from decimal import Decimal
 
 from PIL import Image
+from test_app import do_import
 
 from app.bot import ai, service
 from app.bot.parse import parse
+from app.core import config
 from app.core.config import VAR_DIR
 from app.db.marketing import Session as MarketingSession
 from app.marketing import cleanup
 from app.marketing.providers import background as images
-from app.core import config
-from test_app import do_import
 
 
 def say(client, message):

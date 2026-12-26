@@ -1,6 +1,7 @@
-from app.shop import service
 from test_app import do_import
 from test_shop import say
+
+from app.shop import service
 
 
 def order(client, name=True):

@@ -60,7 +60,8 @@ SCHEMA = {
 
 def scrub(message: str) -> str:
     text = re.sub(r"\S+@\S+|https?://\S+", " ", message)
-    text = re.sub(r"(?i)\b(my name is|naa peru|mera naam|en peyar|en peru|nanna hesaru|ente peru|address|deliver to)\b.*", " ", text)
+    personal = r"my name is|naa peru|mera naam|en peyar|en peru|nanna hesaru|ente peru|address|deliver to"
+    text = re.sub(rf"(?i)\b({personal})\b.*", " ", text)
     text = re.sub(r"(?i)(₹|\brs\.?|\binr\b)\s*\d+(\.\d+)?|\d+(\.\d+)?\s*(rs\b|rupees\b|/-)", " ", text)
     text = re.sub(r"\+?\d(?:[\s\-().]*\d){6,}", " ", text)  # phone and similar long numbers
     return " ".join(text.split())[:200]

@@ -25,7 +25,10 @@ def audit(db: Session, who: dict, action: str, entity: str, entity_id) -> None:
 
 
 def product_json(p: Product) -> dict:
-    text = lambda v: None if v is None else str(v)
+
+    def text(value):
+        return None if value is None else str(value)
+
     return {
         "id": p.id, "sku": p.sku, "name": p.name, "brand": p.brand, "pack_size": p.pack_size,
         "sold_by": p.sold_by, "category_id": p.category_id,
@@ -217,7 +220,8 @@ async def upload(file: UploadFile, who=Depends(identity.current), db: Session = 
     _staged(record.id).parent.mkdir(parents=True, exist_ok=True)
     _staged(record.id).write_text(json.dumps(good, default=str))
     return {"id": record.id, "total": len(rows), "valid": len(good), "failed": len(bad), "errors": bad[:50],
-            "mapping": mapping, "already_imported": bool(seen), "preview": json.loads(json.dumps(good[:10], default=str))}
+            "mapping": mapping, "already_imported": bool(seen),
+            "preview": json.loads(json.dumps(good[:10], default=str))}
 
 
 @router.post("/imports/{import_id}/confirm")
