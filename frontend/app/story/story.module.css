@@ -5,56 +5,22 @@
   font-family: var(--body), sans-serif; font-weight: 300; font-size: 1.15rem; line-height: 1.7;
   box-shadow: 0 -24px 60px rgb(20 12 6 / 0.35);
 }
-.story h2, .story h3, .story dt, .story blockquote { font-family: var(--display), serif; font-weight: 400; line-height: 1.15; }
+.story h2, .story h3, .story dt { font-family: var(--display), serif; font-weight: 400; line-height: 1.15; }
 .story h2 { font-size: clamp(2.3rem, 4.6vw, 3.8rem); letter-spacing: -0.012em; text-wrap: balance; }
 .story h3, .story dt { font-size: 1.55rem; }
 
 .part, .marketing, .demo { padding: clamp(5rem, 11vw, 9.5rem) max(1.5rem, calc((100% - 72rem) / 2)); }
 .part + .part { border-top: 1px solid var(--rule); }
-/* marigold garlands, as in the store above */
-.story::before, .marketing::before, .demo::before {
-  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 62px; pointer-events: none;
-  background: url(/toran.svg) repeat-x top center;
-}
-.story::before { top: -5px; z-index: 1; }
-.marketing, .demo { position: relative; }
-
-/* every icon sits in the same small arch */
-.medal {
-  display: inline-grid; place-items: center; flex: none; width: 3.8rem; height: 4.4rem; margin-bottom: 1.1rem;
-  border-radius: 2rem 2rem 0.2rem 0.2rem; background: var(--green); color: #e6c78f; outline: 1px solid #c9a86f; outline-offset: -0.3rem;
-  transition: translate 0.3s, background 0.3s;
-}
-.medal svg { width: 1.9rem; }
-.points > div:hover .medal, .rows > div:hover .medal { translate: 0 -0.3rem; background: var(--wine); }
-.rows dt { display: flex; align-items: center; gap: 1.4rem; }
-.rows dt .medal { margin: 0; }
-
-.voice { display: flex; align-items: center; gap: 0.3rem; margin-bottom: 1.6rem; color: var(--brass); }
-.voice svg { width: 2rem; margin-right: 0.8rem; }
-.voice i { width: 3px; border-radius: 3px; background: currentColor; animation: talk 1.4s ease-in-out infinite; }
-@keyframes talk { 50% { scale: 1 0.35; } }
-.arrow { display: grid; place-items: center; align-self: center; color: var(--brass); }
-.arrow svg { width: 3rem; animation: nudge 1.8s ease-in-out infinite; }
-@keyframes nudge { 50% { translate: 0.5rem 0; } }
-@media (max-width: 51.99rem) { .arrow { rotate: 90deg; } }
-@media (prefers-reduced-motion: reduce) { .voice i, .arrow svg { animation: none; } .medal { transition: none; } }
-
 .head { display: grid; gap: 1.4rem; align-items: end; }
 .head p { max-width: 38ch; color: var(--soft); }
 
-.change { display: grid; gap: 3rem; margin: clamp(3.5rem, 7vw, 6rem) 0; }
-.change blockquote { font-style: italic; font-size: clamp(2rem, 3.8vw, 3.1rem); line-height: 1.3; }
-.change ul { list-style: none; border-top: 1px solid var(--ink); }
-.change li svg { width: 1.6rem; flex: none; color: var(--brass); }
-.change li span:last-child { margin-left: auto; }
-.change li { display: flex; align-items: center; gap: 2rem; padding: 1.1rem 0; border-bottom: 1px solid var(--rule); font-family: var(--display), serif; font-size: 1.5rem; }
-.change figcaption { margin-top: 1rem; font-size: 0.98rem; color: var(--brass); font-weight: 400; }
-
-.points { display: grid; gap: 2.5rem; }
-.points > div { border-top: 1px solid var(--rule); padding-top: 1.5rem; }
-.points p, .rows dd { color: var(--soft); }
-.points p { margin-top: 0.6rem; max-width: 34ch; }
+.example { display: grid; gap: 3.5rem; align-items: center; margin-top: clamp(3.5rem, 7vw, 5rem); }
+.points > div { border-top: 1px solid var(--rule); padding: 1.6rem 0; }
+.points p, .rows dd, .makers dd { color: var(--soft); }
+.points p { margin-top: 0.5rem; max-width: 36ch; }
+/* the hero chat, set into the page instead of floating over the store */
+.story .mock { position: static; translate: none; height: auto; width: min(25rem, 100%); justify-self: center; animation: none; font-weight: 400; }
+.mock .thread, .mock > div { padding-bottom: 1rem; }
 
 .rows { margin-top: clamp(3rem, 6vw, 4.5rem); border-top: 1px solid var(--ink); }
 .rows > div { display: grid; gap: 0.7rem 3rem; padding: 2.4rem 0; border-bottom: 1px solid var(--rule); }
@@ -70,8 +36,6 @@
   outline: 1px solid var(--brass); outline-offset: -0.7rem; border-radius: 50% 50% 0 0 / 30% 30% 0 0;
   font-size: clamp(0.75rem, 1.5vw, 1.2rem);
 }
-.poster svg { width: 34%; margin-bottom: 0.4rem; color: var(--brass); }
-.poster:nth-child(2) svg { color: #e6c78f; }
 .poster b { font-family: var(--display), serif; font-weight: 400; font-size: clamp(2.2rem, 6vw, 4.5rem); line-height: 1.1; color: var(--wine); }
 .poster:nth-child(2) { background: var(--wine); color: var(--ivory); }
 .poster:nth-child(2) b { color: #e6c78f; }
@@ -79,9 +43,16 @@
 
 .demo { display: flex; flex-direction: column; align-items: center; gap: 1.6rem; text-align: center; background: var(--wine); color: var(--ivory); }
 .demo h2 { max-width: 18ch; }
-.demo .medal { margin: 0; background: #e6c78f; color: var(--wine); outline-color: var(--wine); }
 .call { display: inline-flex; align-items: center; gap: 0.8rem; }
 .call svg { width: 1.4rem; }
+
+.makers { display: grid; gap: 3.5rem; margin-top: clamp(3rem, 6vw, 4.5rem); }
+.makers h3 { display: flex; align-items: center; gap: 1rem; padding-bottom: 1.4rem; border-bottom: 1px solid var(--ink); }
+.logo { display: grid; place-items: center; width: 3.2rem; height: 3.2rem; border-radius: 0.7rem; border: 1px solid var(--rule); }
+.logo img { width: 70%; height: 70%; }
+.makers dl > div { padding: 1.1rem 0; border-bottom: 1px solid var(--rule); }
+.makers dt { font-family: var(--body), sans-serif; font-size: 1.05rem; font-weight: 500; overflow-wrap: anywhere; }
+.makers dd { font-size: 1.05rem; line-height: 1.55; }
 .demo p { color: #d3bfc1; max-width: 42ch; }
 .call { margin-top: 1.4rem; padding: 1rem 3rem; border: 1px solid #c9a86f; color: #ecd6a8; font-weight: 400; letter-spacing: 0.02em; transition: background 0.25s, color 0.25s; }
 .call:not(:disabled):hover { background: #e6c78f; color: var(--wine); }
@@ -90,7 +61,7 @@
 
 @media (min-width: 52rem) {
   .head { grid-template-columns: 7fr 5fr; column-gap: 4rem; }
-  .change { grid-template-columns: 6fr auto 5fr; column-gap: 3rem; align-items: end; }
-  .points { grid-template-columns: repeat(3, 1fr); }
+  .example { grid-template-columns: 7fr 5fr; column-gap: 4rem; }
+  .makers { grid-template-columns: 1fr 1fr; column-gap: 4rem; align-items: start; }
   .rows > div { grid-template-columns: 7fr 5fr; column-gap: 4rem; align-items: center; }
 }
