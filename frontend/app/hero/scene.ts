@@ -12,7 +12,7 @@ const EYE = 1.75;
 const AISLE = 1.45;          // half the width of the floor between shelves
 const NEAR = 0.8, FAR = 12.5;  // how deep the shelving runs
 const SHELVES = [0.14, 0.64, 1.14, 1.64];
-const MIST = "#f2e6d0";
+const MIST = "#eef1e8";
 
 /** Pack colours: mehendi green, terracotta, turmeric, indigo, maroon, oat. */
 const TONES = ["#7d9470", "#c1816a", "#d9ae66", "#6f86a3", "#a4626d", "#e2d5b8"];
@@ -32,10 +32,10 @@ export function createAisle(host: HTMLElement) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(MIST);
-  scene.fog = new THREE.Fog(MIST, 6, 34); // the far end fades softly
+  scene.fog = new THREE.Fog(MIST, 10, 44); // the far end fades softly
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 80);
 
-  scene.add(new THREE.HemisphereLight("#fffaf2", "#c3ab8d", 2.6));
+  scene.add(new THREE.HemisphereLight("#ffffff", "#c9bba8", 2.6));
   const key = new THREE.DirectionalLight("#ffedd0", 0.7);
   key.position.set(1, 4, 3);
   scene.add(key);
@@ -93,7 +93,7 @@ export function createAisle(host: HTMLElement) {
 
   // ---------- shelving: pale wood boards on a light back ----------
   const wood = lambert({ color: "#b28a66" });
-  const back = lambert({ color: "#e6d3b0" });
+  const back = lambert({ color: "#8fb8b0", emissive: "#16211f" }); // peacock teal
   const length = FAR - NEAR, middle = -(NEAR + FAR) / 2;
   for (const side of [-1, 1]) {
     box(0.05, 2.15, length, back, side * (AISLE + 0.45), 1.075, middle);
@@ -140,7 +140,7 @@ export function createAisle(host: HTMLElement) {
       name: "SoftFloor",
       uniforms: {
         color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null },
-        base: { value: new THREE.Color("#c9a981") }, mist: { value: new THREE.Color(MIST) },
+        base: { value: new THREE.Color("#e3d8c3") }, mist: { value: new THREE.Color(MIST) },
         red: { value: new THREE.Color("#ad6e58") }, cream: { value: new THREE.Color("#ead9b4") },
       },
       vertexShader: `
@@ -169,7 +169,7 @@ export function createAisle(host: HTMLElement) {
           ground = mix(ground, mix(red, cream, diamond), border);
           ground = mix(ground, red, step(0.9, side) * step(side, 0.93));
           ground *= 1.0 - 0.16 * smoothstep(1.2, 1.5, side);
-          gl_FragColor = vec4(mix(mix(ground, mirror, 0.12), mist, smoothstep(6.0, 34.0, -vAt.z)), 1.0);
+          gl_FragColor = vec4(mix(mix(ground, mirror, 0.12), mist, smoothstep(10.0, 44.0, -vAt.z)), 1.0);
           #include <colorspace_fragment>
         }`,
     },
@@ -180,15 +180,15 @@ export function createAisle(host: HTMLElement) {
 
   // ---------- a plain ceiling and three soft light strips, ending at the entrance ----------
   const plane = (w: number, h: number) => new THREE.PlaneGeometry(w, h);
-  add(plane(14, 2 - DOOR), lambert({ color: "#f6e9cd", emissive: "#6b6048" }), 0, 4.6, (2 + DOOR) / 2).rotation.x = Math.PI / 2;
-  const beam = lambert({ color: "#cdab85", emissive: "#3a2e20" });
+  add(plane(14, 2 - DOOR), flat({ color: "#e9e3d3" }), 0, 4.6, (2 + DOOR) / 2).rotation.x = Math.PI / 2;
+  const beam = flat({ color: "#dcc6a6" });
   for (let z = -4; z > DOOR; z -= 4) box(14, 0.16, 0.12, beam, 0, 4.52, z);
   const lamp = flat({ color: "#fffaf0", fog: false, transparent: true, opacity: 0.95 });
   for (const x of [-2.6, 0, 2.6]) box(0.09, 0.04, -DOOR - 1.5, lamp, x, 4.3, (DOOR - 1.5) / 2);
   for (const side of [-1, 1]) add(plane(2 - DOOR, 5), back, side * 7, 2.3, (2 + DOOR) / 2).rotation.y = -side * Math.PI / 2;
 
   // ---------- two hanging banners ----------
-  const cord = lambert({ color: "#8a5a30" });
+  const cord = lambert({ color: "#8a6a4c" });
   const hang = (ground: string, line: string, x: number, y: number, z: number) => {
     add(plane(0.72, 1.2), flat({ map: banner(ground, line), transparent: true, alphaTest: 0.5 }), x, y, z);
     box(0.82, 0.03, 0.03, cord, x, y - 0.61, z);
