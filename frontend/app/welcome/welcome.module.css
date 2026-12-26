@@ -1,0 +1,72 @@
+/* A painted shopfront: flat signboard colours, hard edges, no gradients or soft shadows. */
+.page {
+  --blue: #1e4fa3; --red: #d7352b; --yellow: #ffc21a; --green: #17784a; --paper: #fffdf8; --ink: #14213d;
+  min-height: 100vh; background: var(--paper); color: var(--ink);
+  font-family: var(--body), var(--telugu), sans-serif; font-size: 1.125rem; line-height: 1.6;
+}
+.page h1, .page h2, .page h3, .brand { font-family: var(--display), var(--telugu), sans-serif; font-weight: 800; line-height: 1.15; }
+.page a:focus-visible, .page button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+.top, .front, .shelf, .foot { max-width: 68rem; margin: 0 auto; padding-inline: 1.25rem; }
+.top { display: flex; justify-content: space-between; align-items: center; padding-block: 0.75rem; }
+.brand { font-size: 2rem; color: var(--red); }
+.top a { font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+
+.board {
+  background: var(--blue); color: var(--paper); padding: clamp(1.5rem, 5vw, 3.5rem);
+  border: 8px solid var(--yellow); border-radius: 14px 14px 0 0; text-align: center;
+}
+.board h1 { font-size: clamp(2.1rem, 6vw, 4.25rem); max-width: 18ch; margin: 0 auto; text-wrap: balance; text-shadow: 3px 3px 0 var(--ink); }
+.awning {
+  height: 3.25rem;
+  background: repeating-linear-gradient(90deg, var(--red) 0 3rem, var(--yellow) 3rem 6rem);
+  -webkit-mask: radial-gradient(1.5rem at 50% calc(100% - 1.5rem), #000 98%, #0000) 0 0 / 3rem 100%, linear-gradient(#000 0 0) top / 100% calc(100% - 1.5rem) no-repeat;
+  mask: radial-gradient(1.5rem at 50% calc(100% - 1.5rem), #000 98%, #0000) 0 0 / 3rem 100%, linear-gradient(#000 0 0) top / 100% calc(100% - 1.5rem) no-repeat;
+}
+
+.counter { display: grid; gap: 2.5rem; padding-block: 2.5rem 4rem; align-items: start; }
+.pitch { display: grid; gap: 1.25rem; justify-items: start; }
+.pitch > p:first-child { font-size: 1.4rem; max-width: 30ch; }
+.small { font-size: 0.95rem; }
+.button {
+  display: inline-block; background: var(--green); color: #fff; font-weight: 600; padding: 0.8rem 1.5rem;
+  border: 3px solid var(--ink); border-radius: 10px; box-shadow: 5px 5px 0 var(--ink);
+}
+.button:active { translate: 3px 3px; box-shadow: 2px 2px 0 var(--ink); }
+.off { background: var(--paper); color: var(--ink); border-style: dashed; box-shadow: none; }
+
+.phone { margin: 0; border: 3px solid var(--ink); border-radius: 22px; background: #e8f1ec; padding: 1rem; }
+.languages { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.languages button { border: 2px solid var(--ink); border-radius: 99px; padding: 0.2rem 0.9rem; background: var(--paper); cursor: pointer; }
+.languages button[aria-pressed="true"] { background: var(--yellow); font-weight: 600; }
+.phone ol { list-style: none; margin: 1rem 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; min-height: 19rem; }
+.phone li { max-width: 85%; padding: 0.55rem 0.85rem; border-radius: 14px; }
+.customer { align-self: flex-end; background: #c9efb9; border-bottom-right-radius: 3px !important; }
+.store { align-self: flex-start; background: #fff; border-bottom-left-radius: 3px !important; }
+.phone figcaption { font-size: 0.9rem; text-align: center; }
+
+.shelf { padding-bottom: 4rem; }
+.shelf h2, .close h2 { font-size: clamp(1.75rem, 4vw, 2.6rem); }
+.row { display: grid; gap: 1.5rem; padding-block: 2.5rem; border-bottom: 6px solid var(--yellow); align-items: center; }
+.row h3 { font-size: 1.6rem; margin-bottom: 0.4rem; }
+.row p { max-width: 48ch; }
+
+.tags { display: grid; gap: 0.6rem; justify-items: start; }
+.tags span {
+  background: var(--yellow); font-weight: 600; padding: 0.35rem 1.2rem 0.35rem 2rem; rotate: -3deg;
+  clip-path: polygon(1.1rem 0, 100% 0, 100% 100%, 1.1rem 100%, 0 50%);
+}
+.tags span:nth-child(2) { rotate: 2deg; margin-left: 2rem; }
+.slip { display: grid; gap: 0.2rem; background: #fff; border: 2px dashed var(--ink); padding: 1rem 1.25rem; max-width: 15rem; rotate: 1.5deg; }
+.slip em { justify-self: end; font-style: normal; font-weight: 600; color: var(--green); border: 3px solid var(--green); border-radius: 8px; padding: 0 0.6rem; rotate: -8deg; }
+.poster { display: grid; justify-items: center; background: var(--red); color: #fff; border: 6px solid var(--yellow); padding: 1rem; max-width: 13rem; rotate: -2deg; font-weight: 600; }
+.poster b { font-family: var(--display), sans-serif; font-size: 3.5rem; line-height: 1.1; color: var(--yellow); }
+
+.close { background: var(--blue); color: var(--paper); text-align: center; padding: 3.5rem 1.25rem; display: grid; gap: 1rem; justify-items: center; }
+.close .button { border-color: var(--paper); }
+.foot { padding-block: 1.5rem; font-size: 0.95rem; }
+
+@media (min-width: 50rem) {
+  .counter { grid-template-columns: 1fr 26rem; gap: 4rem; }
+  .row { grid-template-columns: 18rem 1fr; gap: 3rem; }
+}

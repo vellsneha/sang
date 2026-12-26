@@ -2,6 +2,7 @@
 data/
 var/
 .env
+.env.local
 .venv/
 node_modules/
 .next/
