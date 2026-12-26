@@ -74,11 +74,11 @@ export function createAisle(host: HTMLElement) {
   const dummy = new THREE.Object3D();
 
   /** Fill one shelf in blocks of the same item, with a little air between blocks. */
-  function stock(side: number, y: number, edge: number) {
+  function stock(side: number, y: number, edge: number, shade = 1) {
     let z = -NEAR;
     while (z > -FAR) {
       const shape = choose([bottle, jar, pack, pack]);
-      const color = choose(TONES);
+      const color = "#" + new THREE.Color(choose(TONES)).multiplyScalar(shade).getHexString();
       const count = 3 + Math.floor(random() * 4);
       const tall = between(0.92, 1.06);
       for (let i = 0; i < count && z > -FAR; i++, z -= shape.d + 0.025) {
@@ -87,7 +87,7 @@ export function createAisle(host: HTMLElement) {
         dummy.updateMatrix();
         places.get(shape)!.push({ matrix: dummy.matrix.clone(), color });
       }
-      z -= 0.1;
+      z -= between(0.12, 0.34); // gaps to look through to the rows behind
     }
   }
 
@@ -96,7 +96,6 @@ export function createAisle(host: HTMLElement) {
   const back = lambert({ color: "#8fb8b0", emissive: "#16211f" }); // peacock teal
   const length = FAR - NEAR, middle = -(NEAR + FAR) / 2;
   for (const side of [-1, 1]) {
-    box(0.05, 2.15, length, back, side * (AISLE + 0.45), 1.075, middle);
     box(0.4, 0.12, length, lambert({ color: "#96705a" }), side * (AISLE + 0.23), 0.06, middle);
     for (const y of SHELVES) {
       box(0.44, 0.04, length, wood, side * (AISLE + 0.22), y - 0.02, middle);
@@ -106,18 +105,13 @@ export function createAisle(host: HTMLElement) {
     for (let z = -NEAR; z >= -FAR; z -= 2.65) box(0.46, 2.15, 0.045, wood, side * (AISLE + 0.22), 1.075, z);
   }
 
-  // Two more rows behind each front row, each taller so it shows over the one before.
+  // Two more rows behind each side. The shelving is open-backed, so they show through the gaps,
+  // each a little darker than the one in front.
   for (const side of [-1, 1]) {
-    for (const [at, extra] of [[3.5, [2.14, 2.64, 3.08]], [5.6, [2.14, 2.64, 3.14, 3.64, 4.06]]] as const) {
-      const levels = [...SHELVES, ...extra];
-      const height = levels[levels.length - 1] + 0.05;
-      box(0.05, height, length, back, side * (at + 0.45), height / 2, middle);
-      for (const y of levels) {
-        box(0.44, 0.04, length, wood, side * (at + 0.22), y - 0.02, middle);
-        // The lower shelves are hidden behind the row in front, so only the top ones are filled.
-        if (y > 1.5) stock(side, y, at);
-      }
-      for (let z = -NEAR; z >= -FAR; z -= 2.65) box(0.46, height + 0.5, 0.045, wood, side * (at + 0.22), (height + 0.5) / 2, z);
+    for (const [at, shade] of [[2.2, 0.72], [2.95, 0.5]]) {
+      for (const y of [...SHELVES, 2.15]) box(0.44, 0.04, length, wood, side * (at + 0.22), y - 0.02, middle);
+      for (const y of SHELVES) stock(side, y, at, shade);
+      for (let z = -NEAR; z >= -FAR; z -= 2.65) box(0.46, 2.15, 0.045, wood, side * (at + 0.22), 1.075, z);
     }
   }
 
