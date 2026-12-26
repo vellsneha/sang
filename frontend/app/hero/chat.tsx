@@ -145,16 +145,14 @@ export function Chat() {
             <span className={frame.typed ? s.typing : s.empty}>{frame.typed || chat.placeholder}</span>
           )}
         </div>
-        {/* a microphone until there is something typed to send, as in messaging apps */}
         <div className={`${s.action} ${frame.recording ? s.live : ""}`}>
-          {frame.typed ? (
-            <svg viewBox="0 0 24 24"><path d="M3 20l18-8L3 4v6l12 2-12 2z" fill="currentColor" /></svg>
-          ) : (
-            <svg viewBox="0 0 24 24">
-              <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
-              <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-          )}
+          <svg viewBox="0 0 24 24">
+            <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
+            <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </div>
+        <div className={`${s.action} ${frame.typed ? "" : s.idle}`}>
+          <svg viewBox="0 0 24 24"><path d="M3 20l18-8L3 4v6l12 2-12 2z" fill="currentColor" /></svg>
         </div>
       </div>
     </div>

@@ -43,6 +43,7 @@
 .empty { color: #8d9691; }
 .action { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #2f5d4c; color: #fff; }
 .action svg { width: 1.3rem; height: 1.3rem; }
+.idle { background: #fff; color: #8d9691; }
 .live { background: #c0453a; animation: ripple 1.1s ease-out infinite; }
 
 .recording { display: flex; align-items: center; gap: 0.5rem; height: 1.45em; color: #c0453a; }
