@@ -108,7 +108,7 @@ export function createAisle(host: HTMLElement) {
   // Two more rows behind each side. The shelving is open-backed, so they show through the gaps,
   // each a little darker than the one in front.
   for (const side of [-1, 1]) {
-    for (const [at, shade] of [[2.75, 0.72], [3.95, 0.5]]) {
+    for (const [at, shade] of [[4, 0.72], [6.2, 0.55]]) {
       for (const y of [...SHELVES, 2.15]) box(0.44, 0.04, length, wood, side * (at + 0.22), y - 0.02, middle);
       for (const y of SHELVES) stock(side, y, at, shade);
       for (let z = -NEAR; z >= -FAR; z -= 2.65) box(0.46, 2.15, 0.045, wood, side * (at + 0.22), 1.075, z);
