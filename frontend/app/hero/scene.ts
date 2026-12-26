@@ -311,7 +311,7 @@ export function createAisle(host: HTMLElement, onReady: () => void, onSettled: (
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const aim = new THREE.Vector2(), now = new THREE.Vector2();
   // The opening move: start among the marigold garlands, then drop slowly to the aisle.
-  const HOLD = 800, GLIDE = 4800;
+  const HOLD = 400, GLIDE = 3200;
   let frame = 0, shown = false, settled = false, started = 0;
   function draw() {
     frame = 0;
