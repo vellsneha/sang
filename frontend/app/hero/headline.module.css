@@ -6,8 +6,8 @@
   animation: stay var(--hold) ease both;
 }
 .line {
-  max-width: 21ch; margin: 0; text-wrap: balance; font-weight: 700; line-height: 1.12;
-  font-size: clamp(2.2rem, 5.4vw, 4.4rem); text-shadow: 0 2px 18px rgb(70 25 15 / 0.3);
+  max-width: 21ch; margin: 0; text-wrap: balance; font-weight: 600; line-height: 1.2;
+  font-size: clamp(2.1rem, 5.2vw, 4.2rem); text-shadow: 0 2px 18px rgb(70 25 15 / 0.3);
   animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 .more {

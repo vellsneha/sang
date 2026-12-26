@@ -1,11 +1,11 @@
 "use client";
 
 /** The promise, shown over the store just before the sample chat. */
-import { Baloo_2 } from "next/font/google";
+import { Eczar } from "next/font/google";
 import { useEffect, useState } from "react";
 import s from "./headline.module.css";
 
-const font = Baloo_2({ subsets: ["latin"], weight: ["500", "700"] });
+const font = Eczar({ subsets: ["latin"], weight: ["500", "600"] });
 const HOLD = 5000; // time to read it before the chat takes over
 
 export function Headline({ children }: { children: React.ReactNode }) {
