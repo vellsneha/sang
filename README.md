@@ -1,6 +1,6 @@
 # Sang — Grocery Store Intelligence & Marketing Platform
 
-A single-store pricing intelligence and marketing tool for an independent grocery store in India, with DMart and Star Bazaar as the first competitors. The store's POS remains the source of truth for billing.
+A single-store pricing intelligence and marketing tool for an independent grocery store in India. The store's POS remains the source of truth for billing.
 
 **Status:** foundation and marketing studio built. Pricing intelligence, analytics and sales import are not built yet.
 
