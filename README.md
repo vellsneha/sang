@@ -1,6 +1,6 @@
 # Sang
 
-Marketing and ordering for an independent grocery store in India. The store's billing software (POS) remains the source of truth for billing.
+Marketing and ordering for an independent grocery store in India.
 
 ## What it does
 
@@ -65,7 +65,7 @@ uvx ruff check .
 
 ## Data
 
-Do not commit real store data: stock exports, invoices or customer details. `data/`, `var/`, `.env` and
+Do not commit real store data: stock lists, invoices or customer details. `data/`, `var/`, `.env` and
 `*.chr` are ignored by git.
 
 Posters are kept for 30 days, and each chat poster keeps its latest 3 versions. Backgrounds, approved
