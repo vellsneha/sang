@@ -100,7 +100,7 @@ export function addEntrance(scene: THREE.Scene) {
   const flatOnFloor = (w: number, h: number, m: THREE.Material, y: number, z: number) =>
     add(new THREE.PlaneGeometry(w, h), m, 0, y, z).rotation.x = -Math.PI / 2;
 
-  const wall = lambert("#d9a066", "#2a1a08"), teak = lambert("#6e3f22"), steel = lambert("#a9a196");
+  const wall = lambert("#dcb588", "#2a1e10"), teak = lambert("#8a6247"), steel = lambert("#a9a196");
   for (const side of [-1, 1]) {
     box(6, 4.6, 0.2, wall, side * (HALF + 3), 2.3, DOOR);
     box(0.16, TOP, 0.3, teak, side * (HALF + 0.08), TOP / 2, DOOR);
