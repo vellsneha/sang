@@ -1,6 +1,7 @@
 /** Everything below the store: it slides up over the hero as the page scrolls. */
 import { DM_Sans, Mukta, Tiro_Devanagari_Hindi } from "next/font/google";
 import chat from "../hero/chat.module.css";
+import { Counter } from "./counter";
 import s from "./story.module.css";
 
 const display = Tiro_Devanagari_Hindi({ subsets: ["latin", "devanagari"], weight: "400", style: ["normal", "italic"], variable: "--display" });
@@ -101,20 +102,26 @@ export function Story() {
         </div>
       </section>
 
-      <section className={s.part} aria-labelledby="services">
-        <div className={s.head}>
-          <h2 id="services">What you get</h2>
+      <section className={`${s.part} ${s.owner}`} aria-labelledby="counter">
+        <div>
+          <h2 id="counter">Your side of the counter</h2>
+          <p className={s.lead}>Every chat order lands on your screen already written and priced. You only pack it.</p>
+          <dl>
+            <div>
+              <dt>No calls to note down</dt>
+              <dd>Orders wait in one list while you serve the person in front of you.</dd>
+            </div>
+            <div>
+              <dt>Your own prices</dt>
+              <dd>Taken from your product list, so the total is worked out for you.</dd>
+            </div>
+            <div>
+              <dt>Nothing slips through</dt>
+              <dd>Each order shows where it stands, from new to collected and paid.</dd>
+            </div>
+          </dl>
         </div>
-        <dl className={s.rows}>
-          <div>
-            <dt>Ordering by chat</dt>
-            <dd>Your customers order for pickup by text or voice, at any hour.</dd>
-          </div>
-          <div>
-            <dt>Orders and stock in one place</dt>
-            <dd>See what has come in, what is ready and what you sell, on one screen.</dd>
-          </div>
-        </dl>
+        <Counter />
       </section>
 
       <section className={s.marketing} aria-labelledby="marketing">

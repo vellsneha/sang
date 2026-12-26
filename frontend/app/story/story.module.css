@@ -28,12 +28,31 @@
 
 .points { display: grid; gap: 2.5rem; }
 .points > div { border-top: 1px solid var(--rule); padding-top: 1.5rem; }
-.points p, .rows dd, .makers dd { color: var(--soft); }
+.points p, .owner dd, .makers dd { color: var(--soft); }
 .points p { margin-top: 0.6rem; max-width: 34ch; }
 
-.rows { margin-top: clamp(3rem, 6vw, 4.5rem); border-top: 1px solid var(--ink); }
-.rows > div { display: grid; gap: 0.7rem 3rem; padding: 2.4rem 0; border-bottom: 1px solid var(--rule); }
-.rows dd { max-width: 46ch; }
+.owner { display: grid; gap: 3.5rem; align-items: center; }
+.lead { max-width: 38ch; margin-top: 1.2rem; color: var(--soft); }
+.owner dl { margin-top: 2.5rem; border-top: 1px solid var(--ink); }
+.owner dl > div { padding: 1.2rem 0; border-bottom: 1px solid var(--rule); }
+.owner dt { font-size: 1.35rem; }
+
+.ticket { width: min(26rem, 100%); justify-self: center; padding: 1.6rem; background: #fffdf8; border: 1px solid var(--rule); border-radius: 1.1rem; box-shadow: 0 24px 60px rgb(60 42 20 / 0.14); font-weight: 400; }
+.ticket ol { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; list-style: none; font-size: 0.85rem; color: #8b8377; }
+.ticket ol li { border-top: 3px solid var(--rule); padding-top: 0.4rem; transition: border-color 0.35s, color 0.35s; }
+.ticket ol li[data-reached="true"] { border-color: var(--green); color: var(--ink); }
+.who, .total, .ticket ul li { display: flex; align-items: center; gap: 0.8rem; }
+.who { margin: 1.6rem 0 0.6rem; font-size: 1.15rem; }
+.who b, .ticket ul b, .total b { font-weight: 500; }
+.who span { margin-left: auto; font-size: 0.8rem; color: #8b8377; }
+.ticket ul { list-style: none; }
+.ticket ul li { padding: 0.7rem 0; border-top: 1px solid var(--rule); }
+.ticket ul li span { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 0.5rem; background: #f0ebdf; }
+.ticket ul b, .total b, .who span { margin-left: auto; }
+.total { padding-top: 0.9rem; border-top: 1px solid var(--ink); font-size: 1.2rem; }
+.ticket button { width: 100%; margin-top: 1.4rem; padding: 0.85rem; border-radius: 0.6rem; background: var(--green); color: var(--ivory); font-weight: 500; cursor: pointer; transition: background 0.25s; }
+.ticket button:hover { background: #1f443b; }
+.ticket button:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
 
 .marketing { background: var(--green); color: var(--ivory); }
 .marketing .head p { color: #bfcbc2; }
@@ -78,5 +97,5 @@
   .side:last-child { grid-column: 3; grid-row: 1 / span 2; }
   .points { grid-template-columns: repeat(3, 1fr); }
   .makers { grid-template-columns: 1fr 1fr; column-gap: 4rem; align-items: start; }
-  .rows > div { grid-template-columns: 7fr 5fr; column-gap: 4rem; align-items: center; }
+  .owner { grid-template-columns: 7fr 5fr; column-gap: 4rem; }
 }
