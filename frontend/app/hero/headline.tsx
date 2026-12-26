@@ -1,11 +1,11 @@
 "use client";
 
 /** The promise, shown over the store just before the sample chat. */
-import { Eczar } from "next/font/google";
+import { Tiro_Devanagari_Hindi } from "next/font/google";
 import { useEffect, useState } from "react";
 import s from "./headline.module.css";
 
-const font = Eczar({ subsets: ["latin"], weight: ["500", "600"] });
+const font = Tiro_Devanagari_Hindi({ subsets: ["latin"], weight: "400" });
 const HOLD = 5000; // time to read it before the chat takes over
 
 export function Headline({ children }: { children: React.ReactNode }) {
