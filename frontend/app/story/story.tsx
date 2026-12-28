@@ -1,10 +1,13 @@
 /** Everything below the store: it slides up over the hero as the page scrolls. */
 import { DM_Sans, Mukta, Tiro_Devanagari_Hindi } from "next/font/google";
+import Image from "next/image";
 import { BadgeCheck, FileSpreadsheet, Palette, Send } from "lucide-react";
 import chat from "../hero/chat.module.css";
 import { Posters } from "./posters";
 import { Stack } from "./stack";
 import s from "./story.module.css";
+import asking from "./asking.webp";
+import relaxed from "./relaxed.webp";
 
 const display = Tiro_Devanagari_Hindi({ subsets: ["latin", "devanagari"], weight: "400", style: ["normal", "italic"], variable: "--display" });
 const body = Mukta({ subsets: ["latin", "devanagari"], weight: ["300", "400", "500"], variable: "--body" });
@@ -117,7 +120,9 @@ export function Story() {
 
       <section className={`${s.part} ${s.faq}`} aria-labelledby="questions">
         <h2 id="questions">Questions shop owners ask</h2>
-        <div>
+        {/* wondering on one side, at ease on the other */}
+        <Image className={s.asking} src={asking} alt="A shop owner with a notepad, wondering" sizes="14rem" />
+        <div className={s.answers}>
           {QUESTIONS.map(([question, answer]) => (
             <details key={question} name="faq">
               <summary>{question}</summary>
@@ -125,6 +130,7 @@ export function Story() {
             </details>
           ))}
         </div>
+        <Image className={s.relaxed} src={relaxed} alt="The same shop owner relaxing with a cup of chai" sizes="16rem" />
       </section>
 
       <section className={s.demo} aria-labelledby="demo">

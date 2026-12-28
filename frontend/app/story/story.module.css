@@ -11,7 +11,22 @@
 .part, .marketing, .demo { padding: clamp(5rem, 11vw, 9.5rem) max(1.5rem, calc((100% - 72rem) / 2)); }
 .part { background: linear-gradient(rgb(245 241 232 / 0.65), rgb(245 241 232 / 0.65)), url(/jaali.svg) top center / 30px 42px, var(--ivory); }
 /* every section is a sheet laid over the one before it */
-.story > section { position: sticky; display: flex; flex-direction: column; justify-content: center; min-height: 100svh; box-shadow: 0 -10px 36px rgb(122 74 20 / 0.16); }
+.story > section { position: sticky; display: flex; flex-direction: column; justify-content: center; min-height: 100svh; }
+/* layered paper: three cut sheets behind each section's top edge, each with a darker cut line.
+   Solid colours only: blurred or see-through shadows make scrolling stutter. */
+.story > section {
+  --gap: var(--lift, 10px);
+  box-shadow:
+    0 calc(-1 * var(--gap)) 0 var(--paper1),
+    0 calc(-1 * var(--gap) - 3px) 0 color-mix(in srgb, var(--paper2) 65%, #2a1406),
+    0 calc(-2 * var(--gap)) 0 var(--paper2),
+    0 calc(-2 * var(--gap) - 3px) 0 color-mix(in srgb, var(--paper3) 70%, #2a1406),
+    0 calc(-3 * var(--gap)) 0 var(--paper3);
+}
+.story > .dome { --gap: var(--lift, 0px); --paper1: #f3cf8a; --paper2: #e08a3c; --paper3: #a8432c; }
+.story > .marketing { --paper1: #f6c36a; --paper2: #d9662f; --paper3: #8c2f22; }
+.story > .faq { --paper1: #cfd9b4; --paper2: #6f9c6e; --paper3: #235c43; }
+.story > .demo { --paper1: #c4572f; --paper2: #8e3142; --paper3: #571f2c; }
 /* curved while it climbs, nearly square once it arrives */
 .story > section:not(.dome) {
   --side: calc(2.5rem * (1 - var(--arch, 0)) + 50% * var(--arch, 0));
@@ -66,8 +81,13 @@
 .story .steps h3 { margin: 0.8rem 0 0.2rem; color: #4a1f18; font-size: 1.3rem; }
 .steps p { color: #6a4a34; font-size: 1.05rem; line-height: 1.55; }
 
-.faq { display: grid; gap: 3rem; align-items: start; }
-.faq > div { border-top: 1px solid var(--ink); }
+/* the questions sit between the two figures */
+.story > .faq { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "asking relaxed" "title title" "list list"; align-content: center; align-items: end; gap: 1.8rem 1rem; }
+.faq h2 { grid-area: title; text-align: center; }
+.answers { grid-area: list; border-top: 1px solid var(--ink); }
+.asking, .relaxed { width: 100%; height: auto; justify-self: center; filter: drop-shadow(0 14px 14px rgb(60 36 12 / 0.28)); }
+.asking { grid-area: asking; max-width: 6.5rem; }
+.relaxed { grid-area: relaxed; max-width: 7.5rem; }
 .faq details { border-bottom: 1px solid var(--rule); }
 .faq summary { display: flex; justify-content: space-between; gap: 1.5rem; padding: 1.4rem 0; font-family: var(--display), serif; font-size: 1.35rem; line-height: 1.35; cursor: pointer; list-style: none; }
 .faq summary::-webkit-details-marker { display: none; }
@@ -78,7 +98,9 @@
 
 @media (min-width: 52rem) {
   .steps { grid-template-columns: repeat(4, 1fr); }
-  .faq { grid-template-columns: 5fr 7fr; column-gap: 4rem; }
+  .story > .faq { grid-template-columns: 14rem minmax(0, 1fr) 16rem; grid-template-areas: "title title title" "asking list relaxed"; align-items: center; column-gap: 2rem; }
+  .asking { max-width: 13rem; }
+  .relaxed { max-width: 15rem; }
   .head { grid-template-columns: 7fr 5fr; column-gap: 4rem; }
   /* both headings share one row, so they always line up */
   .change { grid-template-columns: 6fr auto 5fr; grid-template-rows: auto auto; column-gap: 3rem; }
