@@ -1,6 +1,7 @@
 "use client";
 
 /** A sample order over the store: typed, then confirmed by voice, in one language after another. */
+import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import s from "./chat.module.css";
 
@@ -127,7 +128,7 @@ export function Chat() {
             <p>“{chat.confirm}”</p>
           </div>
         )}
-        {frame.shown >= 4 && <p className={s.store}>{chat.done} ✅</p>}
+        {frame.shown >= 4 && <p className={`${s.store} ${s.done}`}><Check />{chat.done}</p>}
         {frame.waiting && <p className={`${s.store} ${s.dots}`}><i /><i /><i /></p>}
       </div>
       <div className={s.bar} lang={chat.lang} aria-hidden="true">

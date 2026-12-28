@@ -21,7 +21,7 @@
 .oil .shout { font-size: 10cqw; }
 .oil svg { width: 52%; }
 .oil .item { font-size: 5.6cqw; }
-.oil .deal { position: absolute; right: 3cqw; top: 25cqw; font-size: 8.2cqw; rotate: 8deg; }
+.oil .deal { position: absolute; right: 3cqw; top: 25cqw; font-size: 8.2cqw; }
 
 .sugar { aspect-ratio: 1200 / 628; display: grid; grid-template-columns: 1fr 1.15fr; align-items: center; gap: 2%; padding: 4%; color: #173f6b; background: #ffc93f; }
 .sugar svg { width: 92%; }
@@ -32,10 +32,10 @@
 
 /* the offer: a round price label with the saving tucked under it */
 .deal { display: inline-flex; flex-direction: column; align-items: center; }
-.burst { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 3.6em; height: 3.6em; border-radius: 50%; background: #ffd66b; color: #7c1d18; line-height: 1.1; outline: 0.09em dashed currentColor; outline-offset: -0.28em; }
+.burst { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 3.6em; height: 3.6em; border-radius: 50%; background: #ffd66b; color: #7c1d18; line-height: 1.1; }
 .burst s { font-size: 0.72em; opacity: 0.85; text-decoration-thickness: 0.14em; }
 .burst b { font-size: 1.15em; font-weight: 700; }
-.save { position: relative; margin-top: -0.55em; padding: 0.15em 0.7em; font-size: 0.72em; font-style: normal; font-weight: 600; white-space: nowrap; border-radius: 0.3em; background: #7c1d18; color: #fff8e8; rotate: -3deg; }
+.save { position: relative; margin-top: -0.55em; padding: 0.15em 0.7em; font-size: 0.72em; font-style: normal; font-weight: 600; white-space: nowrap; border-radius: 0.3em; background: #7c1d18; color: #fff8e8; }
 .sugar .burst { background: #b3261e; color: #fff8e8; }
 .sugar .save { background: #173f6b; }
 

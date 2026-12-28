@@ -1,10 +1,9 @@
 /** Everything below the store. */
 import Image from "next/image";
-import { MessageCircle, PhoneCall } from "lucide-react";
+import { Check, MessageCircle, Mic, PhoneCall } from "lucide-react";
 import { Mark } from "../nav";
 import { Posters } from "./posters";
 import s from "./story.module.css";
-import list from "./asking.webp";
 import ordering from "./ordering.webp";
 import owner from "./owner.webp";
 import oldman from "./oldman.webp";
@@ -31,26 +30,50 @@ export function Story() {
   return (
     <>
       <section id="how" className={s.part} aria-labelledby="how-title">
-        <h2 id="how-title">From her list to your counter</h2>
+        <h2 id="how-title">How an order reaches you</h2>
+        <p className={s.intro}>Your customer orders the way they talk. You get a written list.</p>
         <ol className={s.journey}>
           <li>
-            <Image src={list} alt="A customer noting down what she needs" sizes="14rem" />
-            <h3>Your customer makes her list</h3>
-            <p>Rice, milk, whatever the house is out of, in the words she uses at home.</p>
+            <div className={s.screen}>
+              <p className={s.sent}>2 kilo chawal aur ek litre doodh bhej do</p>
+              <p className={`${s.sent} ${s.spoken}`}><Mic aria-hidden="true" />Voice note, 0:04</p>
+            </div>
+            <div className={s.who}>
+              <span className={s.face}><Image src={ordering} alt="" sizes="7rem" /></span>
+              <span>Your customer</span>
+            </div>
+            <h3>They send it by chat</h3>
+            <p>Typed or spoken, in their own language.</p>
           </li>
           <li>
-            <Image src={ordering} alt="The customer sending her order from her phone" sizes="14rem" />
-            <h3>She sends it by chat</h3>
-            <p>Typed or spoken: “2 kilo chawal aur ek litre doodh bhej do.”</p>
+            <div className={s.screen}>
+              <dl>
+                <div><dt>chawal</dt><dd>Rice, 2 kg</dd></div>
+                <div><dt>doodh</dt><dd>Milk, 1 L</dd></div>
+              </dl>
+            </div>
+            <div className={s.who}>
+              <span className={s.face}><Mark /></span>
+              <span>Sang AI</span>
+            </div>
+            <h3>It becomes a clear list</h3>
+            <p>Everyday words are matched to the products you sell.</p>
           </li>
-          <li className={s.yours}>
-            <Image src={owner} alt="The store owner reading the order on his phone" sizes="14rem" />
-            <h3>It reaches you written</h3>
-            <dl>
-              <div><dt>Rice</dt><dd>2 kg</dd></div>
-              <div><dt>Milk</dt><dd>1 L</dd></div>
-            </dl>
-            <p>You accept and pack. She gets the reply in her language.</p>
+          <li>
+            <div className={s.screen}>
+              <div className={s.ticket}>
+                <b>New order</b>
+                <span>Rice<em>2 kg</em></span>
+                <span>Milk<em>1 L</em></span>
+                <strong><Check aria-hidden="true" />Accepted</strong>
+              </div>
+            </div>
+            <div className={s.who}>
+              <span className={s.face}><Image src={owner} alt="" sizes="7rem" /></span>
+              <span>You</span>
+            </div>
+            <h3>You accept and pack</h3>
+            <p>The reply goes back in the customer’s language.</p>
           </li>
         </ol>
       </section>
@@ -72,7 +95,10 @@ export function Story() {
       <section id="questions" className={`${s.part} ${s.faq}`} aria-labelledby="questions-title">
         <div>
           <h2 id="questions-title">Questions shop owners ask</h2>
-          <Image className={s.asker} src={oldman} alt="A store owner with his phone" sizes="15rem" />
+          <div className={s.ask}>
+            <span className={s.face}><Image src={oldman} alt="" sizes="7rem" /></span>
+            <p>Something else? <a href={whatsapp} target="_blank" rel="noreferrer">Ask us on WhatsApp</a></p>
+          </div>
         </div>
         <div className={s.answers}>
           {QUESTIONS.map(([question, answer]) => (

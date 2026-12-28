@@ -6,18 +6,32 @@
 :global(#how), :global(#offers), :global(#questions) { scroll-margin-top: 0; }
 #demo, .demo { scroll-margin-top: 6rem; }
 
-/* one order in three panels; the last one is the owner's side, so it takes the dark ground */
+.intro { max-width: 52ch; margin-top: 1rem; color: #4d5654; }
+
+/* one order: what is on screen at each step, then who it is */
 .journey { display: grid; gap: 1.25rem; margin-top: 3rem; list-style: none; padding: 0; }
-.journey li { display: flex; flex-direction: column; padding: 1.75rem; border-radius: 1.5rem; background: #ece7da; }
-.journey li:nth-child(2) { background: #dfeae6; }
-.journey img { width: auto; height: 17rem; align-self: center; margin-bottom: 1.75rem; filter: drop-shadow(0 14px 12px rgb(30 36 35 / 0.24)); }
-.journey p { margin-top: 0.6rem; color: #4d5654; }
-.journey .yours { background: var(--deep); color: var(--chalk); }
-.journey .yours p { color: #cfdedb; }
-.journey dl { margin-top: 0.9rem; padding: 0.25rem 1rem; border-radius: 0.8rem; background: var(--chalk); color: var(--ink); }
-.journey dl div { display: flex; justify-content: space-between; padding: 0.45rem 0; border-bottom: 1px solid #d8d4ca; }
-.journey dl div:last-child { border: 0; }
-.journey dd { font-weight: 600; }
+.journey li { display: flex; flex-direction: column; padding: 0.75rem 0.75rem 1.75rem; border-radius: 1rem; background: #fff; border: 1px solid #e4e0d6; }
+.journey h3, .journey li > p, .who { margin-inline: 1rem; }
+.journey li > p { margin-top: 0.4rem; color: #4d5654; font-size: 1.05rem; }
+.screen { display: flex; flex-direction: column; justify-content: center; gap: 0.6rem; min-height: 14rem; padding: 1.25rem; border-radius: 0.6rem; background: #eef0ec; font-size: 1rem; }
+.sent { align-self: flex-end; max-width: 90%; padding: 0.6rem 0.9rem; border-radius: 1rem 1rem 0.3rem 1rem; background: #dcebc9; }
+.spoken { display: flex; align-items: center; gap: 0.5rem; color: var(--teal); }
+.spoken svg { width: 1.1rem; height: 1.1rem; }
+.screen dl, .ticket { padding: 0.3rem 1rem; border-radius: 0.6rem; background: #fff; }
+.screen dl div, .ticket span { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-bottom: 1px solid #e4e0d6; }
+.screen dl div:last-child { border: 0; }
+.screen dt { color: #6b7472; }
+.screen dd, .ticket em { font-weight: 600; font-style: normal; }
+.ticket { display: flex; flex-direction: column; }
+.ticket b { padding: 0.55rem 0; border-bottom: 1px solid #e4e0d6; font-weight: 600; }
+.ticket strong { display: flex; justify-content: center; align-items: center; gap: 0.4rem; margin: 0.7rem 0 0.4rem; padding: 0.4rem; border-radius: 0.5rem; background: var(--teal); color: #fff; font-weight: 600; }
+.ticket svg { width: 1.1rem; height: 1.1rem; }
+.who { display: flex; align-items: center; gap: 0.75rem; margin-block: 1.25rem 1rem; font-size: 1rem; color: #4d5654; }
+
+/* a head-and-shoulders portrait cut from the full figure */
+.face { position: relative; flex: none; display: grid; place-items: center; width: 3.5rem; height: 3.5rem; overflow: hidden; border-radius: 50%; background: #dfeae6; }
+.face img { position: absolute; top: -0.15rem; left: 50%; translate: -50% 0; width: 5.2rem; max-width: none; height: auto; }
+.face svg { width: 2rem; height: 2rem; }
 
 .marketing { background: var(--teal); color: var(--chalk); }
 .marketing .lead { max-width: 52ch; margin-top: 1rem; color: #cfdedb; }
@@ -27,9 +41,10 @@
 .steps p { margin-top: 0.3rem; color: #cfdedb; font-size: 1.05rem; }
 
 .faq { display: grid; gap: 3rem; align-items: start; }
-.asker { width: auto; height: 17rem; margin-top: 2.5rem; filter: drop-shadow(0 12px 10px rgb(30 36 35 / 0.22)); }
+.ask { display: flex; align-items: center; gap: 1rem; margin-top: 2rem; color: #4d5654; }
+.ask a { color: var(--teal); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
 .answers { display: flex; flex-direction: column; gap: 0.75rem; }
-.faq details { border-radius: 1rem; background: #fff; border: 1px solid #e4e0d6; padding-inline: 1.4rem; transition: border-color 0.2s; }
+.faq details { border-radius: 0.75rem; background: #fff; border: 1px solid #e4e0d6; padding-inline: 1.4rem; transition: border-color 0.2s; }
 .faq details:hover, .faq details[open] { border-color: var(--teal); }
 .faq summary { display: flex; justify-content: space-between; gap: 1.5rem; padding: 1.3rem 0; font-size: 1.25rem; font-weight: 500; cursor: pointer; list-style: none; }
 .faq summary::-webkit-details-marker { display: none; }
@@ -40,8 +55,8 @@
 
 .end { padding: 0 max(0.75rem, calc((100% - 76rem) / 2)) 2rem; font-size: 1.15rem; line-height: 1.6; }
 .demo {
-  display: flex; flex-direction: column; align-items: center; gap: 1.2rem; padding: clamp(3.5rem, 8vw, 6rem) 1.5rem; border-radius: 1.75rem; text-align: center; color: var(--chalk);
-  background: radial-gradient(ellipse 70% 90% at 50% 0%, rgb(226 169 59 / 0.28), transparent 70%), var(--deep);
+  display: flex; flex-direction: column; align-items: center; gap: 1.2rem; padding: clamp(3.5rem, 8vw, 6rem) 1.5rem; border-radius: 1rem; text-align: center; color: var(--chalk);
+  background: var(--deep);
 }
 .demo h2 { max-width: 18ch; }
 .demo p { max-width: 42ch; color: #cfdedb; }
