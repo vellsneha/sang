@@ -90,6 +90,13 @@
 }
 
 /* ---------- moving from one section to the next ---------- */
+/* a shop awning leads the page up over the store */
+.story::before {
+  content: ""; position: absolute; z-index: 2; top: 0; left: 0; right: 0; height: 64px; pointer-events: none;
+  background: linear-gradient(rgb(0 0 0 / 0.22), transparent 40%), repeating-linear-gradient(90deg, #8e3142 0 56px, #f6e7c4 56px 112px);
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% 36px no-repeat, radial-gradient(circle 28px at 28px 0, #000 27px, #0000 28px) 0 36px / 56px 28px repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% 36px no-repeat, radial-gradient(circle 28px at 28px 0, #000 27px, #0000 28px) 0 36px / 56px 28px repeat-x;
+}
 /* a paper tear leads into the posters */
 .marketing::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 28px; background: url(/grain.svg), #fbe4bd; background-blend-mode: multiply;
@@ -98,19 +105,26 @@
 /* a voice speaking leads into the AI */
 .ai { position: relative; z-index: 1; }
 .ai::before {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 56px; background: var(--brass); transform-origin: bottom;
-  -webkit-mask: url(/wave.svg) repeat-x bottom center / 240px 56px; mask: url(/wave.svg) repeat-x bottom center / 240px 56px;
+  content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 72px; background: linear-gradient(#c4572f, var(--brass)); transform-origin: bottom;
+  -webkit-mask: url(/wave.svg) repeat-x bottom left / 240px 100%; mask: url(/wave.svg) repeat-x bottom left / 240px 100%;
 }
+/* the shutter that hides the demo call until it is rolled up; only there when it can move */
+.demo { position: relative; overflow: clip; view-timeline-name: --demo; }
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    /* the page comes up over the store as a doorway arch, then flattens */
-    .story { animation-name: arch; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: scroll(root); animation-range: 0 100svh; }
-    .ai::before { animation-name: speak; animation-timing-function: ease-out; animation-fill-mode: both; animation-timeline: view(); animation-range: entry 0% cover 40%; }
-    /* the last door opens */
-    .demo { animation-name: open; animation-timing-function: ease-out; animation-fill-mode: both; animation-timeline: view(); animation-range: entry 0% entry 95%; }
+    .ai::before { animation: speak linear both; animation-timeline: view(); animation-range: entry 0% cover 70%; }
+    .demo::after {
+      content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-bottom: 22px solid #6d665c;
+      background: repeating-linear-gradient(#cfc6b6 0 3px, #b3a999 3px 17px, #82796c 17px 22px);
+      animation: roll cubic-bezier(0.5, 0, 0.3, 1) both; animation-timeline: --demo; animation-range: entry 25% entry 100%;
+    }
   }
 }
-@keyframes arch { from, 25% { border-radius: 50% 50% 0 0 / 11rem 11rem 0 0; } to { border-radius: 0; } }
-@keyframes speak { from { transform: scaleY(0.08); } }
-@keyframes open { from { clip-path: inset(0 22% 0 22% round 28vw 28vw 0 0); } to { clip-path: inset(0 0 0 0 round 0 0 0 0); } }
+/* the bars rise, then keep travelling */
+@keyframes speak {
+  from { transform: scaleY(0.1); -webkit-mask-position: 0 100%; mask-position: 0 100%; }
+  35% { transform: scaleY(1); }
+  to { -webkit-mask-position: 480px 100%; mask-position: 480px 100%; }
+}
+@keyframes roll { to { transform: translateY(-101%); visibility: hidden; } }
