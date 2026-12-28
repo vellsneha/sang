@@ -16,7 +16,7 @@ cp -R app/layout.tsx app/page.tsx app/globals.css app/hero app/story "$work/app/
 cd "$work/app"
 echo "export default { output: 'export', basePath: '$base', images: { unoptimized: true } };" > next.config.mjs
 # Files from public/ are written as /name in the source; on Pages they live under the repository name.
-grep -rlE '(/jaali|/grain|/brands/)' app | while read -r file; do
+grep -rlE '(/jaali|/grain|/torn|/wave|/brands/)' app | while read -r file; do
   sed -i.bak -E "s#url\(/#url($base/#g; s#\"/brands/#\"$base/brands/#g" "$file" && rm "$file.bak"
 done
 

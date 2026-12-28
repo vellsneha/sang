@@ -131,7 +131,7 @@ export function Story() {
         </ol>
       </section>
 
-      <section className={s.part} aria-labelledby="ai">
+      <section className={`${s.part} ${s.ai}`} aria-labelledby="ai">
         <div className={s.head}>
           <h2 id="ai">The AI behind it</h2>
           <p>Sarvam for language, because it is built for India. Google Gemini for pictures.</p>
