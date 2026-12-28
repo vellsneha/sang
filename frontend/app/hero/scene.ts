@@ -28,7 +28,6 @@ const choose = <T,>(list: T[]) => list[Math.floor(random() * list.length)];
 export function createAisle(host: HTMLElement, onReady: () => void, onSettled: () => void) {
   seed = 7;
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.domElement.style.display = "block";
   host.appendChild(renderer.domElement);
 
@@ -162,9 +161,9 @@ export function createAisle(host: HTMLElement, onReady: () => void, onSettled: (
         void main() {
           vec3 mirror = vec3(0.0);
           vec2 uv = vUv.xy / vUv.w;
-          for (int x = -3; x <= 3; x++) for (int y = -5; y <= 5; y++)
-            mirror += texture2D(tDiffuse, uv + vec2(float(x) * 0.004, float(y) * 0.006)).rgb;
-          mirror /= 77.0;
+          for (int x = -1; x <= 1; x++) for (int y = -2; y <= 2; y++)
+            mirror += texture2D(tDiffuse, uv + vec2(float(x) * 0.008, float(y) * 0.012)).rgb;
+          mirror /= 15.0;
           float side = abs(vAt.x);
           vec3 ground = base;
           vec2 tile = abs(fract(vAt.xz / 0.7 + vec2(0.5, 0.0)) - 0.5);
@@ -320,6 +319,7 @@ export function createAisle(host: HTMLElement, onReady: () => void, onSettled: (
   let frame = 0, shown = false, settled = false, started = 0;
   function draw() {
     frame = 0;
+    if (shown && settled && scrollY >= host.clientHeight) return; // the page covers the store
     now.lerp(aim, 0.06);
     const t = still.matches ? 1 : shown ? THREE.MathUtils.clamp((performance.now() - started - HOLD) / GLIDE, 0, 1) : 0;
     const up = (1 + Math.cos(Math.PI * t)) / 2; // 1 at the start, 0 once there, eased
@@ -336,6 +336,8 @@ export function createAisle(host: HTMLElement, onReady: () => void, onSettled: (
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
     if (!w || !h) return;
+    // sharp on small screens, but never more than about two million pixels to light
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5, Math.sqrt(2e6 / (w * h))));
     renderer.setSize(w, h);
     camera.aspect = w / h;
     // 80° across on wide screens; on tall screens keep the height and crop the sides.

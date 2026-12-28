@@ -18,7 +18,7 @@ export function addLighting(renderer: THREE.WebGLRenderer, scene: THREE.Scene, l
     const light = new THREE.DirectionalLight(color, strength);
     light.position.set(side * 3.2, 9, 1);
     light.target.position.set(0, 0, -8);
-    light.castShadow = true;
+    light.castShadow = side === 1; // one set of shadows: each one costs on every pixel
     light.shadow.mapSize.set(2048, 2048);
     Object.assign(light.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 30 });
     light.shadow.bias = -0.0004;
@@ -33,7 +33,7 @@ export function addLighting(renderer: THREE.WebGLRenderer, scene: THREE.Scene, l
     light.position.set(x, y, z);
     scene.add(light);
   };
-  for (const z of [-3.2, -8.5]) for (const x of [-0.9, 0.9]) point("#ffc77a", 2.6, 5.5, x, 2.9, z);
+  for (const z of [-3.2, -8.5]) point("#ffc77a", 4.2, 6, 0, 2.9, z);
   point("#fff1d6", 3.5, 7, 0, 1.6, DOOR + 1.8); // daylight coming through the door
 
   scene.traverse(o => {
