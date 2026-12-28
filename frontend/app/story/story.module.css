@@ -1,15 +1,23 @@
-/* Plain and calm: chalk and deep teal, one typeface, left aligned. Nothing moves on its own. */
+/* Chalk and deep teal, one typeface, soft large corners. Nothing moves on its own. */
 .part { padding: clamp(4.5rem, 9vw, 8rem) max(1.25rem, calc((100% - 72rem) / 2)); font-size: 1.15rem; line-height: 1.6; }
 .part h2, .demo h2 { font-size: clamp(2rem, 4vw, 3.2rem); font-weight: 600; line-height: 1.1; letter-spacing: -0.015em; text-wrap: balance; }
 .part h3 { font-size: 1.4rem; font-weight: 600; line-height: 1.25; }
-.day p, .faq details p { color: #4d5654; } /* only page text: the posters colour their own words */
-:global(#demo), :global(#day) { scroll-margin-top: 5rem; }
+.faq details p { color: #4d5654; } /* only page text: the posters colour their own words */
+:global(#how), :global(#offers), :global(#questions) { scroll-margin-top: 0; }
+#demo, .demo { scroll-margin-top: 6rem; }
 
-/* the three moments of an order, the figures standing on one floor */
-.day { display: grid; gap: 4rem; margin-top: 3.5rem; list-style: none; padding: 0; }
-.day img { width: auto; height: 17rem; margin-bottom: 1.5rem; filter: drop-shadow(0 12px 10px rgb(30 36 35 / 0.22)); }
-.day h3 { padding-top: 1.4rem; border-top: 2px solid var(--teal); }
-.day p { max-width: 34ch; margin-top: 0.5rem; }
+/* one order in three panels; the last one is the owner's side, so it takes the dark ground */
+.journey { display: grid; gap: 1.25rem; margin-top: 3rem; list-style: none; padding: 0; }
+.journey li { display: flex; flex-direction: column; padding: 1.75rem; border-radius: 1.5rem; background: #ece7da; }
+.journey li:nth-child(2) { background: #dfeae6; }
+.journey img { width: auto; height: 17rem; align-self: center; margin-bottom: 1.75rem; filter: drop-shadow(0 14px 12px rgb(30 36 35 / 0.24)); }
+.journey p { margin-top: 0.6rem; color: #4d5654; }
+.journey .yours { background: var(--deep); color: var(--chalk); }
+.journey .yours p { color: #cfdedb; }
+.journey dl { margin-top: 0.9rem; padding: 0.25rem 1rem; border-radius: 0.8rem; background: var(--chalk); color: var(--ink); }
+.journey dl div { display: flex; justify-content: space-between; padding: 0.45rem 0; border-bottom: 1px solid #d8d4ca; }
+.journey dl div:last-child { border: 0; }
+.journey dd { font-weight: 600; }
 
 .marketing { background: var(--teal); color: var(--chalk); }
 .marketing .lead { max-width: 52ch; margin-top: 1rem; color: #cfdedb; }
@@ -20,8 +28,9 @@
 
 .faq { display: grid; gap: 3rem; align-items: start; }
 .asker { width: auto; height: 17rem; margin-top: 2.5rem; filter: drop-shadow(0 12px 10px rgb(30 36 35 / 0.22)); }
-.answers { border-top: 2px solid var(--teal); }
-.faq details { border-bottom: 1px solid #d8d4ca; }
+.answers { display: flex; flex-direction: column; gap: 0.75rem; }
+.faq details { border-radius: 1rem; background: #fff; border: 1px solid #e4e0d6; padding-inline: 1.4rem; transition: border-color 0.2s; }
+.faq details:hover, .faq details[open] { border-color: var(--teal); }
 .faq summary { display: flex; justify-content: space-between; gap: 1.5rem; padding: 1.3rem 0; font-size: 1.25rem; font-weight: 500; cursor: pointer; list-style: none; }
 .faq summary::-webkit-details-marker { display: none; }
 .faq summary::after { content: "+"; color: var(--clay); }
@@ -29,17 +38,28 @@
 .faq summary:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 .faq details p { max-width: 58ch; padding-bottom: 1.4rem; }
 
-.demo { display: flex; flex-direction: column; align-items: flex-start; gap: 1.2rem; padding: clamp(4.5rem, 9vw, 7rem) max(1.25rem, calc((100% - 72rem) / 2)) 2rem; background: var(--deep); color: var(--chalk); font-size: 1.15rem; }
+.end { padding: 0 max(0.75rem, calc((100% - 76rem) / 2)) 2rem; font-size: 1.15rem; line-height: 1.6; }
+.demo {
+  display: flex; flex-direction: column; align-items: center; gap: 1.2rem; padding: clamp(3.5rem, 8vw, 6rem) 1.5rem; border-radius: 1.75rem; text-align: center; color: var(--chalk);
+  background: radial-gradient(ellipse 70% 90% at 50% 0%, rgb(226 169 59 / 0.28), transparent 70%), var(--deep);
+}
+.demo h2 { max-width: 18ch; }
 .demo p { max-width: 42ch; color: #cfdedb; }
 .actions { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 0.8rem; }
-.call { display: inline-flex; align-items: center; gap: 0.7rem; padding: 0.8rem 1.6rem; border: 1px solid var(--turmeric); border-radius: 0.4rem; font-weight: 600; }
-.call:first-child { background: var(--turmeric); color: var(--ink); }
+.call { display: inline-flex; align-items: center; gap: 0.7rem; padding: 0.8rem 1.6rem; border: 1px solid rgb(247 245 240 / 0.3); border-radius: 0.7rem; font-weight: 600; transition: background 0.2s; }
+.call:hover { background: rgb(247 245 240 / 0.12); }
+.call:first-child { background: var(--turmeric); border-color: var(--turmeric); color: var(--ink); }
+.call:first-child:hover { background: #f0bc55; }
 .call svg { width: 1.3rem; }
 .call:focus-visible { outline: 2px solid var(--chalk); outline-offset: 3px; }
-.demo small { align-self: stretch; margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid rgb(247 245 240 / 0.2); color: #a9bcb8; font-size: 0.95rem; }
+.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding: 2.25rem 0.5rem 0; font-size: 1rem; color: #4d5654; }
+.foot nav { display: flex; flex-wrap: wrap; gap: 1.5rem; }
+.foot a:hover { color: var(--teal); }
+.brand { display: flex; align-items: center; gap: 0.6rem; font-size: 1.3rem; font-weight: 700; color: var(--ink); }
+.brand svg { width: 1.8rem; height: 1.8rem; }
 
 @media (min-width: 52rem) {
-  .day { grid-template-columns: repeat(3, 1fr); gap: 3rem; }
+  .journey { grid-template-columns: repeat(3, 1fr); }
   .steps { grid-template-columns: repeat(4, 1fr); }
   .faq { grid-template-columns: 5fr 7fr; column-gap: 4rem; }
 }
