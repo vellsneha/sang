@@ -10,8 +10,8 @@ const HALF = 1.5, TOP = 3.05;  // half the width and the height of the opening
 function street() {
   return canvasTexture(1024, 512, c => {
     const sky = c.createLinearGradient(0, 0, 0, 420);
-    sky.addColorStop(0, "#24405e");
-    sky.addColorStop(1, "#e8a35c");
+    sky.addColorStop(0, "#9fd0ee");
+    sky.addColorStop(1, "#fdf3dc");
     c.fillStyle = sky;
     c.fillRect(0, 0, 1024, 512);
     const shops: [x: number, w: number, h: number, wall: string, awning: string][] = [
@@ -20,11 +20,11 @@ function street() {
     ];
     for (const [x, w, h, wall, awning] of shops) {
       const top = 430 - h;
-      c.fillStyle = "#" + new THREE.Color(wall).multiplyScalar(0.45).getHexString();
+      c.fillStyle = wall;
       c.fillRect(x, top, w, h);
       c.fillStyle = "rgba(90,50,30,.25)";
       c.fillRect(x, top, w, 12);
-      c.fillStyle = "#ffcf7a";
+      c.fillStyle = "#6e4a34";
       for (let i = 0; i < 3; i++) c.fillRect(x + 20 + i * (w - 40) / 3, top + 40, (w - 40) / 3 - 14, 52);
       c.fillRect(x + w * 0.2, 340, w * 0.6, 90);
       for (let i = 0; i < 8; i++) {
@@ -42,7 +42,7 @@ function street() {
         c.fill();
       }
     }
-    c.fillStyle = "#6b5a47"; // footpath
+    c.fillStyle = "#c9b79a"; // footpath
     c.fillRect(0, 430, 1024, 82);
   });
 }
@@ -100,7 +100,7 @@ export function addEntrance(scene: THREE.Scene) {
   const flatOnFloor = (w: number, h: number, m: THREE.Material, y: number, z: number) =>
     add(new THREE.PlaneGeometry(w, h), m, 0, y, z).rotation.x = -Math.PI / 2;
 
-  const wall = lambert("#1d5a60", "#07181a"), teak = lambert("#4a2f1e"), steel = lambert("#a9a196");
+  const wall = lambert("#a9cbc3", "#1c2a28"), teak = lambert("#8a6247"), steel = lambert("#a9a196");
   for (const side of [-1, 1]) {
     box(8, 4.6, 0.2, wall, side * (HALF + 4), 2.3, DOOR);
     box(0.16, TOP, 0.3, teak, side * (HALF + 0.08), TOP / 2, DOOR);
@@ -117,8 +117,8 @@ export function addEntrance(scene: THREE.Scene) {
 
   // ---------- the street ----------
   add(new THREE.PlaneGeometry(20, 10), sun({ map: street() }), 0, 3.5, DOOR - 11);
-  flatOnFloor(20, 11, sun({ color: "#6e6150" }), 0.004, DOOR - 5.6);
-  flatOnFloor(20, 3.4, sun({ color: "#46423d" }), 0.006, DOOR - 4.2);
+  flatOnFloor(20, 11, sun({ color: "#cbbb9d" }), 0.004, DOOR - 5.6);
+  flatOnFloor(20, 3.4, sun({ color: "#8d857b" }), 0.006, DOOR - 4.2);
   box(HALF * 2, 0.04, 0.5, sun({ color: "#b4a68d" }), 0, 0.02, DOOR - 0.15); // threshold
 
   // an auto rickshaw waiting outside

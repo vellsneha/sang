@@ -8,15 +8,16 @@
 :global(html:has(main[data-landing])) { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { :global(html:has(main[data-landing])) { scroll-behavior: auto; } }
 
-.hero { position: relative; height: 100svh; min-height: 36rem; overflow: hidden; background: var(--deep); }
+.hero { position: relative; height: 100svh; min-height: 36rem; overflow: hidden; background: var(--chalk); }
 .copy {
   position: absolute; inset: 0 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 0.8rem;
-  padding: 6rem max(1.25rem, calc((100% - 72rem) / 2)) 4rem; color: var(--chalk); pointer-events: none;
-  background: linear-gradient(rgb(8 26 29 / 0.92) 60%, transparent);
+  padding: 6rem max(1.25rem, calc((100% - 72rem) / 2)) 4rem; color: var(--ink); pointer-events: none;
+  background: linear-gradient(rgb(247 245 240 / 0.96) 72%, transparent);
   animation: in 0.8s ease-out both;
 }
 .copy h1 { max-width: 15ch; font-size: clamp(2.2rem, 5vw, 4.4rem); font-weight: 600; line-height: 1.04; letter-spacing: -0.018em; text-wrap: balance; }
-.copy p { max-width: 36ch; font-size: clamp(1.05rem, 1.5vw, 1.3rem); line-height: 1.45; color: #d9e2df; }
+.copy p { max-width: 36ch; font-size: clamp(1.05rem, 1.5vw, 1.3rem); line-height: 1.45; color: #3f4846; }
+.own { display: block; margin-top: 0.12em; color: var(--clay); font-size: 1.06em; font-weight: 400; letter-spacing: 0; line-height: 1.15; }
 .primary { margin-top: 0.6rem; padding: 0.8rem 1.6rem; border-radius: 0.7rem; background: var(--turmeric); color: var(--ink); font-size: 1.1rem; font-weight: 600; pointer-events: auto; }
 .primary:focus-visible { outline: 2px solid var(--chalk); outline-offset: 3px; }
 
@@ -24,7 +25,7 @@
 @media (min-width: 62rem) {
   .copy {
     inset: 0 auto 0 0; width: 62%; justify-content: center; padding-right: 3rem; padding-block: 0;
-    background: linear-gradient(90deg, rgb(8 26 29 / 0.9) 45%, rgb(8 26 29 / 0.6) 75%, transparent);
+    background: linear-gradient(90deg, rgb(247 245 240 / 0.94) 30%, rgb(247 245 240 / 0.8) 58%, rgb(247 245 240 / 0.45) 76%, transparent 94%);
   }
 }
 @keyframes in { from { opacity: 0; } }

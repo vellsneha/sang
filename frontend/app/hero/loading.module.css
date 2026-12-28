@@ -2,8 +2,8 @@
    Only transforms and opacity move, so it stays smooth while the page is busy. */
 .loading {
   position: absolute; inset: 0; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 1rem; color: #d9e2df; pointer-events: none;
-  background: #0e2c30; transition: opacity 0.5s, visibility 0.5s;
+  align-items: center; justify-content: center; gap: 1rem; color: #4d5654; pointer-events: none;
+  background: #f7f5f0; transition: opacity 0.5s, visibility 0.5s;
 }
 .done { opacity: 0; visibility: hidden; }
 
