@@ -11,10 +11,10 @@ export function addLighting(renderer: THREE.WebGLRenderer, scene: THREE.Scene, l
   renderer.shadowMap.needsUpdate = true;
 
   // Less light from everywhere, so that the lamps and shadows can shape things.
-  scene.add(new THREE.HemisphereLight("#fff6e8", "#b49c84", 1.6));
+  scene.add(new THREE.HemisphereLight("#ffe9c9", "#4a3a2c", 1.15));
 
   // One high light from each side of the aisle, each reaching into the shelves opposite.
-  for (const [side, color, strength] of [[1, "#ffe3bb", 1.25], [-1, "#dfe8ff", 0.8]] as const) {
+  for (const [side, color, strength] of [[1, "#ffcf8f", 1.55], [-1, "#9fc4d8", 0.55]] as const) {
     const light = new THREE.DirectionalLight(color, strength);
     light.position.set(side * 3.2, 9, 1);
     light.target.position.set(0, 0, -8);
@@ -33,8 +33,8 @@ export function addLighting(renderer: THREE.WebGLRenderer, scene: THREE.Scene, l
     light.position.set(x, y, z);
     scene.add(light);
   };
-  for (const z of [-3.2, -8.5]) point("#ffc77a", 4.2, 6, 0, 2.9, z);
-  point("#fff1d6", 3.5, 7, 0, 1.6, DOOR + 1.8); // daylight coming through the door
+  for (const z of [-3.2, -8.5]) point("#ffb257", 6.5, 6.5, 0, 2.9, z);
+  point("#ffd9a0", 4.5, 7, 0, 1.6, DOOR + 1.8); // daylight coming through the door
 
   scene.traverse(o => {
     const mesh = o as THREE.Mesh;
@@ -53,7 +53,7 @@ export function addLighting(renderer: THREE.WebGLRenderer, scene: THREE.Scene, l
 
   // the floor is drawn by its own shader, so its shadows go on a clear sheet just above it
   const shadows = add(new THREE.PlaneGeometry(19, 2 - DOOR),
-    new THREE.ShadowMaterial({ color: "#3a2412", opacity: 0.2, depthWrite: false }), 0, 0.0015, (2 + DOOR) / 2);
+    new THREE.ShadowMaterial({ color: "#160b02", opacity: 0.45, depthWrite: false }), 0, 0.0015, (2 + DOOR) / 2);
   shadows.rotation.x = -Math.PI / 2;
   shadows.receiveShadow = true;
 
@@ -69,7 +69,7 @@ export function addLighting(renderer: THREE.WebGLRenderer, scene: THREE.Scene, l
     c.fillRect(0, 0, 128, 128);
   });
   for (const z of [-3.2, -6, -8.8, -11.6]) for (const x of [-0.8, 0.8])
-    add(new THREE.PlaneGeometry(2, 2.6), glowing(pool, 0.12), x, 0.012, z).rotation.x = -Math.PI / 2;
+    add(new THREE.PlaneGeometry(2, 2.6), glowing(pool, 0.2), x, 0.012, z).rotation.x = -Math.PI / 2;
 
   // a soft cone of light under every hanging lamp
   const fall = canvasTexture(4, 128, c => {
