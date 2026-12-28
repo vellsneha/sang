@@ -3,13 +3,12 @@ import { DM_Sans, Mukta, Tiro_Devanagari_Hindi } from "next/font/google";
 import Image from "next/image";
 import { BadgeCheck, FileSpreadsheet, Palette, Send } from "lucide-react";
 import chat from "../hero/chat.module.css";
+import { Namaste } from "./namaste";
 import { Posters } from "./posters";
 import { Stack } from "./stack";
 import s from "./story.module.css";
 import asking from "./asking.webp";
 import oldman from "./oldman.webp";
-// stand-in until there is a picture of her saying namaste: replace this file with it
-import greeter from "./greeter.webp";
 
 const display = Tiro_Devanagari_Hindi({ subsets: ["latin", "devanagari"], weight: "400", style: ["normal", "italic"], variable: "--display" });
 const body = Mukta({ subsets: ["latin", "devanagari"], weight: ["300", "400", "500"], variable: "--body" });
@@ -150,7 +149,7 @@ export function Story() {
             </div>
             <div className={s.shutter} aria-hidden="true">
               <span lang="hi">स्वागत</span>
-              <Image className={s.greeter} src={greeter} alt="" sizes="20rem" loading="eager" />
+              <Namaste className={s.greeter} />
               <i />
             </div>
           </div>
