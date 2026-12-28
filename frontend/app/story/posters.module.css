@@ -1,12 +1,9 @@
-.wall { position: relative; isolation: isolate; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2.8rem 2rem; margin-top: clamp(3.5rem, 6vw, 5rem); }
-/* a soft marigold sun behind the posters */
-.wall::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 45%; width: min(32rem, 100%); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: #fbe6b8; }
-.wall figure { margin: 0; transition: rotate 0.35s, translate 0.35s; }
-.wall figure:hover { rotate: 0deg; translate: 0 -0.5rem; }
-.wall figcaption { margin-top: 0.9rem; text-align: center; font-size: 0.95rem; color: #6a4a34; font-weight: 500; }
-.status { width: min(14rem, 75%); rotate: -2.5deg; }
+.wall { position: relative; isolation: isolate; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 2.8rem 2rem; margin-top: clamp(3.5rem, 6vw, 5rem); }
+.wall figure { margin: 0; }
+.wall figcaption { margin-top: 0.9rem; text-align: center; font-size: 0.95rem; color: #cfdedb; font-weight: 500; }
+.status { width: min(14rem, 75%); }
 .square { width: min(20rem, 100%); }
-.landscape { width: min(26rem, 100%); rotate: 2.5deg; }
+.landscape { width: min(26rem, 100%); }
 
 .poster { container-type: inline-size; position: relative; overflow: hidden; border-radius: 0.5rem; box-shadow: 0 14px 30px rgb(0 0 0 / 0.22); line-height: 1.2; text-align: center; }
 .poster svg { display: block; margin: 0 auto; }
@@ -48,11 +45,3 @@
   background: radial-gradient(ellipse at 45% 40%, transparent 55%, rgb(80 40 10 / 0.45)), url(/grain.svg);
 }
 
-/* when they come into view all three posters pop up, and the sun swells behind them */
-@media (prefers-reduced-motion: no-preference) {
-  :global([data-armed]) .wall figure, :global([data-armed]) .wall::before { opacity: 0; }
-  :global([data-shown]) .wall figure { animation: pop 1.2s cubic-bezier(0.3, 1.5, 0.5, 1) 0.1s forwards; }
-  :global([data-shown]) .wall::before { animation: swell 2.4s ease-out 0.8s forwards; }
-}
-@keyframes pop { from { opacity: 0; transform: translateY(4rem) scale(0.6); } to { opacity: 1; transform: none; } }
-@keyframes swell { from { opacity: 0; scale: 0.3; } to { opacity: 1; scale: 1; } }

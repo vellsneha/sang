@@ -1,0 +1,34 @@
+/* The palette comes from the two clay shopkeepers: teal kurta, turmeric kurta, terracotta trim. */
+.page {
+  --teal: #17545a; --deep: #0e2c30; --turmeric: #e2a93b; --clay: #a9552f; --chalk: #f7f5f0; --ink: #1e2423;
+  --text: var(--latin), var(--devanagari), var(--telugu), sans-serif;
+  font-family: var(--text); background: var(--chalk); color: var(--ink);
+}
+.bar {
+  position: fixed; inset: 0 0 auto; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+  height: 4rem; padding: 0 max(1.25rem, calc((100% - 72rem) / 2)); background: var(--deep); color: var(--chalk);
+}
+.brand { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+.book { padding: 0.45rem 1.1rem; border-radius: 0.4rem; background: var(--turmeric); color: var(--ink); font-weight: 600; }
+
+.hero { position: relative; height: 100svh; min-height: 36rem; overflow: hidden; background: var(--deep); }
+.copy {
+  position: absolute; inset: 4rem 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 0.8rem;
+  padding: 1.5rem max(1.25rem, calc((100% - 72rem) / 2)) 4rem; color: var(--chalk); pointer-events: none;
+  background: linear-gradient(rgb(8 26 29 / 0.92) 60%, transparent);
+  animation: in 0.8s ease-out both;
+}
+.copy h1 { max-width: 15ch; font-size: clamp(2.2rem, 5vw, 4.4rem); font-weight: 600; line-height: 1.04; letter-spacing: -0.018em; text-wrap: balance; }
+.copy p { max-width: 36ch; font-size: clamp(1.05rem, 1.5vw, 1.3rem); line-height: 1.45; color: #d9e2df; }
+.primary { margin-top: 0.6rem; padding: 0.8rem 1.6rem; border-radius: 0.4rem; background: var(--turmeric); color: var(--ink); font-size: 1.1rem; font-weight: 600; pointer-events: auto; }
+.primary:focus-visible, .book:focus-visible, .brand:focus-visible { outline: 2px solid var(--chalk); outline-offset: 3px; }
+
+/* wide screens: words on the left, the chat on the right, the aisle between */
+@media (min-width: 62rem) {
+  .copy {
+    inset: 4rem auto 0 0; width: 62%; justify-content: center; padding-right: 3rem; padding-block: 0;
+    background: linear-gradient(90deg, rgb(8 26 29 / 0.9) 45%, rgb(8 26 29 / 0.6) 75%, transparent);
+  }
+}
+@keyframes in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .copy { animation: none; } }

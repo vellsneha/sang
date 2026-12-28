@@ -1,11 +1,8 @@
 "use client";
 
 /** A sample order over the store: typed, then confirmed by voice, in one language after another. */
-import { DM_Sans } from "next/font/google";
 import { useEffect, useState } from "react";
 import s from "./chat.module.css";
-
-const font = DM_Sans({ subsets: ["latin"] }); // Hindi and Telugu fall back to the system's fonts
 
 const CHATS = [
   { lang: "en", name: "English", letter: "A", placeholder: "Message", order: "2 bread, 1 milk and 12 eggs please",
@@ -86,7 +83,7 @@ export function Chat() {
   const chat = CHATS[frame.chat];
   const english = CHATS[0];
   return (
-    <div className={`${s.chat} ${font.className}`}>
+    <div className={s.chat}>
       {/* Screen readers get the whole conversation once, not letter by letter. */}
       <p className="sr-only">
         A sample order by chat. Customer: {english.order}. {english.cart}: {english.items.map((name, i) => `${name} × ${AMOUNTS[i]}`).join(", ")}.

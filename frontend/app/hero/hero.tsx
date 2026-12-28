@@ -1,0 +1,12 @@
+/** The promise, beside the sample chat, for as long as the store is on screen. */
+import s from "./hero.module.css";
+
+export function Hero() {
+  return (
+    <div className={s.copy}>
+      <h1>Your customers order by chat. You just pack.</h1>
+      <p>They type or speak in their own language. The order reaches you as a clear list.</p>
+      <a className={s.primary} href="#demo">Book a demo call</a>
+    </div>
+  );
+}
