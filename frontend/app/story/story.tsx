@@ -3,7 +3,6 @@ import { DM_Sans, Mukta, Tiro_Devanagari_Hindi } from "next/font/google";
 import Image from "next/image";
 import { BadgeCheck, FileSpreadsheet, Palette, Send } from "lucide-react";
 import chat from "../hero/chat.module.css";
-import { Namaste } from "./namaste";
 import { Posters } from "./posters";
 import { Stack } from "./stack";
 import s from "./story.module.css";
@@ -148,8 +147,6 @@ export function Story() {
               </div>
             </div>
             <div className={s.shutter} aria-hidden="true">
-              <span lang="hi">स्वागत</span>
-              <Namaste className={s.greeter} />
               <i />
             </div>
           </div>
