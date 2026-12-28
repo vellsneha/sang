@@ -1,16 +1,17 @@
 /* Quiet and editorial: ivory, ink, bottle green and a little brass. Fine rules, square edges, room to breathe. */
 .story {
   --ivory: #f5f1e8; --ink: #1d1a16; --soft: #5d564c; --brass: #a5834f; --rule: #d9cfbc; --green: #14302a; --wine: #2b1219;
-  position: relative; z-index: 10; background: linear-gradient(rgb(245 241 232 / 0.65), rgb(245 241 232 / 0.65)), url(/jaali.svg) top center / 30px 42px, var(--ivory); color: var(--ink);
+  position: relative; z-index: 10; color: var(--ink);
   font-family: var(--body), sans-serif; font-weight: 300; font-size: 1.15rem; line-height: 1.7;
-  box-shadow: 0 -24px 60px rgb(20 12 6 / 0.35);
 }
-.story h2, .story h3, .story dt { font-family: var(--display), serif; font-weight: 400; line-height: 1.15; }
+.story h2, .story h3 { font-family: var(--display), serif; font-weight: 400; line-height: 1.15; }
 .story h2 { font-size: clamp(2.3rem, 4.6vw, 3.8rem); letter-spacing: -0.012em; text-wrap: balance; }
-.story h3, .story dt { font-size: 1.55rem; }
+.story h3 { font-size: 1.55rem; }
 
 .part, .marketing, .demo { padding: clamp(5rem, 11vw, 9.5rem) max(1.5rem, calc((100% - 72rem) / 2)); }
-.part + .part { border-top: 1px solid var(--rule); }
+.part { background: linear-gradient(rgb(245 241 232 / 0.65), rgb(245 241 232 / 0.65)), url(/jaali.svg) top center / 30px 42px, var(--ivory); }
+/* every section is a sheet laid over the one before it */
+.story > section { position: sticky; display: flex; flex-direction: column; justify-content: center; min-height: 100svh; border-radius: 2.5rem 2.5rem 0 0; box-shadow: 0 -18px 50px rgb(20 12 6 / 0.22); }
 .head { display: grid; gap: 1.4rem; align-items: end; }
 .head p { max-width: 38ch; color: var(--soft); }
 
@@ -28,27 +29,20 @@
 
 .points { display: grid; gap: 2.5rem; }
 .points > div { border-top: 1px solid var(--rule); padding-top: 1.5rem; }
-.points p, .makers dd, .faq p { color: var(--soft); }
+.points p, .faq p { color: var(--soft); }
 .points p { margin-top: 0.6rem; max-width: 34ch; }
 
-.marketing { position: relative; isolation: isolate; background: #fbe4bd; color: var(--ink); }
-/* the same paper grain behind the whole section */
-.marketing::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url(/grain.svg); mix-blend-mode: multiply; opacity: 0.16; }
+.marketing { isolation: isolate; background: var(--ivory); color: var(--ink); }
+/* the colour of the paper, with its grain */
+.marketing::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; background: linear-gradient(rgb(249 207 134 / 0.86), rgb(249 207 134 / 0.86)), url(/grain.svg), #f9cf86; }
 .story .marketing h2 { color: #8c2f22; }
 .marketing .head p { color: #6a4a34; }
 
-.demo { display: flex; flex-direction: column; align-items: center; gap: 1.6rem; text-align: center; background: var(--wine); color: var(--ivory); }
+.demo { align-items: center; text-align: center; background: var(--wine); color: var(--ivory); }
 .demo h2 { max-width: 18ch; }
 .call { display: inline-flex; align-items: center; gap: 0.8rem; }
 .call svg { width: 1.4rem; }
 
-.makers { display: grid; gap: 3.5rem; margin-top: clamp(3rem, 6vw, 4.5rem); }
-.makers h3 { display: flex; align-items: center; gap: 1rem; padding-bottom: 1.4rem; border-bottom: 1px solid var(--ink); }
-.logo { display: grid; place-items: center; width: 3.2rem; height: 3.2rem; border-radius: 0.7rem; border: 1px solid var(--rule); }
-.logo img { width: 70%; height: 70%; }
-.makers dl > div { padding: 1.1rem 0; border-bottom: 1px solid var(--rule); }
-.makers dt { font-family: var(--body), sans-serif; font-size: 1.05rem; font-weight: 500; overflow-wrap: anywhere; }
-.makers dd { font-size: 1.05rem; line-height: 1.55; }
 .demo p { color: #d3bfc1; max-width: 42ch; }
 .call { margin-top: 1.4rem; padding: 1rem 3rem; border: 1px solid #c9a86f; color: #ecd6a8; font-weight: 400; letter-spacing: 0.02em; transition: background 0.25s, color 0.25s; }
 .call:hover { background: #e6c78f; color: var(--wine); }
@@ -86,45 +80,42 @@
   .side:first-child { grid-column: 1; grid-row: 1 / span 2; }
   .side:last-child { grid-column: 3; grid-row: 1 / span 2; }
   .points { grid-template-columns: repeat(3, 1fr); }
-  .makers { grid-template-columns: 1fr 1fr; column-gap: 4rem; align-items: start; }
 }
 
-/* ---------- moving from one section to the next ---------- */
-/* a shop awning leads the page up over the store */
-.story::before {
-  content: ""; position: absolute; z-index: 2; top: 0; left: 0; right: 0; height: 64px; pointer-events: none;
-  background: linear-gradient(rgb(0 0 0 / 0.22), transparent 40%), repeating-linear-gradient(90deg, #8e3142 0 56px, #f6e7c4 56px 112px);
-  -webkit-mask: linear-gradient(#000 0 0) top / 100% 36px no-repeat, radial-gradient(circle 28px at 28px 0, #000 27px, #0000 28px) 0 36px / 56px 28px repeat-x;
-  mask: linear-gradient(#000 0 0) top / 100% 36px no-repeat, radial-gradient(circle 28px at 28px 0, #000 27px, #0000 28px) 0 36px / 56px 28px repeat-x;
-}
-/* a paper tear leads into the posters */
-.marketing::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 28px; background: url(/grain.svg), #fbe4bd; background-blend-mode: multiply;
-  -webkit-mask: url(/torn.svg) repeat-x bottom left / 600px 28px; mask: url(/torn.svg) repeat-x bottom left / 600px 28px;
-}
-/* a voice speaking leads into the AI */
-.ai { position: relative; z-index: 1; }
-.ai::before {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 72px; background: linear-gradient(#c4572f, var(--brass)); transform-origin: bottom;
-  -webkit-mask: url(/wave.svg) repeat-x bottom left / 240px 100%; mask: url(/wave.svg) repeat-x bottom left / 240px 100%;
-}
-/* the shutter that hides the demo call until it is rolled up; only there when it can move */
-.demo { position: relative; overflow: clip; view-timeline-name: --demo; }
+/* ---------- the shopfront ---------- */
+.story .demo { padding-block: clamp(3rem, 7vw, 6rem); }
+.front { width: min(62rem, 100%); }
+.drum { position: relative; z-index: 2; height: 3.4rem; margin-inline: -0.8rem; border-radius: 0.7rem; background: linear-gradient(#8d8377, #e2dacb 30%, #b3a999 55%, #5d554b); box-shadow: 0 12px 22px rgb(0 0 0 / 0.4); }
+.opening { position: relative; overflow: hidden; display: grid; place-items: center; min-height: min(34rem, 72svh); border: solid #6d6459; border-width: 0 0.9rem; border-bottom: 0.9rem solid #4a4038; background: radial-gradient(ellipse 80% 75% at 50% 0%, rgb(255 206 122 / 0.32), transparent 75%), #3a1c25; }
+.inside { display: flex; flex-direction: column; align-items: center; gap: 1.6rem; padding: 3rem 1.2rem; }
+.shutter { display: none; }
 
-@supports (animation-timeline: view()) {
+/* ---------- things that happen once, when they come into view ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .story[data-armed] .marketing::before { clip-path: ellipse(75% 0% at 50% 100%); }
+  .story[data-armed] .marketing:has([data-shown])::before { animation: fill 3.2s cubic-bezier(0.45, 0, 0.25, 1) 1.5s forwards; }
+
+  .story[data-armed] .shutter {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-bottom: 1.4rem solid #6d665c;
+    background: repeating-linear-gradient(#d8d0c0 0 3px, #b8ae9d 3px 19px, #857b6e 19px 24px); color: #7c2233;
+  }
+  .shutter span { font-family: var(--display), serif; font-size: clamp(3.4rem, 9vw, 6.5rem); line-height: 1.2; }
+  .shutter small { font-family: var(--display), serif; font-size: 1.7rem; }
+  /* the handle at the bottom edge */
+  .shutter i { position: absolute; bottom: -1.05rem; width: 5rem; height: 0.7rem; border-radius: 1rem; background: #2e2924; }
+  .story[data-armed] [data-shown] .shutter { animation: lift 3s cubic-bezier(0.6, 0, 0.3, 1) 0.7s forwards; }
+  .story[data-armed] .inside { opacity: 0; }
+  .story[data-armed] [data-shown] .inside { animation: arrive 1.4s ease-out 2.1s forwards; }
+}
+/* a tug on the handle, then up it goes */
+@keyframes lift { 12% { transform: translateY(0.7rem); } to { transform: translateY(-102%); visibility: hidden; } }
+@keyframes arrive { from { opacity: 0; transform: translateY(1.5rem); } to { opacity: 1; transform: none; } }
+@keyframes fill { to { clip-path: ellipse(160% 165% at 50% 100%); } }
+
+/* the first sheet rises as a dome and slowly squares off */
+@supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    .ai::before { animation: speak linear both; animation-timeline: view(); animation-range: entry 0% cover 70%; }
-    .demo::after {
-      content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-bottom: 22px solid #6d665c;
-      background: repeating-linear-gradient(#cfc6b6 0 3px, #b3a999 3px 17px, #82796c 17px 22px);
-      animation: roll cubic-bezier(0.5, 0, 0.3, 1) both; animation-timeline: --demo; animation-range: entry 25% entry 100%;
-    }
+    .story > .dome { animation-name: settle; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: scroll(root); animation-range: 0 115svh; }
   }
 }
-/* the bars rise, then keep travelling */
-@keyframes speak {
-  from { transform: scaleY(0.1); -webkit-mask-position: 0 100%; mask-position: 0 100%; }
-  35% { transform: scaleY(1); }
-  to { -webkit-mask-position: 480px 100%; mask-position: 480px 100%; }
-}
-@keyframes roll { to { transform: translateY(-101%); visibility: hidden; } }
+@keyframes settle { from { border-radius: 50% 50% 0 0 / 48svh 48svh 0 0; } to { border-radius: 50% 50% 0 0 / 0 0 0 0; } }

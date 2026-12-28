@@ -3,6 +3,7 @@ import { DM_Sans, Mukta, Tiro_Devanagari_Hindi } from "next/font/google";
 import { BadgeCheck, FileSpreadsheet, Palette, Send } from "lucide-react";
 import chat from "../hero/chat.module.css";
 import { Posters } from "./posters";
+import { Stack } from "./stack";
 import s from "./story.module.css";
 
 const display = Tiro_Devanagari_Hindi({ subsets: ["latin", "devanagari"], weight: "400", style: ["normal", "italic"], variable: "--display" });
@@ -30,25 +31,6 @@ const QUESTIONS = [
   ["Is my store data safe?", "Your costs, margins, sales and stock are never sent to any AI or messaging service. Typed messages have personal details and prices filtered out first; voice notes are sent as spoken so they can be understood."],
 ];
 
-/** The model names are the ones the backend calls; keep them in step. */
-const MAKERS = [
-  {
-    name: "Sarvam", logo: "/brands/sarvam.svg", tile: "#111",
-    models: [
-      ["sarvam-105b-conversations", "Reads the order, including Indian words typed in English letters."],
-      ["saaras:v4", "Hears voice notes, even when two languages are mixed."],
-      ["mayura:v1, sarvam-translate:v1", "Translates replies into the customer’s language."],
-      ["bulbul:v3", "Reads the reply aloud."],
-    ],
-  },
-  {
-    name: "Google Gemini", logo: "/brands/gemini.svg", tile: "#fff",
-    models: [
-      ["gemini-3.1-flash-image", "Paints rich poster backgrounds. Your names and prices are added separately, so they stay exact."],
-    ],
-  },
-];
-
 const PhoneIcon = () => (
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
     <path d="M9 5l5 1 2 6-3 2c1.5 3 4 5.5 7 7l2-3 6 2 1 5c-1 2-3 2.5-5 2C13 25 7 17 7 9c0-2 .5-3 2-4z" />
@@ -74,8 +56,8 @@ function Cart() {
 
 export function Story() {
   return (
-    <div className={`${s.story} ${display.variable} ${body.variable}`}>
-      <section className={s.part} aria-labelledby="helps">
+    <Stack className={`${s.story} ${display.variable} ${body.variable}`}>
+      <section className={`${s.part} ${s.dome}`} aria-labelledby="helps">
         <div className={s.head}>
           <h2 id="helps">How AI helps your store</h2>
           <p>It does the listening, writing and designing, so you can look after the counter.</p>
@@ -119,7 +101,9 @@ export function Story() {
           <h2 id="marketing">Put your offers on every phone</h2>
           <p>Posters made for your store, in English, Hindi or Telugu. Pick your offers, check the poster, and share it.</p>
         </div>
-        <Posters />
+        <div className={s.showcase} data-reveal>
+          <Posters />
+        </div>
         <ol className={s.steps}>
           {STEPS.map(([title, text, Icon]) => (
             <li key={title}>
@@ -129,34 +113,6 @@ export function Story() {
             </li>
           ))}
         </ol>
-      </section>
-
-      <section className={`${s.part} ${s.ai}`} aria-labelledby="ai">
-        <div className={s.head}>
-          <h2 id="ai">The AI behind it</h2>
-          <p>Sarvam for language, because it is built for India. Google Gemini for pictures.</p>
-        </div>
-        <div className={s.makers}>
-          {MAKERS.map(maker => (
-            <div key={maker.name}>
-              <h3>
-                <span className={s.logo} style={{ background: maker.tile }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={maker.logo} alt="" />
-                </span>
-                {maker.name}
-              </h3>
-              <dl>
-                {maker.models.map(([model, why]) => (
-                  <div key={model}>
-                    <dt>{model}</dt>
-                    <dd>{why}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          ))}
-        </div>
       </section>
 
       <section className={`${s.part} ${s.faq}`} aria-labelledby="questions">
@@ -172,13 +128,26 @@ export function Story() {
       </section>
 
       <section className={s.demo} aria-labelledby="demo">
-        <h2 id="demo">See it working for your store</h2>
-        <p>A short call is all it takes. Tell us what you sell and we will show you.</p>
-        <div className={s.actions}>
-          <a className={s.call} href={`tel:${phone}`}><PhoneIcon />Book a demo call</a>
-          <a className={s.call} href={whatsapp} target="_blank" rel="noreferrer">Chat on WhatsApp</a>
+        {/* a shopfront: the shutter rolls up into its box and the lights are on inside */}
+        <div className={s.front} data-reveal>
+          <div className={s.drum} aria-hidden="true" />
+          <div className={s.opening}>
+            <div className={s.inside}>
+              <h2 id="demo">See it working for your store</h2>
+              <p>A short call is all it takes. Tell us what you sell and we will show you.</p>
+              <div className={s.actions}>
+                <a className={s.call} href={`tel:${phone}`}><PhoneIcon />Book a demo call</a>
+                <a className={s.call} href={whatsapp} target="_blank" rel="noreferrer">Chat on WhatsApp</a>
+              </div>
+            </div>
+            <div className={s.shutter} aria-hidden="true">
+              <span lang="hi">स्वागत</span>
+              <small>Come on in</small>
+              <i />
+            </div>
+          </div>
         </div>
       </section>
-    </div>
+    </Stack>
   );
 }
