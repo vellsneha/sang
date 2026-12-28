@@ -53,7 +53,7 @@ export function Story() {
               </dl>
             </div>
             <div className={s.who}>
-              <span className={s.face}><Mark /></span>
+              <span className={`${s.face} ${s.whole}`}><Mark /></span>
               <span>Sang AI</span>
             </div>
             <h3>It becomes a clear list</h3>
