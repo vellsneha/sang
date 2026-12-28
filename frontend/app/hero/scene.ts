@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
 import { addEntrance, DOOR } from "./entrance";
+import { addLighting } from "./lighting";
 import { banner, canvasTexture } from "./textures";
 
 const EYE = 1.75;
@@ -35,11 +36,6 @@ export function createAisle(host: HTMLElement, onReady: () => void, onSettled: (
   scene.background = new THREE.Color(MIST);
   scene.fog = new THREE.Fog(MIST, 10, 44); // the far end fades softly
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 80);
-
-  scene.add(new THREE.HemisphereLight("#ffffff", "#c9bba8", 2.6));
-  const key = new THREE.DirectionalLight("#ffedd0", 0.7);
-  key.position.set(1, 4, 3);
-  scene.add(key);
 
   const lambert = (p: THREE.MeshLambertMaterialParameters) => new THREE.MeshLambertMaterial(p);
   const flat = (p: THREE.MeshBasicMaterialParameters) => new THREE.MeshBasicMaterial(p);
@@ -132,7 +128,8 @@ export function createAisle(host: HTMLElement, onReady: () => void, onSettled: (
   });
   const round = printed([64, 192]), single = printed([128]);
   for (const [shape, list] of places) {
-    const body = new THREE.InstancedMesh(shape.body, lambert({}), list.length);
+    const finish = shape === pack ? lambert({}) : new THREE.MeshPhongMaterial({ specular: "#5a5148", shininess: 45 });
+    const body = new THREE.InstancedMesh(shape.body, finish, list.length);
     const band = new THREE.InstancedMesh(shape.band, lambert({ color: white, map: shape === pack ? single : round }), list.length);
     list.forEach(({ matrix, color }, i) => {
       body.setMatrixAt(i, matrix);
@@ -195,7 +192,11 @@ export function createAisle(host: HTMLElement, onReady: () => void, onSettled: (
   for (let z = -4; z > DOOR; z -= 4) box(19, 0.16, 0.12, beam, 0, 4.52, z);
   const lamp = flat({ color: "#fffaf0", fog: false, transparent: true, opacity: 0.95 });
   for (const x of [-4.8, 4.8]) box(0.09, 0.04, -DOOR - 1.5, lamp, x, 4.3, (DOOR - 1.5) / 2);
-  for (const side of [-1, 1]) add(plane(2 - DOOR, 5), back, side * 9, 2.3, (2 + DOOR) / 2).rotation.y = -side * Math.PI / 2;
+  for (const side of [-1, 1]) {
+    const wall = add(plane(2 - DOOR, 5), back, side * 9, 2.3, (2 + DOOR) / 2);
+    wall.rotation.y = -side * Math.PI / 2;
+    wall.userData.wall = true;
+  }
 
   const cord = lambert({ color: "#8a6a4c" });
   // ---------- warm lights on both sides: a glow along each strip and hanging lamps over the side rows ----------
@@ -216,8 +217,10 @@ export function createAisle(host: HTMLElement, onReady: () => void, onSettled: (
   const bulb = flat({ color: "#fff3cf", fog: false });
   const dome = new THREE.CylinderGeometry(0.07, 0.24, 0.2, 24, 1, true);
   shade.side = THREE.DoubleSide;
+  const lamps: [number, number][] = [];
   for (const x of [-3.8, 3.8]) {
     for (const z of [-6.2, -11.4]) {
+      lamps.push([x, z]);
       box(0.008, 1.0, 0.008, cord, x, 4.1, z);
       add(dome, shade, x, 3.54, z).scale.setScalar(1.35);
       add(new THREE.SphereGeometry(0.11, 16, 12), bulb, x, 3.44, z);
@@ -307,6 +310,8 @@ export function createAisle(host: HTMLElement, onReady: () => void, onSettled: (
   });
   for (const side of [-1, 1]) add(plane(0.34, length), contact, side * AISLE, 0.003, middle).rotation.x = -Math.PI / 2;
 
+  addLighting(renderer, scene, lamps);
+
   // ---------- camera and drawing ----------
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const aim = new THREE.Vector2(), now = new THREE.Vector2();
@@ -356,6 +361,7 @@ export function createAisle(host: HTMLElement, onReady: () => void, onSettled: (
     scene.traverse(o => {
       const mesh = o as THREE.Mesh;
       mesh.geometry?.dispose();
+      (o as THREE.DirectionalLight).shadow?.dispose();
       for (const m of [mesh.material ?? []].flat()) {
         (m as THREE.MeshBasicMaterial).map?.dispose();
         m.dispose();
