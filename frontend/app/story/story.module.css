@@ -82,12 +82,12 @@
 .steps p { color: #6a4a34; font-size: 1.05rem; line-height: 1.55; }
 
 /* the questions sit between the two figures */
-.story > .faq { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "asking relaxed" "title title" "list list"; align-content: center; align-items: end; gap: 1.8rem 1rem; }
+.story > .faq { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "asking oldman" "title title" "list list"; align-content: center; align-items: end; gap: 1.8rem 1rem; }
 .faq h2 { grid-area: title; text-align: center; }
 .answers { grid-area: list; border-top: 1px solid var(--ink); }
-.asking, .relaxed { width: 100%; height: auto; justify-self: center; filter: drop-shadow(0 14px 14px rgb(60 36 12 / 0.28)); }
+.asking, .oldman { width: 100%; height: auto; justify-self: center; filter: drop-shadow(0 14px 14px rgb(60 36 12 / 0.28)); }
 .asking { grid-area: asking; max-width: 6.5rem; }
-.relaxed { grid-area: relaxed; max-width: 7.5rem; }
+.oldman { grid-area: oldman; max-width: 7.5rem; }
 .faq details { border-bottom: 1px solid var(--rule); }
 .faq summary { display: flex; justify-content: space-between; gap: 1.5rem; padding: 1.4rem 0; font-family: var(--display), serif; font-size: 1.35rem; line-height: 1.35; cursor: pointer; list-style: none; }
 .faq summary::-webkit-details-marker { display: none; }
@@ -98,9 +98,9 @@
 
 @media (min-width: 52rem) {
   .steps { grid-template-columns: repeat(4, 1fr); }
-  .story > .faq { grid-template-columns: 14rem minmax(0, 1fr) 16rem; grid-template-areas: "title title title" "asking list relaxed"; align-items: center; column-gap: 2rem; }
+  .story > .faq { grid-template-columns: 14rem minmax(0, 1fr) 16rem; grid-template-areas: "title title title" "asking list oldman"; align-items: center; column-gap: 2rem; }
   .asking { max-width: 13rem; }
-  .relaxed { max-width: 15rem; }
+  .oldman { max-width: 15rem; }
   .head { grid-template-columns: 7fr 5fr; column-gap: 4rem; }
   /* both headings share one row, so they always line up */
   .change { grid-template-columns: 6fr auto 5fr; grid-template-rows: auto auto; column-gap: 3rem; }
@@ -128,8 +128,8 @@
     position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-bottom: 1.4rem solid #6d665c;
     background: repeating-linear-gradient(#d8d0c0 0 3px, #b8ae9d 3px 19px, #857b6e 19px 24px); color: #7c2233;
   }
-  .shutter span { font-family: var(--display), serif; font-size: clamp(3.4rem, 9vw, 6.5rem); line-height: 1.2; }
-  .shutter small { font-family: var(--display), serif; font-size: 1.7rem; }
+  .shutter span { font-family: var(--display), serif; font-size: clamp(3rem, 6vw, 4.5rem); line-height: 1.3; }
+  .greeter { width: auto; height: 62%; filter: drop-shadow(0 14px 12px rgb(30 18 6 / 0.35)); }
   /* the handle at the bottom edge */
   .shutter i { position: absolute; bottom: -1.05rem; width: 5rem; height: 0.7rem; border-radius: 1rem; background: #2e2924; }
   .story[data-armed] [data-shown] .shutter { animation: lift 3s cubic-bezier(0.6, 0, 0.3, 1) 0.7s forwards; }

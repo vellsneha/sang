@@ -7,7 +7,9 @@ import { Posters } from "./posters";
 import { Stack } from "./stack";
 import s from "./story.module.css";
 import asking from "./asking.webp";
-import relaxed from "./relaxed.webp";
+import oldman from "./oldman.webp";
+// stand-in until there is a picture of her saying namaste: replace this file with it
+import greeter from "./greeter.webp";
 
 const display = Tiro_Devanagari_Hindi({ subsets: ["latin", "devanagari"], weight: "400", style: ["normal", "italic"], variable: "--display" });
 const body = Mukta({ subsets: ["latin", "devanagari"], weight: ["300", "400", "500"], variable: "--body" });
@@ -120,7 +122,7 @@ export function Story() {
 
       <section className={`${s.part} ${s.faq}`} aria-labelledby="questions">
         <h2 id="questions">Questions shop owners ask</h2>
-        {/* wondering on one side, at ease on the other */}
+        {/* she is wondering, he is already using it */}
         <Image className={s.asking} src={asking} alt="A shop owner with a notepad, wondering" sizes="14rem" />
         <div className={s.answers}>
           {QUESTIONS.map(([question, answer]) => (
@@ -130,7 +132,7 @@ export function Story() {
             </details>
           ))}
         </div>
-        <Image className={s.relaxed} src={relaxed} alt="The same shop owner relaxing with a cup of chai" sizes="16rem" />
+        <Image className={s.oldman} src={oldman} alt="An older shop owner smiling, with a phone in his hands" sizes="16rem" />
       </section>
 
       <section className={s.demo} aria-labelledby="demo">
@@ -148,7 +150,7 @@ export function Story() {
             </div>
             <div className={s.shutter} aria-hidden="true">
               <span lang="hi">स्वागत</span>
-              <small>Come on in</small>
+              <Image className={s.greeter} src={greeter} alt="" sizes="20rem" loading="eager" />
               <i />
             </div>
           </div>
