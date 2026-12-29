@@ -32,6 +32,10 @@
 .primary:focus-visible { outline: 2px solid var(--chalk); outline-offset: 3px; }
 
 /* wide screens: words on the left, the chat on the right, the aisle between */
+/* the chat is below the frame here: leave room for it, and let the frame stop short so the chat shows */
+@media (max-width: 61.99rem) {
+  .hero { overflow: visible; height: max(34rem, 100svh - 14rem); min-height: 0; margin-bottom: 26.5rem; }
+}
 @media (min-width: 62rem) {
   .copy {
     inset: 0 auto 0 0; width: 62%; justify-content: center; padding-right: 3rem; padding-block: 0;

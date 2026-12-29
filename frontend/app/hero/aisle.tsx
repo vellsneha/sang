@@ -41,14 +41,14 @@ export function Aisle({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <div ref={host} className={`absolute inset-0 transition-opacity duration-1000 ease-out ${visible ? "" : "opacity-0"}`}
+      <div ref={host} className={`absolute inset-0 overflow-hidden rounded-[inherit] transition-opacity duration-1000 ease-out ${visible ? "" : "opacity-0"}`}
         role="img" aria-label="A grocery store aisle in the evening, with stocked shelves and the street beyond the door" />
-      <div className={`${s.loading} ${visible ? s.done : ""}`} role="status">
+      <div className={`${s.loading} rounded-[inherit] ${visible ? s.done : ""}`} role="status">
         {/* a plain dark panel until the store is drawn; screen readers are still told what is happening */}
         {state === "failed" ? <p>This browser can’t show the 3D store.</p> : <span className="sr-only">{visible ? "" : "Opening the store…"}</span>}
       </div>
       {/* a soft shade at the edges, to settle the eye in the middle */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgb(8_20_22/0.28))]" />
+      <div className="pointer-events-none absolute inset-0 rounded-[inherit] bg-[radial-gradient(ellipse_at_center,transparent_55%,rgb(8_20_22/0.28))]" />
       {settled && (
         <>
           <span data-ready="" hidden />
