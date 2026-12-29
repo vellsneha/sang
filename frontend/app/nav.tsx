@@ -10,12 +10,11 @@ import s from "./nav.module.css";
 
 const LINKS = [["about", "How it works"], ["how", "Online shopping"], ["offers", "Marketing"], ["questions", "Questions"]] as const;
 
-/** "Sang" lettered like Hindi writing: English letters hanging from one headline stroke. */
+/** "Sang" in our own rounded lettering. */
 export function Name() {
   return (
     <span>
       <svg className={s.name} viewBox="0 0 186 100" role="img" aria-label="Sang" fill="none" stroke="currentColor" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round">
-        <path strokeLinecap="square" d="M7 14H180" />
         <path d="M41 31C35 20 10 20 10 35C10 48 41 45 41 58C41 74 14 76 7 63" />
         {/* no stem rises to the line, or a would read as d and n as h; the a has its two-storey shape */}
         <path d="M58 29C66 20 83 21 83 39V70M83 47C70 40 55 46 55 58C55 74 76 74 83 61" />
