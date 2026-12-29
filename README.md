@@ -2,6 +2,8 @@
 
 Helping neighbourhood grocery stores sell more, and making shopping as easy as a chat.
 
+**Website:** https://sang-ai.netlify.app/
+
 ## What it does
 
 **Store owners**
