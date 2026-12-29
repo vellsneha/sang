@@ -3,11 +3,18 @@
 import { useEffect, useRef, useState } from "react";
 import s from "./loading.module.css";
 
-/** The 3D store. Whatever is passed in appears on top of it only once the store is in view. */
+/** The 3D store. It arrives by itself; the words and then whatever is passed in come once it has settled. */
 export function Aisle({ children }: { children: React.ReactNode }) {
   const host = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"loading" | "entering" | "ready" | "failed">("loading");
   const visible = state === "entering" || state === "ready";
+  const [late, setLate] = useState(false); // a very slow connection still gets the words
+  const settled = state === "ready" || state === "failed" || late;
+
+  useEffect(() => {
+    const timer = setTimeout(() => setLate(true), 10000);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     let dispose: (() => void) | undefined, gone = false, timer = 0;
@@ -55,8 +62,13 @@ export function Aisle({ children }: { children: React.ReactNode }) {
         )}
       </div>
       {/* a soft shade at the edges, to settle the eye in the middle */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgb(8_20_22/0.55))]" />
-      {(state === "ready" || state === "failed") && children}
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgb(8_20_22/0.28))]" />
+      {settled && (
+        <>
+          <span data-ready="" hidden />
+          {children}
+        </>
+      )}
     </>
   );
 }

@@ -24,7 +24,7 @@ export default function Landing() {
         <Aisle>
           <Chat />
         </Aisle>
-        {/* outside the store, so the words and the button are there before it has loaded */}
+        {/* outside the store, so the words are in the page from the start; they show once it has settled */}
         <Hero />
       </section>
       <Story />
