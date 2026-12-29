@@ -7,3 +7,16 @@
 # Turns the Next.js build into a working site. Without it the raw .next folder is uploaded as plain files.
 [[plugins]]
   package = "@netlify/plugin-nextjs"
+
+# The shop and the owner's page live on the server; customers see them under this site's address.
+[[redirects]]
+  from = "/s/*"
+  to = "https://143-47-102-75.sslip.io/s/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/o/*"
+  to = "https://143-47-102-75.sslip.io/o/:splat"
+  status = 200
+  force = true
