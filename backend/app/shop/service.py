@@ -9,7 +9,7 @@ kept in memory, so a restart empties them."""
 import re
 import time
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
 from sqlalchemy import func, select
@@ -21,7 +21,8 @@ from app.core.translate import LANGUAGES, script_of, translate
 from app.db.models_core import Category, Customer, Order, OrderLine, Product
 from app.db.models_marketing import Offer
 from app.marketing.render import money
-from app.shop import ai, voice
+from app.shop import ai, feedback, voice
+from app.shop import match as matching
 
 PAGE = 9  # WhatsApp lists hold ten rows; the tenth is "More"
 EXPIRY = 2 * 60 * 60
@@ -31,6 +32,8 @@ FILLER = set("a an the i we me my want wanted need needed order buy get do does 
 GREETINGS = {"hi", "hii", "hello", "hey", "menu", "start", "namaste", "namaskaram", "vanakkam"}
 # Everyday words -> how this store's catalogue spells them.
 SPELLING = {"jaggery": "jagari", "groundnut": "ground"}
+# Typing any of these starts a message to the owner.
+FEEDBACK = {"feedback", "complaint", "complain", "suggestion", "help"}
 # Typing any of these opens the list of languages.
 LANGUAGE_REQUESTS = {"language", "languages", "change language", "भाषा", "భాష", "மொழி", "ಭಾಷೆ", "ഭാഷ", "ভাষা", "ભાષા",
                      "ਭਾਸ਼ਾ", "ଭାଷା", "زبان"}
@@ -102,7 +105,8 @@ def search(db: Session, store_id: int, message: str) -> list[Product]:
 def _menu(name: str = "") -> dict:
     hello = f"Welcome back, {name}!" if name else "Welcome!"
     return say(f"{hello} Type what you are looking for, for example: sugar or atta 5kg.\nOrders are for pickup; "
-               "pay when you collect.\nSend a voice note in any language. Type my orders to see or repeat them.",
+               "pay when you collect.\nSend a voice note in any language. Type my orders to see or repeat them, "
+               "or feedback to tell us something.",
                [("browse", "Browse items"), ("cart", "My cart"), ("langs:0", "भाषा / Language")])
 
 
@@ -198,15 +202,21 @@ def _next(db: Session, store_id: int, chat: dict, done: list[str]) -> list[dict]
     """Work through the items a message asked for, stopping when a choice is needed."""
     while chat["queue"]:
         item = chat["queue"].pop(0)
-        found = search(db, store_id, f"{item['name']} {item['size']}") or search(db, store_id, item["name"])
+        if "ids" in item:  # already picked from the shortlist
+            found = [db.get(Product, i) for i in item["ids"]]
+        else:
+            found = search(db, store_id, f"{item['name']} {item['size']}") or search(db, store_id, item["name"])
         # A brand may be known to us without the extra words ("rajni gold oil" is listed as RAJNI GOLD).
-        found = found or (len(item["name"].split()) > 2 and search(db, store_id, " ".join(item["name"].split()[:2])))
+        words = item["name"].split()
+        if not found and "ids" not in item and len(words) > 2:
+            found = search(db, store_id, " ".join(words[:2]))
         if not found:
             done.append(f"I could not find {item['name']}.")
             continue
         qty = Decimal(str(item["quantity"] or 0))
         sized = bool(item["size"]) and size_key(found[0].pack_size) == size_key(item["size"])
-        sole = len(found) == 1 or (sized and found[0].name.lower().split() == item["name"].lower().split())
+        exact = "ids" not in item and sized and found[0].name.lower().split() == item["name"].lower().split()
+        sole = len(found) == 1 or exact
         notes = [say(" ".join(done))] if done else []
         if sole and qty and _valid(found[0], qty):
             done.append(_put(chat, found[0], qty))
@@ -229,6 +239,11 @@ def _understood(db: Session, store_id: int, customer: str, chat: dict, said: str
     if intent == "items" and meant["items"]:
         chat["queue"] = [{"name": str(i["name"])[:60], "size": str(i["size"])[:10], "quantity": i["quantity"]}
                          for i in meant["items"][:8]]
+        if matching.available():
+            wanted = [(i["name"], i["size"]) for i in chat["queue"]]
+            if (picks := matching.choose(db, store_id, ai.scrub(said), wanted)) is not None:
+                for item, ids in zip(chat["queue"], picks, strict=False):
+                    item["ids"] = ids
         return _next(db, store_id, chat, [])
     if intent == "quantity" and chat["step"] == "qty" and meant["quantity"]:
         return _add(db, store_id, chat, str(meant["quantity"]))
@@ -264,18 +279,42 @@ def _add(db: Session, store_id: int, chat: dict, said: str) -> list[dict]:
     return _next(db, store_id, chat, [_put(chat, p, qty)])
 
 
+def open_order(db: Session, store_id: int, customer: str, lock: bool = False) -> Order | None:
+    """The customer's order that is still waiting to be picked up, if there is one."""
+    query = (select(Order).where(Order.store_id == store_id, Order.customer == customer,
+                                 Order.status.in_(("new", "accepted", "ready")),
+                                 # One the store forgot to close must not collect next week's items.
+                                 Order.created_at > func.now() - timedelta(days=2))
+             .order_by(Order.id.desc()).limit(1))
+    # Locked only while adding, so two sends cannot overwrite each other. Reading must not hold the row.
+    return db.scalar(query.with_for_update() if lock else query)
+
+
 def _place(db: Session, store_id: int, customer: str, chat: dict) -> list[dict]:
-    order = Order(store_id=store_id, customer_id=chat["customer_id"], customer=customer, customer_name=chat["name"])
+    order = open_order(db, store_id, customer, lock=True)
+    adding = order is not None
+    if not adding:
+        order = Order(store_id=store_id, customer_id=chat["customer_id"], customer=customer)
+        db.add(order)
+    order.customer_name = chat["name"]
     for product_id, qty in chat["cart"].items():
         p = db.get(Product, product_id)
-        order.lines.append(OrderLine(product_id=p.id, name=label(p), qty=qty, unit=unit_of(p),
-                                     unit_price=price_of(db, p)))
-    db.add(order)
+        price = price_of(db, p)
+        same = next((line for line in order.lines if adding and line.added and line.product_id == p.id
+                     and line.unit == unit_of(p) and line.unit_price == price), None)
+        if same:
+            same.qty += qty
+        else:
+            order.lines.append(OrderLine(product_id=p.id, name=label(p), qty=qty, unit=unit_of(p),
+                                         unit_price=price, added=adding))
+    if adding:
+        order.status = "new"  # the store has to see and accept what was added
     db.get(Customer, chat["customer_id"]).name = chat["name"]
     db.commit()
     chat.update(cart={}, step=None)
-    return [say(f"Thank you, {order.customer_name}. Order #{order.id} has reached the store. They will confirm it. "
-                "Pay when you pick up.")]
+    done = (f"Added to your order #{order.id}. The store will confirm it." if adding
+            else f"Order #{order.id} has reached the store. They will confirm it.")
+    return [say(f"Thank you, {order.customer_name}. {done} Pay when you pick up.")]
 
 
 def _chat(db: Session, store_id: int, customer: str) -> dict:
@@ -356,6 +395,19 @@ def _handle(db: Session, store_id: int, customer: str, message: str) -> list[dic
     said = message.strip().rstrip(".?!।").strip()  # speech adds punctuation
     low = said.lower()
 
+    if low in FEEDBACK:
+        chat["step"] = "feedback"
+        return [say("Tell us your complaint or suggestion in one message. It goes to the store owner.",
+                    [("cancel", "Cancel")])]
+    # Kept as written, and never sent to the AI. A tapped button or a command leaves this step instead.
+    if chat["step"] == "feedback" and ":" not in low and low not in GREETINGS | {"cancel", "cart", "browse",
+                                                                              "my orders"}:
+        chat["step"] = None
+        sent = feedback.save(db, store_id, customer, chat["name"], message.strip())
+        return [say("Thank you. The store owner has your message." if sent
+                    else "You have sent several messages this hour. Please try again later.",
+                    [("browse", "Browse items")])]
+
     if chat["step"] == "name" and ":" not in low and low not in ("cancel", "menu", "cart", "my orders"):
         chat.update(name=said[:60], step="confirm")
         return [say(f"Place the order for pickup under the name {chat['name']}?",
@@ -409,16 +461,18 @@ def _handle(db: Session, store_id: int, customer: str, message: str) -> list[dic
             return _cart(db, chat)
         if chat["name"]:  # remembered from last time
             chat["step"] = "confirm"
-            return [say(f"Place the order for pickup under the name {chat['name']}?",
-                        [("confirm", "Yes, order"), ("rename", "Change name"), ("cart", "Back to cart")])]
+            waiting = open_order(db, store_id, customer)
+            what = f"Add these items to your order #{waiting.id}" if waiting else "Place the order for pickup"
+            question = f"{what} under the name {chat['name']}?"
+            return [say(question, [("confirm", "Yes, order"), ("rename", "Change name"), ("cart", "Back to cart")])]
         chat["step"] = "name"
         return [say("What name should the order be under?")]
     if low in ("confirm", "yes", "ok") and chat["step"] == "confirm" and chat["cart"]:
         return _place(db, store_id, customer, chat)
 
     found = search(db, store_id, said)
-    # A short item name needs no AI. Sentences, several items and other languages do.
-    unclear = not found or not said.isascii() or len(said.split()) > 3
+    # With matching set up, the AI reads every request. Without it, a short item name needs no AI.
+    unclear = matching.available() or not found or not said.isascii() or len(said.split()) > 3
     unclear = unclear or re.search(r",|\band\b|\d\s*(packet|pack)s?\b", low)
     if unclear and (reply := _understood(db, store_id, customer, chat, said)) is not None:
         return reply

@@ -9,7 +9,8 @@ const MeContext = createContext<Me | null>(null);
 export const useMe = () => useContext(MeContext)!;
 
 const LINKS = [["/overview", "Overview"], ["/products", "Products"], ["/studio", "Marketing Studio"],
-  ["/campaigns", "Campaigns"], ["/chat", "Test chat"], ["/orders", "Orders"], ["/imports", "Imports"]];
+  ["/campaigns", "Campaigns"], ["/chat", "Test chat"], ["/orders", "Orders"], ["/requests", "Requests"],
+  ["/imports", "Imports"]];
 
 /** Pages anyone can open: no login and no dashboard menu. */
 const PUBLIC = ["/", "/login"];

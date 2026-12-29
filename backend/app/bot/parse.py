@@ -10,10 +10,47 @@ THEME_WORDS = {
     "ramzan": "ramadan", "eid": "ramadan", "diwali": "diwali", "deepavali": "diwali",
 }
 LANGUAGE_WORDS = {"english": "en", "telugu": "te", "hindi": "hi"}
-UNITS = {"g": "g", "gm": "g", "gms": "g", "gram": "g", "grams": "g", "kg": "kg", "kgs": "kg", "ml": "ml",
-         "l": "l", "lt": "l", "ltr": "l", "litre": "l", "liter": "l"}
+UNITS = {"g": "g", "gm": "g", "gms": "g", "gram": "g", "grams": "g",
+         "kg": "kg", "kgs": "kg", "kilo": "kg", "kilos": "kg", "kilogram": "kg", "kilograms": "kg",
+         "ml": "ml", "l": "l", "lt": "l", "ltr": "l", "litre": "l", "liter": "l", "litres": "l", "liters": "l"}
 SIZE = re.compile(r"\b(\d+(?:\.\d+)?)\s*(" + "|".join(sorted(UNITS, key=len, reverse=True)) + r")\b")
 PRICE = re.compile(r"(?:(?:₹|\brs\b\.?|\bat\b|\bfor\b)\s*)*\b(\d+(?:\.\d{1,2})?)(?:\s*(?:rs\b\.?|rupees\b|/-))?")
+
+
+# Occasions with no built-in theme: the heading to print and the background to draw.
+OCCASIONS = {
+    r"new\s*years?(?:'s)?": ("Happy New Year", "new year celebration with fireworks, confetti and gold sparkles"),
+    r"christmas|xmas": ("Merry Christmas", "christmas with snow, pine leaves and red ribbons"),
+    r"holi": ("Happy Holi", "holi with bright splashes of colour powder"),
+    r"ugadi": ("Happy Ugadi", "ugadi with mango leaf garlands and neem flowers"),
+    r"dussehra|dasara": ("Happy Dussehra", "dussehra with marigold garlands and warm lamps"),
+}
+TOP = re.compile(r"\btop\s*-?\s*(\d{1,3})\b|\b(\d{1,3})\s+(?:(?:best[- ]?selling|top)\s+)?(?:items|products)\b",
+                 re.IGNORECASE)
+
+
+def top_count(message: str) -> int:
+    """How many best sellers are asked for, as in "top 10 items". 0 when none."""
+    found = TOP.search(message)
+    return int(found[1] or found[2]) if found else 0
+
+
+def occasion(message: str) -> tuple[str, str, str]:
+    """(heading, background, the message without the occasion). Empty when there is none."""
+    for pattern, (headline, design) in OCCASIONS.items():
+        whole = rf"(?:\b(?:in|with|for)\s+)?(?:a\s+)?\b(?:{pattern})\b(?:\s+(?:theme|style|design))?"
+        if re.search(whole, message, re.IGNORECASE):
+            return headline, design, " ".join(re.sub(whole, " ", message, flags=re.IGNORECASE).split())
+    return "", "", message
+
+
+def price_list(message: str) -> list[Decimal] | None:
+    """Several prices sent together. None when the message is something else."""
+    text = re.sub(r"(?m)^\s*\d{1,2}[.)]\s+(?=[₹\d]|[Rr]s)", "", message)  # "1. 46" numbering
+    text = re.sub(r"(?i)rupees|rs\.?|₹|/-", " ", text)
+    if not re.fullmatch(r"[\d.,;\s]+", text):
+        return None
+    return [Decimal(n) for n in re.findall(r"\d+(?:\.\d{1,2})?", text)]
 
 
 class Request(NamedTuple):

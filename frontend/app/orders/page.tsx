@@ -24,7 +24,7 @@ export default function OrdersPage() {
           <h2 className="font-bold">#{o.id} · {o.customer_name}{o.test && " (test)"} <span className="rounded bg-slate-200 px-2 text-sm">{o.status}</span></h2>
           <div className="text-sm text-slate-600">{o.created_at.slice(0, 16).replace("T", " ")}</div>
           <ul>{o.lines.map((l: any, i: number) => (
-            <li key={i}>{l.name} — {l.qty} {l.unit === "kg" ? "kg" : "×"} · {l.unit_price ? rupees(l.unit_price) : "price to confirm"}</li>
+            <li key={i}>{l.added && <span className="mr-1 rounded bg-amber-200 px-2 text-sm font-bold">added later</span>}{l.name} — {l.qty} {l.unit === "kg" ? "kg" : "×"} · {l.unit_price ? rupees(l.unit_price) : "price to confirm"}</li>
           ))}</ul>
           <div className="font-medium">Total {rupees(o.total)}{!o.complete && " plus unpriced items"}</div>
           <div className="flex flex-wrap gap-2">

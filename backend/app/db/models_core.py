@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import JSON, ForeignKey, Numeric, String, UniqueConstraint, func
+from sqlalchemy import JSON, ForeignKey, Numeric, String, UniqueConstraint, false, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -147,3 +147,18 @@ class OrderLine(Base):
     qty: Mapped[Decimal] = mapped_column(QTY)
     unit: Mapped[str]
     unit_price: Mapped[Decimal | None] = mapped_column(MONEY)
+    added: Mapped[bool] = mapped_column(default=False, server_default=false())  # after the order was first sent
+
+
+class Feedback(Base):
+    """A complaint or suggestion from a customer. Personal, so it stays in the core schema."""
+
+    __tablename__ = "feedback"
+    __table_args__ = {"schema": "core"}
+    id: Mapped[int] = mapped_column(primary_key=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("core.stores.id"), index=True)
+    customer: Mapped[str]
+    customer_name: Mapped[str]
+    message: Mapped[str] = mapped_column(String(1000))
+    done: Mapped[bool] = mapped_column(default=False, server_default=false())
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())

@@ -17,16 +17,27 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.bot import ai
-from app.bot.parse import LANGUAGE_WORDS, THEME_WORDS, parse, size_key
+from app.bot.parse import (
+    LANGUAGE_WORDS,
+    THEME_WORDS,
+    occasion,
+    parse,
+    price_list,
+    size_key,
+    top_count,
+)
 from app.core.config import VAR_DIR
 from app.db.models_core import Product
 from app.db.models_marketing import Background, Offer, OutboundRequest
 from app.marketing import cleanup, copy, render, sticker
 from app.marketing.providers import background as images
 from app.publishing import routes as publishing
+from app.shop import ai as shop_ai
+from app.shop import match
 
 DAYS = 7
 EXPIRY = 30 * 60
+MOST = 30  # items on one poster; beyond this nothing is readable
 HELP = ("Send the item and your price, for example:\n  sugar 1kg 50, sankranti\n"
         "Themes: clean, fresh, festive, sankranti, ramadan, diwali. Add telugu or hindi to change the language.\n"
         "Or describe a new look, such as: christmas design with snow and red ribbons.")
@@ -34,6 +45,15 @@ _chats: dict[int, dict] = {}
 _last: dict[int, dict] = {}  # the poster just made, so it can be edited
 CAN_CHANGE = ("I can change: the header design, the heading words, the background, the theme, the language "
               "or the price. For example: another header, make it say Christmas Sale, or blue background with stars.")
+
+
+def _person(who: dict):
+    return who.get("person") or who["user_id"]
+
+
+def awaiting_yes(who: dict) -> bool:
+    """Whether a YES now would approve a price or spend money."""
+    return _chats.get(_person(who), {}).get("step") in ("confirm", "confirm_many", "redesign")
 
 
 def text(message: str) -> dict:
@@ -71,13 +91,21 @@ def sent_file(message_id: str) -> str:
     return path.read_text() if message_id and path.exists() else ""
 
 
+def _is_size(product: Product, size: str) -> bool:
+    """A loose item with no pack size is priced per kilo."""
+    own = size_key(product.pack_size or product.name)
+    return own == size or (size == "1kg" and not own and product.sold_by == "weight")
+
+
 def _find(db: Session, store_id: int, words: list[str], size: str) -> list[Product]:
+    if words in (["cashew"], ["cashews"], ["cashew", "nuts"]):  # the stock list says kaju
+        words = ["kaju"]
     query = select(Product).where(Product.store_id == store_id, Product.is_active)
     for word in words:
         query = query.where(func.lower(Product.name).contains(word, autoescape=True))
     found = list(db.scalars(query.order_by(Product.sales_rank.asc().nulls_last(), Product.name).limit(200)))
     if size:
-        found = [p for p in found if size_key(p.pack_size or p.name) == size]
+        found = [p for p in found if _is_size(p, size)]
     exact = [p for p in found if p.name.lower().split() == words]
     return exact or found
 
@@ -144,7 +172,7 @@ def _make(db: Session, who: dict, chat: dict) -> list[dict]:
             frame = _new_frame(db, who, chat["style"], chat["design"])
         except images.ProviderError as error:
             problem = f"I could not make the new design ({error}), so I used a saved one."
-    last = _last[who["user_id"]] = {
+    last = _last[_person(who)] = {
         "offer": offer.id, "style": chat["style"], "language": chat["language"],
         "headline": chat.get("headline", ""), "header": chat.get("header", render.HEADERS[0]),
         "root": chat.get("root", ""),
@@ -164,7 +192,7 @@ def _make(db: Session, who: dict, chat: dict) -> list[dict]:
 
 def _draw(db: Session, who: dict, last: dict) -> list[dict]:
     """The image and sticker for the remembered poster. No new approval or cost."""
-    offer = db.get(Offer, last["offer"])
+    offers = [db.get(Offer, i) for i in last.get("offers") or [last["offer"]]]
     style, language = last["style"], last["language"]
     objective = "category" if style in ("clean", "fresh") else "festival"
     wording = copy.defaults(language, objective)
@@ -173,19 +201,31 @@ def _draw(db: Session, who: dict, last: dict) -> list[dict]:
     folder = VAR_DIR / "bot"
     folder.mkdir(parents=True, exist_ok=True)
     name = f"{who['store_id']}-{uuid.uuid4().hex}"
-    render.render_png(render.build_html(campaign, [offer], "status", last["frame"]), "status",
+    render.render_png(render.build_html(campaign, offers, "status", last["frame"]), "status",
                       folder / f"{name}.png")
-    sticker.render_webp(sticker.build_html(offer, style, language), folder / f"{name}.webp")
+    if len(offers) == 1:  # a sticker shows a single item
+        sticker.render_webp(sticker.build_html(offers[0], style, language), folder / f"{name}.webp")
     frame = last["frame"].name if last["frame"] else None
     last["root"] = last.get("root") or name  # edits of one poster share this
     note = {**last, "user_id": who["user_id"], "frame": frame, "at": time.time_ns()}
     (folder / f"{name}.json").write_text(json.dumps(note))
     cleanup.old_versions(who["store_id"], last["root"])
-    return [{"type": "image", "file": f"{name}.png"}, {"type": "sticker", "file": f"{name}.webp"}]
+    drawn = [{"type": "image", "file": f"{name}.png"}]
+    return drawn + ([{"type": "sticker", "file": f"{name}.webp"}] if len(offers) == 1 else [])
 
 
 def _wish(who: dict, message: str) -> dict:
     """What change is being asked for."""
+    wish = _asked(who, message)
+    headline, design, _ = occasion(message)
+    if headline and not re.search(r"\b(say|write)\b", message, re.IGNORECASE):
+        added = [c for c in ("headline", "background") if c not in wish["changes"]]
+        wish = {**wish, "changes": [c for c in wish["changes"] if c not in ("other", "theme")] + added,
+                "headline": wish["headline"] or headline, "design": wish["design"] or design}
+    return wish
+
+
+def _asked(who: dict, message: str) -> dict:
     parts = parse(message)
     if parts.price is not None and not parts.words and not parts.size:
         return {"changes": ["price"], "headline": "", "theme": "", "language": "", "design": "", "price": parts.price}
@@ -228,7 +268,55 @@ def _change_pending(db: Session, who: dict, chat: dict, message: str) -> list[di
     return [text(note), *_ask(db, chat, db.get(Product, chat["product"]))]
 
 
+def _live(db: Session, store_id: int, product_id: int):
+    return db.scalar(select(Offer).where(Offer.store_id == store_id, Offer.product_ref == product_id,
+                                         Offer.revoked_at.is_(None), Offer.valid_until >= date.today())
+                     .order_by(Offer.id.desc()))
+
+
+def _edit_many(db: Session, who: dict, message: str, last: dict) -> list[dict]:
+    offers = [db.get(Offer, i) for i in last["offers"]]
+    live = [_live(db, who["store_id"], o.product_ref) for o in offers]
+    wish = _wish(who, message)
+    changes = wish["changes"]
+    if None in live or "price" in changes:  # prices have to be approved again
+        chat = _chats[_person(who)] = {
+            "at": time.monotonic(), "step": "prices", "products": [o.product_ref for o in offers],
+            "style": last["style"], "language": last["language"], "header": last["header"],
+            "headline": last["headline"], "design": "", "frame": last["frame"], "root": last.get("root", "")}
+        return [_price_request(db, chat)]
+    last["offers"], last["offer"] = [o.id for o in live], live[0].id
+    done = _apply(db, who, last, wish)
+    replies = [text("Here it is with " + " and ".join(done) + "."), *_draw(db, who, last)] if done else []
+    if "background" in changes and wish["design"]:
+        _chats[_person(who)] = {"at": time.monotonic(), "step": "redesign", "design": wish["design"]}
+        return replies + [text(f"New background: {wish['design']}. It costs about $0.07. Reply YES or NO.")]
+    return replies or [text(CAN_CHANGE)]
+
+
+def _apply(db: Session, who: dict, poster: dict, wish: dict) -> list[str]:
+    """The free changes: header, heading, theme and language. Says what was done."""
+    changes, done = wish["changes"], []
+    if "header" in changes:
+        current = poster.get("header", render.HEADERS[0])
+        poster["header"] = render.HEADERS[(render.HEADERS.index(current) + 1) % len(render.HEADERS)]
+        done.append("a different header design")
+    headline = wish["headline"]
+    if "headline" in changes and headline and not any(mark in headline for mark in ("₹", "%", "Rs.")):
+        poster["headline"] = headline
+        done.append(f"the heading “{headline}”")
+    if "theme" in changes and wish["theme"]:
+        poster.update(style=wish["theme"], frame=_frame(db, who["store_id"], wish["theme"]))
+        done.append(f"the {wish['theme']} theme")
+    if "language" in changes and wish["language"]:
+        poster["language"] = wish["language"]
+        done.append("the new language")
+    return done
+
+
 def _edit(db: Session, who: dict, message: str, last: dict) -> list[dict]:
+    if last.get("offers"):
+        return _edit_many(db, who, message, last)
     offer, moved = db.get(Offer, last["offer"]), ""
     again = {"at": time.monotonic(), "step": "confirm", "product": offer.product_ref, "price": offer.selling_price,
              "style": last["style"], "language": last["language"], "design": "", "frame": last["frame"],
@@ -239,7 +327,7 @@ def _edit(db: Session, who: dict, message: str, last: dict) -> list[dict]:
                                              Offer.revoked_at.is_(None), Offer.valid_until >= date.today())
                          .order_by(Offer.id.desc()))
         if not live:  # nothing approved now, so it has to be approved again
-            _chats[who["user_id"]] = again
+            _chats[_person(who)] = again
             ended = text("That offer has ended, so it needs your approval again.")
             return [ended, *_change_pending(db, who, again, message)]
         offer, last["offer"] = live, live.id
@@ -248,7 +336,7 @@ def _edit(db: Session, who: dict, message: str, last: dict) -> list[dict]:
     wish = _wish(who, message)
     changes, done, redraw = wish["changes"], [], False
     if "price" in changes and wish["price"] is not None:
-        chat = _chats[who["user_id"]] = {**again, "price": wish["price"]}
+        chat = _chats[_person(who)] = {**again, "price": wish["price"]}
         return _ask(db, chat, db.get(Product, offer.product_ref))
     if "header" in changes:
         last["header"] = render.HEADERS[(render.HEADERS.index(last["header"]) + 1) % len(render.HEADERS)]
@@ -268,7 +356,7 @@ def _edit(db: Session, who: dict, message: str, last: dict) -> list[dict]:
         done.append("the new language")
     replies = [text("Here it is with " + " and ".join(done) + "." + moved), *_draw(db, who, last)] if redraw else []
     if "background" in changes and wish["design"]:
-        _chats[who["user_id"]] = {"at": time.monotonic(), "step": "redesign", "design": wish["design"]}
+        _chats[_person(who)] = {"at": time.monotonic(), "step": "redesign", "design": wish["design"]}
         return replies + [text(f"New background: {wish['design']}. It costs about $0.07. Reply YES or NO.")]
     return replies or [text(CAN_CHANGE)]
 
@@ -281,31 +369,273 @@ def _plain(message: str) -> bool:
 
 
 def _read(db: Session, who: dict, message: str):
-    """Returns (matching products, price, style, language, design)."""
+    """Returns (matching products, price, style, language, design, heading, top count)."""
     request = parse(message)
     found = _find(db, who["store_id"], request.words, request.size) if request.words else []
     if found and _plain(message):
-        return found, request.price, request.style, request.language, ""
+        return found, request.price, request.style, request.language, "", "", 0
     wish = ai.understand(message, f"owner-{who['user_id']}")
     if not wish:
-        return found, request.price, request.style, request.language, ""
+        return found, request.price, request.style, request.language, "", "", 0
     words = wish.item.lower().replace("jaggery", "jagari").split()
     found = _find(db, who["store_id"], words, size_key(wish.size)) if words else []
-    return found, wish.price, wish.style or "clean", wish.language or "en", wish.design
+    return (found, wish.price, wish.style or "clean", wish.language or "en", wish.design,
+            wish.headline, wish.top)
+
+
+def _price_request(db: Session, chat: dict, note: str = "") -> dict:
+    given = chat.get("given") or [None] * len(chat["products"])
+    products = [db.get(Product, i) for i, price in zip(chat["products"], given, strict=False) if price is None]
+    lines = "\n".join(f"{i}. {_label(p)} (MRP {render.money(p.mrp)})" for i, p in enumerate(products, 1))
+    if len(products) == 1:
+        return text(f"{note}{lines}\n\nWhat is your selling price?")
+    return text(f"{note}{lines}\n\nSend your {len(products)} selling prices in this order, "
+                "separated by spaces or one per line.")
+
+
+def _start_many(db: Session, who: dict, message: str, count: int) -> list[dict]:
+    headline, design, rest = occasion(message)
+    request = parse(rest.replace(",", " "))
+    products = list(db.scalars(select(Product).where(
+        Product.store_id == who["store_id"], Product.is_active, Product.mrp > 0, Product.sales_rank.is_not(None))
+        .order_by(Product.sales_rank, Product.name).limit(min(count, MOST))))
+    if not products:
+        return [text("Your products have no sales ranking yet, so I cannot tell which are the top sellers.")]
+    note = ""
+    if count > len(products):
+        note = f"One poster can show {len(products)} of these, so here are {len(products)}.\n"
+    chat = _chats[_person(who)] = {
+        "at": time.monotonic(), "step": "prices", "products": [p.id for p in products], "style": request.style,
+        "language": request.language, "header": render.HEADERS[0], "headline": headline, "design": design,
+        "frame": None, "root": ""}
+    return [_price_request(db, chat, f"{note}Your top {len(products)} sellers:\n")]
+
+
+SPLIT = re.compile(r"\s*(?:,|&|\+|\n|\band\b|\balso\b|और|మరియు)\s*", re.IGNORECASE)
+# A price also ends an item: "sugar 1kg 50 kaju 1kg 900". A number before a unit is a size.
+AFTER_PRICE = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)\s+"
+                         r"(?!(?:kgs?|kilos?|kilograms?|g|gms?|grams?|ml|l|ltr|litres?|liters?|rupees|rs)\b)(?=[^\W\d])",
+                         re.IGNORECASE)
+FILLER = set("make create add put a an the poster offer with for of at is rupees please both price".split())
+
+
+def _named(db: Session, who: dict, message: str) -> list[tuple] | None:
+    """(name, matches, price) for each item, when two or more are asked for."""
+    rest = occasion(message)[2]
+    local = []
+    for part in SPLIT.split(AFTER_PRICE.sub(r"\1, ", rest)):
+        request = parse(part)
+        if words := [w for w in request.words if w not in FILLER]:
+            local.append((" ".join(words), _find(db, who["store_id"], words, request.size), request.price))
+    if len(local) >= 2 and all(matches for _, matches, _ in local):
+        return local
+    if len(local) < 2 and len(ai.mask(rest)[1]) < 2:
+        return None
+    wish = ai.understand(message, f"owner-{who['user_id']}")
+    if not wish or len(wish.items) < 2:
+        return None
+    return [(name, _find(db, who["store_id"], name.lower().split(), size_key(size)), price)
+            for name, size, price in wish.items]
+
+
+def _start_named(db: Session, who: dict, message: str, items: list[tuple], wish=None) -> list[dict]:
+    missing = [name for name, matches, _ in items if not matches]
+    if missing:
+        _chats.pop(_person(who), None)
+        return [text(f"I could not find: {', '.join(missing)}. Check the name in Products, then send them all again.")]
+    headline, design, rest = occasion(message)
+    request = parse(rest.replace(",", " "))
+    chat = _chats[_person(who)] = {
+        "at": time.monotonic(), "step": "pick", "products": [], "given": [], "queue": items[:MOST],
+        "style": request.style, "language": request.language, "header": render.HEADERS[0], "headline": headline,
+        "design": design, "frame": None, "root": ""}
+    if wish:
+        chat.update(style=wish.style or "clean", language=wish.language or "en",
+                    design=wish.design or design, headline=wish.headline or headline)
+    return _next_pick(db, chat)
+
+
+def _next_pick(db: Session, chat: dict) -> list[dict]:
+    """Ask about the next name that matches several products, or move on to prices."""
+    while chat["queue"]:
+        name, matches, price = chat["queue"][0]
+        if len(matches) > 1:
+            chat["choices"] = [p.id for p in matches[:5]]
+            lines = "\n".join(f"{i}. {_label(p)} (MRP {render.money(p.mrp)})" for i, p in enumerate(matches[:5], 1))
+            return [text(f"Which {name}? Reply with the number.\n{lines}")]
+        chat["products"].append(matches[0].id)
+        chat["given"].append(price)
+        chat["queue"] = chat["queue"][1:]
+    chat["step"] = "prices"
+    if None not in chat["given"]:
+        return _take_prices(db, chat, chat["given"])
+    return [_price_request(db, chat)]
+
+
+def _meant(db: Session, who: dict, message: str):
+    """Sarvam's reading of the message and the products meant: (wish, [(name, matches, price)]).
+    None when the message needs no AI, or matching is unavailable."""
+    plain = parse(message)
+    if not match.available() or message.strip().lower() in ("yes", "y", "ok", "no", "cancel", "stop"):
+        return None
+    if price_list(message) is not None or (plain.price is not None and not plain.words and not plain.size):
+        return None
+    if not (wish := ai.understand(message, f"owner-{_person(who)}")):
+        return None
+    wanted = wish.items or (((wish.item, wish.size, wish.price),) if wish.item else ())
+    if not wanted:
+        return wish, []
+    said = shop_ai.scrub(ai.mask(message)[0])
+    picks = match.choose(db, who["store_id"], said, [(name, size) for name, size, _ in wanted])
+    if picks is None:
+        return None
+    return wish, [(name, [db.get(Product, i) for i in ids], price)
+                  for (name, _, price), ids in zip(wanted, picks, strict=True)]
+
+
+def _from_meaning(db: Session, who: dict, message: str, chat: dict | None, meant) -> list[dict] | None:
+    """Act on what was understood. None leaves it to the steps that change a poster."""
+    wish, items = meant
+    pending = chat if chat and chat["step"] in ("choose", "price", "confirm") else None
+    last = None if pending else _last.get(_person(who))
+    if wish.top:
+        return _start_many(db, who, message, wish.top)
+    if len(items) > 1:
+        return _start_named(db, who, message, items, wish)
+    if not items:
+        if pending:
+            return _change_pending(db, who, pending, message)
+        if last:
+            _chats.pop(_person(who), None)
+            return _edit(db, who, message, last)
+        return None
+    name, found, price = items[0]
+    current = pending.get("product") if pending else last and db.get(Offer, last["offer"]).product_ref
+    if current in [p.id for p in found] and price is None and not wish.size:
+        # About the poster already in hand, such as "change the sugar header".
+        return _change_pending(db, who, pending, message) if pending else _edit(db, who, message, last)
+    if not found:
+        _chats.pop(_person(who), None)
+        return [text(f"I could not find {name}. Check the name in Products, or say it another way.")]
+    headline, look, _ = occasion(message)
+    chat = _chats[_person(who)] = {
+        "at": time.monotonic(), "price": price, "style": wish.style or "clean", "language": wish.language or "en",
+        "design": wish.design or look, "headline": wish.headline or headline}
+    if len(found) == 1:
+        return _ask(db, chat, found[0])
+    chat.update(step="choose", choices=[p.id for p in found[:5]])
+    lines = "\n".join(f"{i}. {_label(p)} (MRP {render.money(p.mrp)})" for i, p in enumerate(found[:5], 1))
+    return [text(f"Which {name}? Reply with the number.\n{lines}")]
+
+
+def _picked(db: Session, chat: dict, number: int) -> list[dict]:
+    name, _, price = chat["queue"][0]
+    chat["queue"][0] = (name, [db.get(Product, chat["choices"][number - 1])], price)
+    return _next_pick(db, chat)
+
+
+def _summary(db: Session, chat: dict) -> list[dict]:
+    products = [db.get(Product, i) for i in chat["products"]]
+    lines = "\n".join(f"{i}. {_label(p)}: {render.money(price)} (MRP {render.money(p.mrp)})"
+                      for i, (p, price) in enumerate(zip(products, chat["prices"], strict=False), 1))
+    heading = f"Heading: {chat['headline']}\n" if chat["headline"] else ""
+    look = f"New design: {chat['design']} (costs about $0.07)" if chat["design"] else f"{chat['style']} theme"
+    until = date.today() + timedelta(days=DAYS)
+    return [text(f"{lines}\n\n{heading}Valid until {until:%d/%m/%Y}\n{look}\n\n"
+                 "Reply YES if you checked each MRP and all are in stock, or NO to cancel.")]
+
+
+def _take_prices(db: Session, chat: dict, prices: list) -> list[dict]:
+    products = [db.get(Product, i) for i in chat["products"]]
+    given = chat.get("given") or []
+    if None in given and len(prices) == given.count(None):  # fill in the ones asked for
+        rest = iter(prices)
+        prices = [next(rest) if price is None else price for price in given]
+    if len(prices) != len(products):
+        return [text(f"I need {len(products)} prices and got {len(prices)}. Please send all of them again.")]
+    wrong = [f"{i}. {_label(p)} (MRP {render.money(p.mrp)})"
+             for i, (p, price) in enumerate(zip(products, prices, strict=False), 1) if price <= 0 or price > p.mrp]
+    if wrong:
+        return [text("These prices must be above 0 and not above the MRP:\n" + "\n".join(wrong)
+                     + "\nPlease send all the prices again.")]
+    chat.update(step="confirm_many", prices=prices, mrps=[p.mrp for p in products], given=[])
+    return _summary(db, chat)
+
+
+def _make_many(db: Session, who: dict, chat: dict) -> list[dict]:
+    products = [db.get(Product, i) for i in chat["products"]]
+    if [p.mrp for p in products] != chat["mrps"]:  # changed since the owner looked
+        _chats[_person(who)] = {**chat, "step": "prices"}
+        return [_price_request(db, chat, "An MRP has changed.\n")]
+    ids = []
+    for product, price in zip(products, chat["prices"], strict=False):
+        body = publishing.Approval(product_id=product.id, selling_price=price, valid_from=date.today(),
+                                   valid_until=date.today() + timedelta(days=DAYS), mrp_checked=True, in_stock=True)
+        ids.append(publishing.approve(body, who, db)["id"])
+    frame, notes = None, [f"Approved {len(ids)} prices. Here is your poster."]
+    if chat["design"]:
+        try:
+            frame = _new_frame(db, who, chat["style"], chat["design"])
+        except images.ProviderError as error:
+            notes.append(f"I could not make the new design ({error}), so I used a saved one.")
+    last = _last[_person(who)] = {
+        "offer": ids[0], "offers": ids, "style": chat["style"], "language": chat["language"],
+        "headline": chat["headline"], "header": chat["header"], "root": chat["root"],
+        "frame": frame or chat["frame"] or _frame(db, who["store_id"], chat["style"])}
+    missing = sum(not p.image_file for p in products)
+    if missing:
+        notes.append(f"{missing} of the items have no photo yet.")
+    return [text(" ".join(notes)), *_draw(db, who, last)]
+
+
+def _many(db: Session, who: dict, chat: dict, message: str) -> list[dict] | None:
+    """A message while several items wait. None means it is a request for something else."""
+    said = message.strip().lower()
+    if chat["step"] == "confirm_many" and said in ("yes", "y", "ok"):
+        _chats.pop(_person(who))
+        try:
+            return _make_many(db, who, chat)
+        except HTTPException as error:
+            return [text(str(error.detail))]
+    if (prices := price_list(message)) is not None:
+        return _take_prices(db, chat, prices)
+    if any(c.isdigit() for c in message):
+        return None
+    wish = _wish(who, message)
+    done = _apply(db, who, chat, wish)
+    if "background" in wish["changes"] and wish["design"]:
+        chat["design"] = wish["design"]
+        done.append("a new background")
+    note = f"Noted: {', '.join(done)}." if done else CAN_CHANGE
+    again = _summary(db, chat) if chat["step"] == "confirm_many" else [_price_request(db, chat)]
+    return [text(note), *again]
 
 
 def _reply(db: Session, who: dict, message: str, note: dict) -> list[dict] | None:
     """A reply to a particular poster. None means it is really a request for something else."""
     said, parts = message.strip().lower(), parse(message)
-    if said in ("yes", "y", "ok", "no", "cancel", "stop"):
+    if said in ("yes", "y", "ok", "no", "cancel", "stop") or top_count(message):
+        return None
+    if note.get("offers") and price_list(message) is not None:
         return None
     if parts.price is not None and parts.words:
         found = _find(db, who["store_id"], parts.words, parts.size)
         if found and db.get(Offer, note["offer"]).product_ref not in [p.id for p in found]:
             return None
-    _chats.pop(who["user_id"], None)
-    _last[who["user_id"]] = note
+    _chats.pop(_person(who), None)
+    _last[_person(who)] = note
     return _edit(db, who, message, note)
+
+
+def spoken(db: Session, who: dict, heard: str, reply_to: str = "") -> list[dict]:
+    """A spoken request. What was heard is shown, and approving still takes a tap."""
+    # Speech comes back punctuated; a comma or full stop would upset the reading of prices.
+    said = " ".join(re.sub(r"[,?!।]+(?!\d)|\.(?!\d)", " ", heard).split())[:300]
+    echo = text(f"🎤 “{heard}”")
+    if said.lower() in ("yes", "ok", "okay", "confirm", "haan", "हाँ", "हां", "అవును") and awaiting_yes(who):
+        return [echo, {**text("Please tap to confirm."),
+                       "buttons": [{"id": "yes", "title": "Yes"}, {"id": "no", "title": "No"}]}]
+    return [echo, *handle(db, who, said, reply_to)]
 
 
 def handle(db: Session, who: dict, message: str, reply_to: str = "") -> list[dict]:
@@ -315,27 +645,40 @@ def handle(db: Session, who: dict, message: str, reply_to: str = "") -> list[dic
             return [text("I do not have the details of that poster. Send the item and price to make it again.")]
         if (replies := _reply(db, who, message, note)) is not None:
             return replies
-    chat = _chats.get(who["user_id"])
+    chat = _chats.get(_person(who))
     if chat and time.monotonic() - chat["at"] > EXPIRY:
         chat = None
     said = message.strip().lower()
     if said in ("no", "cancel", "stop"):
-        _chats.pop(who["user_id"], None)
+        _chats.pop(_person(who), None)
         return [text("Cancelled. Nothing was approved.")]
+    if count := top_count(message):
+        return _start_many(db, who, message, count)
+    number = said.rstrip(".")
+    if chat and chat["step"] == "pick" and number.isdigit() and 1 <= int(number) <= len(chat["choices"]):
+        chat["at"] = time.monotonic()
+        return _picked(db, chat, int(number))
+    if (meant := _meant(db, who, message)) is not None:
+        if (replies := _from_meaning(db, who, message, chat, meant)) is not None:
+            return replies
+    elif items := _named(db, who, message):
+        return _start_named(db, who, message, items)
     if chat:
         chat["at"] = time.monotonic()
+        if chat["step"] in ("prices", "confirm_many") and (replies := _many(db, who, chat, message)) is not None:
+            return replies
         if chat["step"] == "choose" and said.isdigit() and 1 <= int(said) <= len(chat["choices"]):
             return _ask(db, chat, db.get(Product, chat["choices"][int(said) - 1]))
         if chat["step"] == "redesign" and said in ("yes", "y", "ok"):
-            _chats.pop(who["user_id"])
-            last = _last[who["user_id"]]
+            _chats.pop(_person(who))
+            last = _last[_person(who)]
             try:
                 last["frame"] = _new_frame(db, who, last["style"], chat["design"])
             except images.ProviderError as error:
                 return [text(f"I could not make the new design ({error}). Your poster is unchanged.")]
             return [text("Here it is with the new background."), *_draw(db, who, last)]
         if chat["step"] == "confirm" and said in ("yes", "y", "ok"):
-            _chats.pop(who["user_id"])
+            _chats.pop(_person(who))
             try:
                 return _make(db, who, chat)
             except HTTPException as error:
@@ -349,23 +692,33 @@ def handle(db: Session, who: dict, message: str, reply_to: str = "") -> list[dic
                 return _ask(db, chat, db.get(Product, chat["product"]))
 
     # A message naming another item starts a new poster; anything else changes this one.
-    if chat and chat["step"] in ("choose", "price", "confirm") and not _read(db, who, message)[0]:
+    said_item = parse(message)
+    another = bool(said_item.words and said_item.size and said_item.price is not None)
+    waiting = chat and chat["step"] in ("choose", "price", "confirm")
+    if not meant and waiting and not another and not _read(db, who, message)[0]:
         return _change_pending(db, who, chat, message)
 
     pending = chat and chat["step"] in ("choose", "price", "confirm")
-    last, said_parts = None if pending else _last.get(who["user_id"]), parse(message)
-    if last and said_parts.price is None and not (
+    last, said_parts = None if pending else _last.get(_person(who)), parse(message)
+    if not meant and last and said_parts.price is None and not (
             said_parts.words and _find(db, who["store_id"], said_parts.words, said_parts.size)):
-        _chats.pop(who["user_id"], None)
+        _chats.pop(_person(who), None)
         return _edit(db, who, message, last)
-    found, price, style, language, design = _read(db, who, message)
+    headline, look, rest = occasion(message)
+    found, price, style, language, design, heading, top = _read(db, who, rest)
+    if top:  # asked in words the quick reader does not know
+        replies = _start_many(db, who, message, top)
+        if chat := _chats.get(_person(who)):
+            chat.update(headline=heading or headline, design=design or look, language=language)
+        return replies
+    headline, design = heading or headline, design or look
     if not parse(message).words and message.isascii():
         return [text(HELP)]
     if not found:
-        _chats.pop(who["user_id"], None)
+        _chats.pop(_person(who), None)
         return [text("I could not find that item. Try fewer words, or check its name in Products.")]
-    chat = _chats[who["user_id"]] = {"at": time.monotonic(), "price": price, "style": style,
-                                     "language": language, "design": design}
+    chat = _chats[_person(who)] = {"at": time.monotonic(), "price": price, "style": style,
+                                     "language": language, "design": design, "headline": headline}
     if len(found) == 1:
         return _ask(db, chat, found[0])
     chat.update(step="choose", choices=[p.id for p in found[:5]])
