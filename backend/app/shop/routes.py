@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.catalog.routes import audit
 from app.core import identity
 from app.db.core import session
-from app.db.models_core import Order
+from app.db.models_core import Feedback, Order
 from app.shop import service
 
 router = APIRouter(prefix="/api")
@@ -51,7 +51,8 @@ def _json(order: Order) -> dict:
         "next": list(NEXT.get(order.status, ())),
         "total": str(sum(priced, start=0)), "complete": len(priced) == len(order.lines),
         "lines": [{"name": line.name, "qty": f"{line.qty.normalize():f}", "unit": line.unit,
-                   "unit_price": None if line.unit_price is None else str(line.unit_price)} for line in order.lines],
+                   "unit_price": None if line.unit_price is None else str(line.unit_price),
+                   "added": line.added} for line in order.lines],
     }
 
 
@@ -72,3 +73,22 @@ def set_status(order_id: int, body: Status, who=Depends(identity.current), db: S
     audit(db, who, f"order.{body.status}", "order", order.id)
     db.commit()
     return _json(order)
+
+
+@router.get("/feedback")
+def customer_messages(who=Depends(identity.require_owner), db: Session = Depends(session)):
+    rows = db.scalars(select(Feedback).where(Feedback.store_id == who["store_id"])
+                      .order_by(Feedback.done, Feedback.id.desc()).limit(100))
+    return [{"id": f.id, "name": f.customer_name, "message": f.message, "done": f.done,
+             "test": f.customer.startswith("test-"), "created_at": f.created_at.isoformat()} for f in rows]
+
+
+@router.post("/feedback/{feedback_id}/done")
+def handled(feedback_id: int, who=Depends(identity.require_owner), db: Session = Depends(session)):
+    note = db.get(Feedback, feedback_id)
+    if not note or note.store_id != who["store_id"]:
+        raise HTTPException(404, "Message not found")
+    note.done = True
+    audit(db, who, "feedback.done", "feedback", note.id)
+    db.commit()
+    return {"ok": True}

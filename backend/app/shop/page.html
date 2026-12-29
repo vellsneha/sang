@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Shop</title>
+<style>
+:root{--brand:#15532e;--go:#1a7f3c;--tint:#eef5f0;--line:#e6e9e7;--ink:#17201a;--soft:#667069;--sun:#fde047;--bottom:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#fff;color:var(--ink);max-width:720px;margin:0 auto;line-height:1.3}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--go);outline-offset:2px}
+h2{font-size:17px;font-weight:800}
+[hidden]{display:none!important}
+
+header{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;padding:12px 12px}
+.top{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+#back{font-size:28px;line-height:1;width:32px;height:36px;margin-left:-6px;color:#fff}
+h1{font-size:20px;font-weight:800;overflow-wrap:anywhere}
+#sub{font-size:12px;opacity:.85}
+#mine{margin-left:auto;flex:none;display:flex;align-items:center;justify-content:center;width:42px;height:42px;background:#d4a017;color:#fff;border-radius:12px}
+#search{width:100%;border:0;border-radius:12px;padding:12px 14px;font-size:16px;background:#fff;color:var(--ink)}
+#waiting{display:block;width:calc(100% - 24px);text-align:left;margin:12px 12px 0;background:#fef9c3;border-radius:12px;padding:10px 12px;font-size:13px}
+
+.head{display:flex;justify-content:space-between;align-items:center;padding:18px 12px 10px}
+.head button{color:var(--go);font-weight:700;font-size:14px}
+#tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px;padding:0 12px}
+@media(min-width:560px){#tiles{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.tile{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11.5px;font-weight:600;text-align:center;overflow-wrap:anywhere}
+.frame{width:100%;aspect-ratio:1;border-radius:14px;background:var(--tint);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:34px}
+.frame img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;padding:6px}
+
+#rail-offers{display:flex;gap:10px;overflow-x:auto;padding:0 12px 4px;scrollbar-width:none}
+#rail-offers .card{width:132px;flex:none}
+
+#shelf{display:flex;align-items:flex-start}
+#side{width:80px;flex:none;position:sticky;top:var(--head,110px);height:calc(100vh - var(--head,110px));overflow-y:auto;border-right:1px solid var(--line);padding-bottom:var(--bottom);scrollbar-width:none}
+#side button{width:100%;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;font-size:11px;color:var(--soft);border-right:4px solid transparent;overflow-wrap:anywhere}
+#side .frame{width:52px;border-radius:50%;font-size:24px}
+#side button.on{color:var(--ink);font-weight:700;border-right-color:var(--go)}
+#side button.on .frame{background:#d5ead9}
+#listing{flex:1;min-width:0;padding-bottom:var(--bottom)}
+/* Room for the cart bar, only while it is showing. */
+.has-cart #listing,.has-cart #side{padding-bottom:calc(84px + var(--bottom))}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(106px,1fr));gap:18px 10px;padding:12px}
+#shelf .grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));padding:12px 10px}
+
+.card{display:flex;flex-direction:column;min-width:0}
+.shot{position:relative;margin-bottom:18px}
+.shot .frame{background:#fff;border:1px solid var(--line);cursor:pointer}
+.shot .frame.none{background:var(--tint);border-color:var(--tint);font-size:40px}
+.badge{position:absolute;top:0;left:8px;background:#2563eb;color:#fff;font-size:10px;font-weight:800;padding:4px 5px;border-radius:0 0 6px 6px;pointer-events:none}
+.control{position:absolute;right:6px;bottom:-14px}
+.add,.step{height:32px;border-radius:9px;border:1px solid var(--go);font-size:13px;font-weight:800}
+.add{width:68px;background:#f4fbf6;color:var(--go)}
+.step{display:flex;align-items:center;background:var(--go);color:#fff;min-width:84px;justify-content:space-between}
+.step button{width:28px;height:100%;color:#fff;font-size:18px}
+.step span{white-space:nowrap;font-size:12px}
+.price{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 5px;font-size:15px;font-weight:800}
+.price s{font-size:11px;font-weight:400;color:var(--soft)}
+.name{font-size:12.5px;font-weight:600;margin-top:3px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;cursor:pointer}
+.pack{font-size:11.5px;color:var(--soft);margin-top:3px}
+.later{font-size:10.5px;color:var(--soft)}
+.credit{font-size:8px;color:var(--soft);margin-top:3px;overflow-wrap:anywhere}
+
+#orders{padding:0 12px calc(16px + var(--bottom));background:#f1f4f2;min-height:calc(100vh - var(--head,110px))}
+.has-cart #orders{padding-bottom:calc(84px + var(--bottom))}
+#orders .head{padding:16px 0 10px}
+.order{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;font-size:13px;box-shadow:0 2px 10px #0b3d1e14}
+.order .top{justify-content:space-between;margin-bottom:2px}
+.order h3{font-size:14px}
+.order .status{font-size:11.5px;font-weight:800;color:var(--go);background:var(--tint);border-radius:99px;padding:5px 10px;text-align:right}
+.order .status.rejected{color:#b91c1c;background:#fdecec}
+.order .photos{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.order .photos .frame{width:54px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:26px}
+.order .photos .frame.none{background:var(--tint)}
+.order .photos .frame:not(.none){font-size:14px;font-weight:800}
+.order .when{font-size:12px;color:var(--soft)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:10px 0 4px;font-size:11px;color:var(--soft)}
+.steps span{border-top:4px solid var(--line);padding-top:4px}
+.steps span.done{border-color:var(--go);color:var(--ink);font-weight:700}
+.order ul{list-style:none;margin-top:8px;border-top:1px solid var(--line)}
+.order li,.order .sum{display:flex;justify-content:space-between;gap:10px;padding-top:7px;overflow-wrap:anywhere}
+.order li span:last-child{flex:none;text-align:right}
+.order .sum{font-weight:800;border-top:1px solid var(--line);margin-top:8px}
+.order .more{width:100%;margin-top:12px;padding:11px;border-radius:10px;border:1px solid var(--go);background:#f4fbf6;color:var(--go);font-weight:800}
+#lock{padding:32px 20px;text-align:center}
+#lock h2{margin-bottom:8px}
+#lock p{color:var(--soft);font-size:14px;margin-bottom:18px}
+#lock .big{display:block;text-decoration:none;margin-bottom:10px}
+.locked #search,.locked #mine,.locked #home,.locked #shelf{display:none}
+.wide{grid-column:1/-1;text-align:center;padding:36px 16px;color:var(--soft);font-size:14px}
+#more{display:block;margin:6px auto 18px;padding:10px 28px;border:1px solid var(--line);border-radius:10px;font-weight:700;color:var(--go)}
+
+#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--bottom));z-index:6;width:calc(100% - 24px);max-width:420px;background:var(--go);color:#fff;border-radius:14px;padding:9px 14px 9px 9px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 22px #0b3d1e55;text-align:left}
+#bar .thumbs{display:flex}
+#bar .frame{width:40px;border-radius:10px;background:#fff;font-size:22px;border:2px solid var(--go);color:var(--ink)}
+#bar .frame+.frame{margin-left:-20px}
+#bar .sum{flex:1;font-size:12px}
+#bar .sum b{display:block;font-size:14px}
+#bar .view{font-weight:800}
+
+#help{position:fixed;right:12px;bottom:calc(16px + var(--bottom));z-index:7;display:flex;align-items:center;gap:6px;height:44px;padding:0 15px;border-radius:99px;background:#fff;border:1.5px solid var(--brand);color:var(--brand);font-size:13px;font-weight:800;box-shadow:0 6px 18px #0b3d1e40}
+.has-cart #help{bottom:calc(86px + var(--bottom))}
+.locked #help{display:none}
+#listing,#orders{padding-bottom:calc(72px + var(--bottom))!important}
+.has-cart #listing,.has-cart #orders{padding-bottom:calc(142px + var(--bottom))!important}
+textarea{display:block;width:100%;min-height:130px;border:1px solid #cfd5d1;border-radius:12px;padding:12px;font:inherit;font-size:16px;color:var(--ink);resize:vertical}
+.sheet{position:fixed;inset:0;z-index:10;background:#0008;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.panel{width:100%;max-width:720px;max-height:92vh;display:flex;flex-direction:column;background:#f4f6f5;border-radius:18px 18px 0 0;overflow:hidden}
+.title{display:flex;justify-content:space-between;align-items:center;padding:14px 14px 10px;background:#fff}
+.close{font-size:14px;font-weight:700;color:var(--go);padding:4px}
+.body{overflow-y:auto;padding:10px}
+.box{background:#fff;border-radius:14px;padding:6px 12px;margin-bottom:10px}
+.row{display:flex;gap:10px;align-items:center;padding:10px 0}
+.row+.row{border-top:1px solid var(--line)}
+.row .frame{width:52px;flex:none;border-radius:10px;font-size:24px}
+.row .what{flex:1;min-width:0;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.row .what small{display:block;font-weight:400;color:var(--soft)}
+.row .control{position:static}
+.end{text-align:right;font-size:13px;font-weight:800}
+.end .control{margin-bottom:4px}
+.bill{font-size:13px;padding:12px}
+.bill div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.bill .total{font-weight:800;font-size:15px;border-top:1px solid var(--line);margin-top:6px;padding-top:9px}
+.save{color:#2563eb}
+label{display:block;font-size:13px;font-weight:700;padding:8px 0}
+label input{display:block;width:100%;margin-top:7px;border:1px solid #cfd5d1;border-radius:10px;padding:11px;font-size:16px;font-weight:400}
+.foot{background:#fff;padding:10px 12px calc(10px + var(--bottom));border-top:1px solid var(--line)}
+.big{width:100%;padding:14px;border-radius:12px;background:var(--go);color:#fff;font-weight:800}
+.big:disabled{opacity:.7}
+.problem{color:#b91c1c;font-size:13px;margin-bottom:8px}
+.detail{background:#fff;padding:0 16px 18px;overflow-y:auto}
+.detail .frame{max-width:320px;margin:0 auto 12px;background:#fff;font-size:90px}
+.detail .frame.none{background:var(--tint)}
+.detail h2{margin-bottom:4px;overflow-wrap:anywhere}
+.buy{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px}
+.buy .control{position:static}
+.buy .price{font-size:19px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <button id="back" aria-label="Back" hidden>‹</button>
+    <div><h1 id="store">Shop</h1><div id="sub">Order here, pick up at the store</div></div>
+    <button id="mine" aria-label="My orders" title="My orders"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h3l2.7 12.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L21 7H6"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17.5" cy="20.5" r="1.3"/></svg></button>
+  </div>
+  <input id="search" type="search" placeholder="Search for atta, dal, oil…" aria-label="Search items" autocomplete="off">
+</header>
+
+<div id="home">
+  <div id="offers" hidden>
+    <div class="head"><h2>Offers today</h2><button id="all-offers">See all</button></div>
+    <div id="rail-offers"></div>
+  </div>
+  <button id="waiting" hidden></button>
+  <div class="head"><h2>Shop by category</h2></div>
+  <div id="tiles"></div>
+  <div class="head"><h2>Popular items</h2></div>
+</div>
+
+<div id="shelf">
+  <nav id="side" aria-label="Categories" hidden></nav>
+  <div id="listing">
+    <div id="grid" class="grid"></div>
+    <button id="more" hidden>Show more</button>
+  </div>
+</div>
+
+<div id="orders" hidden></div>
+<div id="lock" hidden></div>
+
+<button id="bar" hidden></button>
+<button id="help" aria-label="Complaint or feedback">💬 Feedback</button>
+<div id="cart" class="sheet" hidden></div>
+<div id="item" class="sheet" hidden></div>
+<div id="ask" class="sheet" hidden></div>
+
+<script>
+const base = location.pathname.replace(/\/$/, "");
+const inTelegram = location.hash.includes("tgWebApp");
+// Telegram's signed note of who opened the page. The server checks it.
+const proof = new URLSearchParams(location.hash.slice(1)).get("tgWebAppData");
+const headers = proof ? {"x-telegram-data": proof} : {};
+if (inTelegram) {
+  const s = document.createElement("script");
+  s.src = "https://telegram.org/js/telegram-web-app.js";
+  s.onload = () => {
+    const app = window.Telegram.WebApp;
+    app.expand();
+    app.BackButton.onClick(() => history.back());
+    headerBack();
+  };
+  document.head.append(s);
+}
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const key = "cart:" + base.slice(-32);
+let cart = {}; try { cart = JSON.parse(localStorage.getItem(key)) || {}; } catch {}
+let shown = [], asked = 0, customer = "", waitingOrder = null, categories = [];
+let state = {screen: "home"};
+
+const ICONS = {"Spices and masala": "🌶️", "Personal care": "🧴", "Dry fruits and nuts": "🥜", "Household cleaning": "🧽",
+  "Pulses and lentils": "🫘", "Cooking oils": "🫗", "Snacks": "🍪", "Rice and grains": "🍚", "Atta and flour": "🌾",
+  "Dairy": "🥛", "Beverages": "☕", "Sugar and salt": "🧂", "Sauces, pickles and ready mixes": "🥫", "Pooja and home": "🪔",
+  "Fresh produce and eggs": "🥬", "Cosmetics": "💄", "Baby care": "🍼"};
+
+const stepOf = p => p.unit === "kg" ? 0.25 : 1;
+const amount = (p, q) => p.unit === "kg" ? q + " kg" : String(q);
+const per = p => p.unit === "kg" ? "/kg" : "";
+const rupees = n => "₹" + n.toLocaleString("en-IN", {maximumFractionDigits: 2});
+const iconFor = id => ICONS[(categories.find(c => c.id === id) || {}).name] || "🛒";
+
+async function ask(path, body) {
+  const r = await fetch(base + path, body === undefined ? {headers} :
+    {method: "POST", headers: {...headers, "content-type": "application/json"}, body: JSON.stringify(body)});
+  const data = r.status === 204 ? {} : await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(typeof data.detail === "string" ? data.detail : "Something went wrong"),
+    {status: r.status, chat: r.headers.get("x-chat")});
+  return data;
+}
+const get = path => ask(path);
+
+// A square picture, or an emoji for the kind of thing when there is no photo.
+function frame(imageId, icon, alt) {
+  const f = el("div", "frame" + (imageId ? "" : " none"));
+  if (!imageId) { f.textContent = icon; return f; }
+  const i = el("img"); i.src = base + "/image/" + imageId; i.alt = alt || ""; i.loading = "lazy"; f.append(i);
+  return f;
+}
+const picture = p => frame(p.image ? p.id : 0, p.icon || "🛒", p.name);
+
+function change(p, delta) {
+  const q = Math.min(50, Math.max(0, +(((cart[p.id] || {}).qty || 0) + delta).toFixed(2)));
+  if (q) cart[p.id] = {qty: q, p}; else delete cart[p.id];
+  localStorage.setItem(key, JSON.stringify(cart));
+  // Only the buttons change, so pictures and sideways scrolling stay put.
+  document.querySelectorAll(`.control[data-id="${p.id}"]`).forEach(c => c.replaceWith(control(p)));
+  bar(); if (!$("cart").hidden) basket();
+}
+
+function control(p) {
+  const line = cart[p.id], box = el("div", "control");
+  box.dataset.id = p.id;
+  if (!line) {
+    const b = el("button", "add", "ADD"); b.setAttribute("aria-label", "Add " + p.name); b.onclick = () => change(p, 1);
+    box.append(b); return box;
+  }
+  const step = el("div", "step"), less = el("button", "", "−"), more = el("button", "", "+");
+  less.setAttribute("aria-label", "Less " + p.name); more.setAttribute("aria-label", "More " + p.name);
+  less.onclick = () => change(p, -stepOf(p)); more.onclick = () => change(p, stepOf(p));
+  step.append(less, el("span", "", amount(p, line.qty)), more); box.append(step);
+  return box;
+}
+
+function priceOf(p) {
+  const price = el("div", "price", p.price === null ? "MRP " + p.mrp_text + per(p) : p.price_text + per(p));
+  if (p.off) price.append(el("s", "", p.mrp_text));
+  return price;
+}
+
+function card(p) {
+  const c = el("div", "card"), shot = el("div", "shot"), pic = picture(p), name = el("div", "name", p.name);
+  pic.onclick = name.onclick = () => go({...state, item: p.id}, p);
+  shot.append(pic);
+  if (p.off) shot.append(el("div", "badge", p.off + "% OFF"));
+  shot.append(control(p));
+  c.append(shot, priceOf(p));
+  if (p.price === null) c.append(el("div", "later", "Price set at pickup"));
+  c.append(name);
+  if (p.pack || per(p)) c.append(el("div", "pack", p.pack || "Sold by weight"));
+  return c;
+}
+
+async function products(query, start = 0) {
+  const data = await get("/products?" + new URLSearchParams({category: query.category || 0, q: query.q || "", offers: !!query.offers, start}));
+  data.items.forEach(p => p.icon = iconFor(p.category));
+  return data;
+}
+
+async function load(again) {
+  const mine = ++asked;
+  if (!again) { shown = []; $("more").hidden = true; $("grid").replaceChildren(el("div", "wide", "Loading…")); }
+  try {
+    const data = await products(state, again ? shown.length : 0);
+    if (mine !== asked) return;
+    shown = shown.concat(data.items);
+    $("grid").replaceChildren(...shown.map(card));
+    if (!shown.length) $("grid").append(el("div", "wide", state.q ? `No items match “${state.q}”. Try a shorter word.` : "Nothing here yet."));
+    $("more").hidden = !data.more;
+  } catch (e) { if (mine === asked) $("grid").replaceChildren(el("div", "wide", e.message)); }
+}
+
+async function offers() {
+  try {
+    const data = await products({offers: true});
+    $("rail-offers").replaceChildren(...data.items.slice(0, 12).map(card));
+    $("offers").hidden = !data.items.length;
+  } catch {}
+}
+
+/* Screens: home, a category or offers beside the side rail, and search results.
+   The address never changes (it is the customer's link); history holds the screen. */
+function go(next, product, replace) {
+  history[replace ? "replaceState" : "pushState"]({...next, depth: (history.state?.depth || 0) + (replace ? 0 : 1)}, "");
+  show(next, product);
+}
+window.onpopstate = e => show(e.state || {screen: "home"});
+
+function headerBack() {
+  const deep = state.screen !== "home" || !!state.item || !$("cart").hidden || !$("ask").hidden;
+  const app = inTelegram && window.Telegram && window.Telegram.WebApp;
+  if (app) deep ? app.BackButton.show() : app.BackButton.hide();
+  $("back").hidden = !!app || state.screen === "home";
+}
+
+const found = new Map();
+function show(next, product) {
+  const {item, cart: inCart, ask: asking, depth, ...screen} = next, old = state;
+  const same = old.screen === screen.screen && old.category === screen.category && old.offers === screen.offers && old.q === screen.q;
+  state = next;
+  if (product) found.set(product.id, product);
+  $("item").hidden = !item; if (item) detail(found.get(item));
+  $("cart").hidden = !inCart; if (inCart) basket();
+  $("ask").hidden = !asking; if (asking) feedbackForm();
+  document.body.style.overflow = item || inCart || asking ? "hidden" : "";
+  headerBack();
+  if (same) return;
+  $("home").hidden = screen.screen !== "home";
+  $("orders").hidden = screen.screen !== "orders";
+  $("shelf").hidden = $("mine").hidden = screen.screen === "orders";
+  $("side").hidden = screen.screen !== "list";
+  if (screen.screen !== "search") $("search").value = "";
+  const current = categories.find(c => c.id === screen.category);
+  $("sub").textContent = screen.screen === "list" ? (screen.offers ? "Offers today" : current ? current.name : "") :
+    screen.screen === "search" ? "Search results" : screen.screen === "orders" ? "My orders" : "Order here, pick up at the store";
+  side();
+  window.scrollTo(0, 0);
+  if (screen.screen === "orders") myOrders(); else load();
+}
+
+const STATUS = {new: "Waiting for the store", accepted: "Accepted by the store", ready: "Ready for pickup",
+  collected: "Collected", rejected: "Cancelled by the store"};
+const STEPS = ["new", "accepted", "ready"];
+
+function orderCard(o) {
+  const c = el("div", "order"), top = el("div", "top"), lines = el("ul");
+  top.append(el("h3", "", "Order #" + o.id), el("span", "status " + o.status, STATUS[o.status] || o.status));
+  c.append(top, el("div", "when", new Date(o.placed * 1000).toLocaleString("en-IN", {day: "numeric", month: "short", hour: "numeric", minute: "2-digit"})));
+  const at = STEPS.indexOf(o.status);
+  if (at >= 0) {
+    const steps = el("div", "steps");
+    steps.append(...["Sent", "Accepted", "Ready"].map((name, i) => el("span", i <= at ? "done" : "", name)));
+    c.append(steps);
+  }
+  const photos = el("div", "photos");
+  photos.append(...o.lines.slice(0, 4).map(l => frame(l.image, iconFor(l.category), l.name)));
+  if (o.lines.length > 4) photos.append(el("div", "frame none", "+" + (o.lines.length - 4)));
+  c.append(photos);
+  for (const l of o.lines) {
+    const li = el("li");
+    li.append(el("span", "", `${l.name} ${l.qty}` + (l.added && at >= 0 ? " (added later)" : "")), el("span", "", l.amount || "At pickup"));
+    lines.append(li);
+  }
+  const sum = el("div", "sum");
+  const priced = o.lines.length > o.unpriced;
+  sum.append(el("span", "", "Total"), el("span", "", !priced ? "Confirmed at pickup" : o.total + (o.unpriced ? " + pickup prices" : "")));
+  c.append(lines);
+  if (o.status !== "rejected") c.append(sum);
+  // Only on the order that the next send will really join.
+  if (waitingOrder && waitingOrder.id === o.id) {
+    const more = el("button", "more", "Add more items");
+    more.onclick = () => go({screen: "home"});
+    c.append(more);
+  }
+  return c;
+}
+
+async function myOrders() {
+  const box = $("orders");
+  if (!box.children.length) box.replaceChildren(el("div", "wide", "Loading…"));
+  try {
+    const [{orders}] = await Promise.all([get("/orders"), refresh()]);
+    const current = orders.filter(o => STEPS.includes(o.status)), past = orders.filter(o => !STEPS.includes(o.status));
+    const section = (title, list, none) => [Object.assign(el("div", "head"), {innerHTML: `<h2>${title}</h2>`}),
+      ...(list.length ? list.map(orderCard) : [el("div", "wide", none)])];
+    box.replaceChildren(...section("Current order", current, "Nothing waiting at the store."),
+      ...section("Past orders", past, "Collected orders will appear here."));
+  } catch (e) { box.replaceChildren(el("div", "wide", e.message)); }
+}
+// The store may have moved the order on while the phone was elsewhere.
+document.addEventListener("visibilitychange", () => { if (!document.hidden && state.screen === "orders") myOrders(); });
+
+function side() {
+  const all = [{name: "Offers", offers: true, icon: "🏷️"}, ...categories];
+  $("side").replaceChildren(...all.map(c => {
+    const on = c.offers ? state.offers : c.id === state.category;
+    const b = el("button", on ? "on" : "");
+    b.append(frame(c.image, c.icon || ICONS[c.name] || "🛒"), el("span", "", c.name));
+    b.onclick = () => go({screen: "list", category: c.id || 0, offers: !!c.offers}, null, true);
+    return b;
+  }));
+  const on = $("side").querySelector(".on");
+  if (on) $("side").scrollTop = on.offsetTop - $("side").offsetTop - 60;
+}
+
+function tiles() {
+  $("tiles").replaceChildren(...categories.map(c => {
+    const b = el("button", "tile");
+    b.append(frame(c.image, ICONS[c.name] || "🛒"), el("span", "", c.name));
+    b.onclick = () => go({screen: "list", category: c.id, offers: false});
+    return b;
+  }));
+}
+
+function detail(p) {
+  if (!p) { $("item").hidden = true; return; }
+  const panel = el("div", "panel"), title = el("div", "title"), close = el("button", "close", "Close"), body = el("div", "detail");
+  close.onclick = () => history.back();
+  title.append(el("span"), close);
+  body.append(picture(p), el("h2", "", p.name));
+  if (p.pack || per(p)) body.append(el("div", "pack", p.pack || "Sold by weight"));
+  const buy = el("div", "buy"), cost = el("div");
+  cost.append(priceOf(p), el("div", "later", p.price === null ? "The store confirms the price at pickup" : "MRP " + p.mrp_text + per(p)));
+  buy.append(cost, control(p)); body.append(buy);
+  if (p.credit) body.append(el("div", "credit", p.credit));
+  panel.append(title, body);
+  $("item").replaceChildren(panel);
+}
+
+let draft = "";
+function feedbackForm() {
+  const panel = el("div", "panel"), title = el("div", "title"), close = el("button", "close", "Close"), body = el("div", "body");
+  close.onclick = () => history.back();
+  title.append(el("h2", "", "Complaint or feedback"), close);
+  const text = el("textarea"); text.maxLength = 1000; text.value = draft;
+  text.placeholder = "What went wrong, or what would make ordering easier?"; text.setAttribute("aria-label", "Your message");
+  text.oninput = () => draft = text.value;
+  const box = el("div", "box"); box.append(el("div", "row", "This goes to the store owner.")); body.append(box, text);
+  const foot = el("div", "foot"), problem = el("div", "problem"), send = el("button", "big", "Send");
+  send.onclick = async () => {
+    if (!text.value.trim()) { text.focus(); return; }
+    send.disabled = true; send.textContent = "Sending…"; problem.textContent = "";
+    try {
+      await ask("/feedback", {message: text.value.trim()});
+      draft = "";
+      const done = el("button", "big", "Done"), said = el("div", "body"), thanks = el("div", "box"), end = el("div", "foot");
+      done.onclick = () => history.back();
+      thanks.append(el("div", "row", "Thank you. The store owner has your message.")); said.append(thanks); end.append(done);
+      const head = el("div", "title"); head.append(el("h2", "", "Sent ✓"));
+      panel.replaceChildren(head, said, end);
+    } catch (e) { problem.textContent = e.message; send.disabled = false; send.textContent = "Send"; }
+  };
+  foot.append(problem, send);
+  panel.append(title, body, foot);
+  $("ask").replaceChildren(panel);
+}
+
+function totals() {
+  let sum = 0, mrp = 0, unpriced = 0, count = 0;
+  for (const {qty, p} of Object.values(cart)) {
+    count++;
+    if (p.price === null) unpriced++; else { sum += qty * +p.price; mrp += qty * +p.mrp; }
+  }
+  return {sum, saved: mrp - sum, unpriced, count};
+}
+
+function bar() {
+  const {sum, unpriced, count} = totals();
+  $("bar").hidden = !count;
+  document.body.classList.toggle("has-cart", !!count);
+  if (!count) return;
+  const thumbs = el("div", "thumbs"), text = el("div", "sum");
+  thumbs.append(...Object.values(cart).slice(-3).map(l => picture(l.p)));
+  text.append(el("b", "", count + (count === 1 ? " item" : " items")),
+    document.createTextNode(sum ? rupees(sum) + (unpriced ? " + " + unpriced + " at pickup" : "") : "Price set at pickup"));
+  $("bar").replaceChildren(thumbs, text, el("span", "view", "View cart"));
+}
+
+function basket(problem) {
+  const lines = Object.values(cart);
+  if (!lines.length) { if (history.state?.cart) history.back(); else $("cart").hidden = true; return; }
+  const {sum, saved, unpriced} = totals();
+  const typed = $("cart").querySelector("input"); if (typed) customer = typed.value;
+  const scrolled = $("cart").querySelector(".body")?.scrollTop || 0;
+  const panel = el("div", "panel"), title = el("div", "title"), close = el("button", "close", "Add more items"), body = el("div", "body");
+  close.onclick = () => history.back();
+  title.append(el("h2", "", "Your cart"), close);
+
+  const items = el("div", "box");
+  for (const {qty, p} of lines) {
+    const row = el("div", "row"), what = el("div", "what", p.name), end = el("div", "end");
+    what.append(el("small", "", p.pack || (per(p) ? "Sold by weight" : "")));
+    end.append(control(p), el("div", "", p.price === null ? "At pickup" : rupees(qty * +p.price)));
+    row.append(picture(p), what, end); items.append(row);
+  }
+  body.append(items);
+
+  const bill = el("div", "box bill");
+  const line = (label, value, cls) => { const d = el("div", cls); d.append(el("span", "", label), el("span", "", value)); bill.append(d); };
+  if (sum) line(unpriced ? "Priced items" : "Items", rupees(sum));
+  if (saved > 0) line("You save on MRP", rupees(saved), "save");
+  if (unpriced) line("Priced at pickup", unpriced + (unpriced === 1 ? " item" : " items"));
+  line("Total", unpriced ? (sum ? rupees(sum) + " + pickup prices" : "Confirmed at pickup") : rupees(sum), "total");
+  body.append(bill);
+
+  const who = el("div", "box"), label = el("label", "", "Your name for pickup"), name = el("input");
+  name.value = customer; name.maxLength = 60; name.autocomplete = "name";
+  label.append(name); who.append(label);
+  if (waitingOrder) who.append(el("div", "pack", "Already in order #" + waitingOrder.id + ": " + waitingOrder.items.join(", ")));
+  body.append(who);
+
+  const foot = el("div", "foot"), send = el("button", "big", waitingOrder ? "Add to order #" + waitingOrder.id : "Send order");
+  if (problem) foot.append(el("div", "problem", problem));
+  foot.append(send);
+  send.onclick = async () => {
+    if (!name.value.trim()) { name.focus(); name.scrollIntoView({block: "center"}); return; }
+    send.disabled = true; send.textContent = "Sending…";
+    try {
+      const data = await ask("/order", {name: name.value.trim(), items: lines.map(l => ({id: l.p.id, qty: String(l.qty)}))});
+      cart = {}; localStorage.removeItem(key); bar(); refresh();
+      lines.forEach(l => document.querySelectorAll(`.control[data-id="${l.p.id}"]`).forEach(c => c.replaceWith(control(l.p))));
+      const done = el("button", "big", "Back to chat"), end = el("div", "foot"), said = el("div", "body"), box = el("div", "box");
+      done.onclick = () => close_(data.back);
+      box.append(el("div", "row", data.message)); said.append(box); end.append(done);
+      const head = el("div", "title"); head.append(el("h2", "", "Order sent ✓"));
+      panel.replaceChildren(head, said, end);
+      setTimeout(() => close_(data.back), 1500);
+    } catch (e) { basket(e.message); }
+  };
+  panel.append(title, body, foot);
+  $("cart").replaceChildren(panel);
+  body.scrollTop = scrolled;
+}
+
+// Telegram can close its panel. WhatsApp's browser often cannot be closed by a page, so go back to the chat.
+function close_(back) {
+  if (inTelegram && window.Telegram) return window.Telegram.WebApp.close();
+  window.close();
+  if (back) setTimeout(() => location.href = back, 200);
+}
+
+$("bar").onclick = () => go({...state, item: 0, cart: true});
+$("help").onclick = () => go({...state, item: 0, cart: false, ask: true});
+$("ask").onclick = e => { if (e.target === $("ask")) history.back(); };
+$("cart").onclick = e => { if (e.target === $("cart")) history.back(); };
+$("item").onclick = e => { if (e.target === $("item")) history.back(); };
+$("back").onclick = () => history.back();
+$("mine").onclick = $("waiting").onclick = () => go({screen: "orders"});
+$("all-offers").onclick = () => go({screen: "list", category: 0, offers: true});
+$("more").onclick = () => load(true);
+let wait; $("search").oninput = e => {
+  clearTimeout(wait);
+  wait = setTimeout(() => {
+    const q = e.target.value.trim();
+    if (q) go({screen: "search", q}, null, state.screen === "search");
+    else if (state.screen === "search") history.back();
+  }, 300);
+};
+new ResizeObserver(() => document.documentElement.style.setProperty("--head", document.querySelector("header").offsetHeight + "px"))
+  .observe(document.querySelector("header"));
+
+// The waiting order, so more can be added to it.
+function waiting() {
+  $("waiting").hidden = !waitingOrder;
+  if (waitingOrder) $("waiting").textContent = `Order #${waitingOrder.id} is waiting at the store. Anything you send now is added to it. View order ›`;
+}
+const refresh = () => get("/shop").then(data => { waitingOrder = data.order; waiting(); }).catch(() => {});
+
+/* A forwarded link opens here on another phone, and stops: they are sent to start their own chat. */
+function lock(chat) {
+  document.body.classList.add("locked");
+  $("bar").hidden = true;
+  const box = $("lock");
+  box.replaceChildren(el("h2", "", "This link belongs to someone else"),
+    el("p", "", "It was already opened on another phone or browser. Start from your own chat with the store."));
+  if (chat) {
+    const own = el("a", "big", "Open my own chat");
+    own.href = chat; box.append(own);
+    setTimeout(() => location.replace(chat), 1500);
+  }
+  box.hidden = false;
+}
+
+ask("/open", {}).then(() => get("/shop")).then(data => {
+  waitingOrder = data.order; categories = data.categories; customer = data.name || "";
+  $("store").textContent = data.store; document.title = data.store;
+  // A reload lands on the home screen.
+  history.replaceState({screen: "home"}, "");
+  waiting(); tiles(); bar(); load(); offers();
+}).catch(e => {
+  if (e.status === 401) return lock(e.chat);
+  $("home").hidden = true; $("grid").replaceChildren(el("div", "wide", e.message));
+});
+</script>
+</body>
+</html>

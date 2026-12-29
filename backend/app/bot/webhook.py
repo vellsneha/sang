@@ -77,6 +77,9 @@ async def receive(request: Request, tasks: BackgroundTasks):
     owner = re.sub(r"\D", "", _setting("WHATSAPP_OWNER_NUMBER"))
     for entry in json.loads(body).get("entry", []):
         for change in entry.get("changes", []):
+            # Kinds only, never numbers or words: enough to see whether Meta is delivering.
+            kinds = [m.get("type") for m in change.get("value", {}).get("messages", [])]
+            log.info("WhatsApp: %s event, messages: %s", change.get("field"), kinds or "none")
             for message in change.get("value", {}).get("messages", []):
                 if not owner or message.get("from") != owner:
                     log.info("WhatsApp: ignored a message from another number")

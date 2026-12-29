@@ -14,6 +14,7 @@ import app.core.config as config
 config.VAR_DIR = Path(_var.name)
 
 os.environ["GEMINI_API_KEY"] = os.environ["SARVAM_API_KEY"] = ""  # tests never call out
+os.environ["TELEGRAM_OWNER_ID"] = ""  # nor message the real owner
 
 import pytest
 from alembic import command
@@ -22,6 +23,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app.auth.service import _failures, hasher
+from app.bot import service as bot
 from app.db.base import metadata
 from app.db.core import Session, engine
 from app.db.models_core import Store, User
@@ -43,6 +45,8 @@ def schema():
 def clean():
     _failures.clear()
     shop._chats.clear()  # they point at records that are about to be wiped
+    bot._chats.clear()
+    bot._last.clear()
     with engine.begin() as connection:
         names = ", ".join(f"{t.schema}.{t.name}" for t in metadata.sorted_tables)
         connection.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))

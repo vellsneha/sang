@@ -155,13 +155,13 @@ class Heard(str):
     language = ""
 
 
-def transcribe(audio: bytes, mime: str, customer: str) -> Heard | None:
+def transcribe(audio: bytes, mime: str, customer: str, mode: str = "codemix") -> Heard | None:
     """Words spoken in a voice note. The recording cannot be filtered first, so
     Sarvam hears all of it. It is not saved here."""
     if not voice_available() or not _allowed(customer):
         return None
     boundary = uuid.uuid4().hex
-    fields = {"model": "saaras:v4", "mode": "codemix", "language_code": "unknown",
+    fields = {"model": "saaras:v4", "mode": mode, "language_code": "unknown",
               "keyterms": json.dumps(KEYTERMS)}
     body = "".join(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'
                    for k, v in fields.items()).encode()
