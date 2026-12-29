@@ -10,13 +10,14 @@ import re
 import time
 import uuid
 from datetime import date, timedelta
+from decimal import ROUND_FLOOR, Decimal
 from types import SimpleNamespace
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.bot import ai
+from app.bot import ai, reader
 from app.bot.parse import (
     LANGUAGE_WORDS,
     THEME_WORDS,
@@ -43,6 +44,7 @@ HELP = ("Send the item and your price, for example:\n  sugar 1kg 50, sankranti\n
         "Or describe a new look, such as: christmas design with snow and red ribbons.")
 _chats: dict[int, dict] = {}
 _last: dict[int, dict] = {}  # the poster just made, so it can be edited
+_said: dict[int, list] = {}  # (when, message): the last few, so a correction is understood
 CAN_CHANGE = ("I can change: the header design, the heading words, the background, the theme, the language "
               "or the price. For example: another header, make it say Christmas Sale, or blue background with stars.")
 
@@ -175,7 +177,7 @@ def _make(db: Session, who: dict, chat: dict) -> list[dict]:
     last = _last[_person(who)] = {
         "offer": offer.id, "style": chat["style"], "language": chat["language"],
         "headline": chat.get("headline", ""), "header": chat.get("header", render.HEADERS[0]),
-        "root": chat.get("root", ""),
+        "root": chat.get("root", ""), "deals": chat.get("deals", []),
         "frame": frame or chat.get("frame") or _frame(db, who["store_id"], chat["style"])}
     notes = ["Approved. Add the image to your Status and forward the sticker to your broadcast list."]
     if problem:
@@ -237,9 +239,9 @@ def _asked(who: dict, message: str) -> dict:
             "design": "", "price": None}
 
 
-def _change_pending(db: Session, who: dict, chat: dict, message: str) -> list[dict]:
+def _change_pending(db: Session, who: dict, chat: dict, message: str, wish: dict | None = None) -> list[dict]:
     """A change to the poster still waiting to be approved. It never touches an earlier one."""
-    wish, done = _wish(who, message), []
+    wish, done = wish or _wish(who, message), []
     changes = wish["changes"]
     if "header" in changes:
         chat["header"] = render.HEADERS[(render.HEADERS.index(chat.get("header", render.HEADERS[0])) + 1)
@@ -274,10 +276,10 @@ def _live(db: Session, store_id: int, product_id: int):
                      .order_by(Offer.id.desc()))
 
 
-def _edit_many(db: Session, who: dict, message: str, last: dict) -> list[dict]:
+def _edit_many(db: Session, who: dict, message: str, last: dict, wish: dict | None = None) -> list[dict]:
     offers = [db.get(Offer, i) for i in last["offers"]]
     live = [_live(db, who["store_id"], o.product_ref) for o in offers]
-    wish = _wish(who, message)
+    wish = wish or _wish(who, message)
     changes = wish["changes"]
     if None in live or "price" in changes:  # prices have to be approved again
         chat = _chats[_person(who)] = {
@@ -314,9 +316,9 @@ def _apply(db: Session, who: dict, poster: dict, wish: dict) -> list[str]:
     return done
 
 
-def _edit(db: Session, who: dict, message: str, last: dict) -> list[dict]:
+def _edit(db: Session, who: dict, message: str, last: dict, wish: dict | None = None) -> list[dict]:
     if last.get("offers"):
-        return _edit_many(db, who, message, last)
+        return _edit_many(db, who, message, last, wish)
     offer, moved = db.get(Offer, last["offer"]), ""
     again = {"at": time.monotonic(), "step": "confirm", "product": offer.product_ref, "price": offer.selling_price,
              "style": last["style"], "language": last["language"], "design": "", "frame": last["frame"],
@@ -333,7 +335,7 @@ def _edit(db: Session, who: dict, message: str, last: dict) -> list[dict]:
         offer, last["offer"] = live, live.id
         moved = f" The approved price is now {render.money(live.selling_price)}, so I used that."
         again["price"] = live.selling_price
-    wish = _wish(who, message)
+    wish = wish or _wish(who, message)
     changes, done, redraw = wish["changes"], [], False
     if "price" in changes and wish["price"] is not None:
         chat = _chats[_person(who)] = {**again, "price": wish["price"]}
@@ -458,15 +460,20 @@ def _start_named(db: Session, who: dict, message: str, items: list[tuple], wish=
 def _next_pick(db: Session, chat: dict) -> list[dict]:
     """Ask about the next name that matches several products, or move on to prices."""
     while chat["queue"]:
-        name, matches, price = chat["queue"][0]
+        name, matches, deal = chat["queue"][0]
         if len(matches) > 1:
             chat["choices"] = [p.id for p in matches[:5]]
             lines = "\n".join(f"{i}. {_label(p)} (MRP {render.money(p.mrp)})" for i, p in enumerate(matches[:5], 1))
             return [text(f"Which {name}? Reply with the number.\n{lines}")]
+        deal = _as_deal(deal)
         chat["products"].append(matches[0].id)
-        chat["given"].append(price)
+        chat["given"].append(_work_out(matches[0].mrp, deal))
+        chat.setdefault("deals", []).append(deal and [deal[0], str(deal[1])])
         chat["queue"] = chat["queue"][1:]
     chat["step"] = "prices"
+    if chat.get("single") and len(chat["products"]) == 1:
+        chat["price"] = chat["given"][0]
+        return _ask(db, chat, db.get(Product, chat["products"][0]))
     if None not in chat["given"]:
         return _take_prices(db, chat, chat["given"])
     return [_price_request(db, chat)]
@@ -536,7 +543,8 @@ def _picked(db: Session, chat: dict, number: int) -> list[dict]:
 
 def _summary(db: Session, chat: dict) -> list[dict]:
     products = [db.get(Product, i) for i in chat["products"]]
-    lines = "\n".join(f"{i}. {_label(p)}: {render.money(price)} (MRP {render.money(p.mrp)})"
+    lines = "\n".join(f"{i}. {_label(p)}: {render.money(price)} (MRP {render.money(p.mrp)}, "
+                      f"{render.percent_off(p.mrp, price)}% off)"
                       for i, (p, price) in enumerate(zip(products, chat["prices"], strict=False), 1))
     heading = f"Heading: {chat['headline']}\n" if chat["headline"] else ""
     look = f"New design: {chat['design']} (costs about $0.07)" if chat["design"] else f"{chat['style']} theme"
@@ -581,6 +589,7 @@ def _make_many(db: Session, who: dict, chat: dict) -> list[dict]:
     last = _last[_person(who)] = {
         "offer": ids[0], "offers": ids, "style": chat["style"], "language": chat["language"],
         "headline": chat["headline"], "header": chat["header"], "root": chat["root"],
+        "deals": chat.get("deals", []),
         "frame": frame or chat["frame"] or _frame(db, who["store_id"], chat["style"])}
     missing = sum(not p.image_file for p in products)
     if missing:
@@ -638,30 +647,254 @@ def spoken(db: Session, who: dict, heard: str, reply_to: str = "") -> list[dict]
     return [echo, *handle(db, who, said, reply_to)]
 
 
+def _work_out(mrp: Decimal, deal) -> Decimal | None:
+    """The selling price. Discounted prices are rounded down to whole rupees."""
+    if not deal:
+        return None
+    kind, value = deal[0], Decimal(deal[1])
+    if kind == "price":
+        return value
+    price = mrp - value if kind == "amount" else mrp * (100 - value) / 100
+    return price.to_integral_value(rounding=ROUND_FLOOR)
+
+
+def _as_deal(value):
+    """The quick reader hands over a bare price; the AI reader a (kind, value) pair."""
+    if value is None or isinstance(value, tuple | list):
+        return value
+    return "price", value
+
+
+WAITING = ("choose", "price", "confirm", "pick", "prices", "confirm_many")
+
+
+def _draft(db: Session, chat: dict) -> list[tuple]:
+    """The poster not yet approved, as (name, matching products, deal) for each item."""
+    step, deals = chat["step"], chat.get("deals") or []
+
+    def entry(product_id, price, i):
+        product = db.get(Product, product_id)
+        deal = deals[i] if i < len(deals) else None
+        if price is not None and _work_out(product.mrp, deal) != price:
+            deal = ("price", price)  # a price typed since
+        return _label(product), [product], deal
+
+    if step == "choose":
+        options = [db.get(Product, i) for i in chat["choices"]]
+        deal = deals[0] if deals else _as_deal(chat["price"])
+        return [(options[0].name, options, deal)]
+    if step in ("price", "confirm"):
+        return [entry(chat["product"], chat.get("price") if step == "confirm" else None, 0)]
+    prices = chat.get("prices") if step == "confirm_many" else chat.get("given")
+    prices = prices or [None] * len(chat["products"])
+    done = [entry(i, price, n) for n, (i, price) in enumerate(zip(chat["products"], prices, strict=False))]
+    return done + (chat["queue"] if step == "pick" else [])
+
+
+def _finished(db: Session, last: dict) -> list[tuple]:
+    """The last finished poster in the same shape."""
+    offers = [db.get(Offer, i) for i in last.get("offers") or [last["offer"]]]
+    deals = last.get("deals") or []
+    entries = []
+    for i, offer in enumerate(offers):
+        product = db.get(Product, offer.product_ref)
+        deal = deals[i] if i < len(deals) else None
+        if _work_out(product.mrp, deal) != offer.selling_price:
+            deal = ("price", offer.selling_price)
+        entries.append((_label(product), [product], deal))
+    return entries
+
+
+def _told(entries: list[tuple]) -> list[dict]:
+    """Items as the AI sees them: names, sizes and what the owner said. Never an MRP."""
+    told = []
+    for n, (name, matches, deal) in enumerate(entries, 1):
+        deal = _as_deal(deal)
+        item = {"n": n, "name": _label(matches[0]) if len(matches) == 1 else name}
+        if deal:
+            item[{"price": "price", "percent": "percent_off", "amount": "amount_off"}[deal[0]]] = str(deal[1])
+        told.append(item)
+    return told
+
+
+def _question(chat: dict | None, waiting: list[tuple]) -> str:
+    if not chat:
+        return ""
+    if chat["step"] in ("choose", "pick"):
+        ids = chat["choices"]
+        name, matches, _ = waiting[len(chat.get("products", []))] if chat["step"] == "pick" else waiting[0]
+        options = [f"{i}. {_label(p)}" for i, p in enumerate((p for p in matches if p.id in ids), 1)]
+        return f"Which {name}? {'; '.join(options)}"
+    return {"price": "What is the selling price?", "prices": "What are the selling prices?",
+            "redesign": "Shall I make the new background? YES or NO"}.get(chat["step"], "Reply YES to approve, or NO.")
+
+
+def _wish_from(form) -> dict:
+    """A change of looks only, in the shape the editing steps expect."""
+    changes = [name for name, wanted in (("header", form.new_header), ("headline", form.heading),
+                                         ("theme", form.theme), ("language", form.language),
+                                         ("background", form.design)) if wanted]
+    return {"changes": changes or ["other"], "headline": form.heading, "theme": form.theme,
+            "language": form.language, "design": form.design, "price": None}
+
+
+def _lookup(db: Session, store_id: int, message: str, items: list) -> list[list[Product]]:
+    if items and match.available():
+        picks = match.choose(db, store_id, message, [(i.name, i.size) for i in items])
+        if picks is not None:
+            return [[db.get(Product, i) for i in ids] for ids in picks]
+    return [_find(db, store_id, i.name.lower().replace("jaggery", "jagari").split(), size_key(i.size))
+            for i in items]
+
+
+def _understand(db: Session, who: dict, message: str, chat: dict | None, earlier: list) -> list[dict] | None:
+    """Act on the AI's reading of the message. None when the AI cannot be used."""
+    person, said = _person(who), reader.clean(message)
+    pending = chat if chat and chat["step"] in WAITING else None
+    last = _last.get(person)
+    waiting = _draft(db, pending) if pending else []
+    finished = _finished(db, last) if last and not pending else []
+    context = {"message": said, "earlier": earlier, "waiting": _told(waiting),
+               "question": _question(chat, waiting), "poster": _told(finished)}
+    form = reader.read(context, f"owner-{who['user_id']}")
+    if not form:
+        return None
+    if form.action == "cancel":
+        _chats.pop(person, None)
+        return [text("Cancelled. Nothing was approved.")]
+    if form.action == "approve" and chat:  # money and prices move only on a plain YES
+        return [{**text("Reply YES to confirm."),
+                 "buttons": [{"id": "yes", "title": "Yes"}, {"id": "no", "title": "No"}]}]
+
+    base = waiting or finished
+    fresh = form.action == "new" and bool(form.items or form.top)
+    changed = form.top or form.items or form.deal
+    if not changed:
+        if form.action == "other" or not (form.new_header or form.heading or form.theme
+                                          or form.language or form.design):
+            return [text(CAN_CHANGE if base else HELP)]
+        wish = _wish_from(form)
+        if pending and pending["step"] in ("choose", "price", "confirm"):
+            return _change_pending(db, who, pending, message, wish)
+        if pending and pending["step"] != "pick":
+            done = _apply(db, who, pending, wish)
+            if form.design:
+                pending["design"] = form.design
+                done.append("a new background")
+            again = _summary(db, pending) if pending["step"] == "confirm_many" else [_price_request(db, pending)]
+            return [text(f"Noted: {', '.join(done)}." if done else CAN_CHANGE), *again]
+        if not pending and last:
+            return _edit(db, who, message, last, wish)
+        return [text(CAN_CHANGE)]
+
+    # Items, prices or discounts: build the list again and ask for approval.
+    every = form.deal
+    if base and not fresh and every and not re.search(rf"(?<![\d.]){every[1]}(?![\d.])", said):
+        every = None  # repeated from an earlier message; it must not undo later changes
+    entries = [] if fresh else list(base)
+    if every:  # first, so that a price given for one item wins over it
+        entries = [(name, matches, every) for name, matches, _ in entries]
+    new, removed = [], set()
+    for item in form.items:
+        if item.n and not fresh and item.n <= len(entries):
+            name, matches, deal = entries[item.n - 1]
+            entries[item.n - 1] = name, matches, item.deal or deal
+            if item.remove:
+                removed.add(item.n - 1)
+        elif item.name and not item.remove:
+            new.append(item)
+    entries = [e for i, e in enumerate(entries) if i not in removed]
+    found = _lookup(db, who["store_id"], said, new)
+    if missing := [item.name for item, matches in zip(new, found, strict=True) if not matches]:
+        return [text(f"I could not find: {', '.join(missing)}. Check the name in Products, or say it another way. "
+                     "Nothing else has changed.")]
+    entries += [(item.name, matches, item.deal or every) for item, matches in zip(new, found, strict=True)]
+    note = []
+    if form.top:
+        products = list(db.scalars(select(Product).where(
+            Product.store_id == who["store_id"], Product.is_active, Product.mrp > 0,
+            Product.sales_rank.is_not(None)).order_by(Product.sales_rank, Product.name).limit(min(form.top, MOST))))
+        if not products:
+            return [text("Your products have no sales ranking yet, so I cannot tell which are the top sellers.")]
+        entries += [(_label(p), [p], every) for p in products]
+        note = [text(f"Your top {len(products)} sellers.")]
+    if not entries:
+        _chats.pop(person, None)
+        return [text(HELP)]
+    if len(entries) > MOST:
+        entries = entries[:MOST]
+        note.append(text(f"One poster can show {MOST} items, so I kept the first {MOST}."))
+
+    before = {} if fresh else pending or last or {}
+    headline, look, _ = occasion(message)
+    frame = before.get("frame")
+    chat = _chats[person] = {
+        "at": time.monotonic(), "step": "pick", "products": [], "given": [], "deals": [], "queue": entries,
+        "single": len(entries) == 1, "price": None,
+        "style": form.theme or before.get("style", "clean"), "language": form.language or before.get("language", "en"),
+        "header": before.get("header", render.HEADERS[0]),
+        "headline": form.heading or headline or before.get("headline", ""),
+        "design": form.design or look or before.get("design", ""),
+        "frame": None if form.theme else frame, "root": before.get("root", "")}
+    return [*note, *_next_pick(db, chat)]
+
+
+def _by_code(message: str, chat: dict | None) -> bool:
+    """Answers with only one meaning need no AI: YES, a choice number, bare prices."""
+    said = message.strip().lower().rstrip(".")
+    if not chat:
+        return False
+    if said in ("yes", "y", "ok"):
+        return True
+    if chat["step"] in ("choose", "pick"):
+        return said.isdigit() and 1 <= int(said) <= len(chat["choices"])
+    if chat["step"] in ("prices", "confirm_many"):
+        return price_list(message) is not None
+    if chat["step"] in ("price", "confirm"):
+        reply = parse(said)
+        return reply.price is not None and not reply.words and not reply.size and "%" not in said and "off" not in said
+    return False
+
+
 def handle(db: Session, who: dict, message: str, reply_to: str = "") -> list[dict]:
+    person = _person(who)
     if reply_to:
         note = _recall(who["store_id"], reply_to)
         if not note:
             return [text("I do not have the details of that poster. Send the item and price to make it again.")]
-        if (replies := _reply(db, who, message, note)) is not None:
+        if reader.available():  # this poster is now the one being talked about
+            _chats.pop(person, None)
+            _last[person] = note
+        elif (replies := _reply(db, who, message, note)) is not None:
             return replies
-    chat = _chats.get(_person(who))
+    chat = _chats.get(person)
     if chat and time.monotonic() - chat["at"] > EXPIRY:
         chat = None
     said = message.strip().lower()
+    recent = [(at, m) for at, m in _said.get(person, []) if time.monotonic() - at < EXPIRY]
     if said in ("no", "cancel", "stop"):
-        _chats.pop(_person(who), None)
+        _chats.pop(person, None)
+        _said.pop(person, None)
         return [text("Cancelled. Nothing was approved.")]
+    if said in ("yes", "y", "ok"):
+        _said.pop(person, None)  # approved: the next message starts afresh
+    else:
+        _said[person] = [*recent, (time.monotonic(), reader.clean(message))][-reader.RECENT:]
+    if (reader.available() and not _by_code(message, chat)
+            and (replies := _understand(db, who, message, chat, [m for _, m in recent])) is not None):
+        _chats.get(person, {})["at"] = time.monotonic()  # the wait starts again
+        return replies
     if count := top_count(message):
         return _start_many(db, who, message, count)
     number = said.rstrip(".")
     if chat and chat["step"] == "pick" and number.isdigit() and 1 <= int(number) <= len(chat["choices"]):
         chat["at"] = time.monotonic()
         return _picked(db, chat, int(number))
-    if (meant := _meant(db, who, message)) is not None:
+    meant = None if _by_code(message, chat) else _meant(db, who, message)
+    if meant is not None:
         if (replies := _from_meaning(db, who, message, chat, meant)) is not None:
             return replies
-    elif items := _named(db, who, message):
+    elif not _by_code(message, chat) and (items := _named(db, who, message)):
         return _start_named(db, who, message, items)
     if chat:
         chat["at"] = time.monotonic()

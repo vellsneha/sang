@@ -58,13 +58,16 @@ SCHEMA = {
 }
 
 
-def scrub(message: str) -> str:
+def scrub(message: str, money: bool = True) -> str:
     text = re.sub(r"\S+@\S+|https?://\S+", " ", message)
     personal = r"my name is|naa peru|mera naam|en peyar|en peru|nanna hesaru|ente peru|address|deliver to"
     text = re.sub(rf"(?i)\b({personal})\b.*", " ", text)
-    text = re.sub(r"(?i)(₹|\brs\.?|\binr\b)\s*\d+(\.\d+)?|\d+(\.\d+)?\s*(rs\b|rupees\b|/-)", " ", text)
-    text = re.sub(r"\+?\d(?:[\s\-().]*\d){6,}", " ", text)  # phone and similar long numbers
-    return " ".join(text.split())[:200]
+    if money:
+        text = re.sub(r"(?i)(₹|\brs\.?|\binr\b)\s*\d+(\.\d+)?|\d+(\.\d+)?\s*(rs\b|rupees\b|/-)", " ", text)
+        text = re.sub(r"\+?\d(?:[\s\-().]*\d){6,}", " ", text)  # phone and similar long numbers
+    else:  # several prices in a row must survive, so only phone-shaped numbers go
+        text = re.sub(r"\+?(?:\d{2}[\s-]?)?\d{5}[\s-]?\d{5}\b|\d{7,}", " ", text)
+    return " ".join(text.split())[:200 if money else 500]
 
 
 def _allowed(customer: str) -> bool:
