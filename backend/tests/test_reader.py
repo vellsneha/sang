@@ -93,3 +93,26 @@ def test_a_word_of_approval_is_not_a_yes(owner, monkeypatch):
 def test_phone_numbers_go_but_prices_stay():
     said = reader.clean("46 50 120 900 and call 98765 43210, sugar ₹50")
     assert "46 50 120 900" in said and "₹50" in said and "43210" not in said
+
+
+def test_naming_another_item_never_redraws_the_last_one(owner, monkeypatch):
+    do_import(owner)
+    fake_ai(monkeypatch,
+            {"action": "new", "items": [{"name": "sugar", "size": "1kg", "price": 50}]},
+            # The AI reading a new item as an edit of the finished sugar poster.
+            {"action": "update", "items": [{"n": 1, "name": "toor dal", "price": 2}]})
+    say(owner, "sugar 1kg 50")
+    say(owner, "yes")
+    summary = pick_all(owner, say(owner, "now toor dal 2"))
+    assert "TOOR" in summary and "SUGAR" not in summary, summary
+
+
+def test_an_item_can_still_be_added_to_the_last_poster(owner, monkeypatch):
+    do_import(owner)
+    fake_ai(monkeypatch,
+            {"action": "new", "items": [{"name": "sugar", "size": "1kg", "price": 50}]},
+            {"action": "update", "items": [{"name": "toor dal", "price": 2}]})
+    say(owner, "sugar 1kg 50")
+    say(owner, "yes")
+    summary = pick_all(owner, say(owner, "add toor dal 2 too"))
+    assert "TOOR" in summary and "SUGAR" in summary, summary

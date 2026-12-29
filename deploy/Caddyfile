@@ -1,0 +1,10 @@
+# Only the shop and the owner's page are public. Nothing is logged: the address holds the key.
+{$SITE} {
+	@app path /s/* /o/*
+	handle @app {
+		reverse_proxy shop:8103
+	}
+	handle {
+		redir https://sang-ai.netlify.app
+	}
+}

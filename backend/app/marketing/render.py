@@ -26,6 +26,14 @@ THEMES = {
 FONTS = Path(__file__).parent / "fonts"
 MIMES = {".png": "image/png", ".jpg": "image/jpeg"}
 HEADERS = ("banner", "band", "classic")  # heading designs; the first is the default
+
+
+def _border(items: int) -> tuple[float, float]:
+    """How much of the frame stays showing. A few items sit inside its empty box, so the
+    artwork is seen; many spread over more of it, so that they can still be read."""
+    if items <= 2:
+        return 0.5, 0.5  # never wider than the box itself
+    return (0.14, 0.11) if items <= 4 else (0.09, 0.06)
 # A 20-point starburst as CSS polygon points.
 _STAR = ",".join(f"{50 + r * cos(i * pi / 20):.1f}% {50 + r * sin(i * pi / 20):.1f}%"
                  for i in range(40) for r in (50 if i % 2 == 0 else 42,))
@@ -100,11 +108,13 @@ def build_html(campaign, offers, fmt: str, background: Path | None = None) -> st
     # dates go above and below it when there is room, otherwise inside it too.
     layout = ""
     if background:
-        left, top, inner_w, inner_h = content_box(background, (width, height))
+        left, top, inner_w, inner_h = content_box(background, (width, height), _border(len(offers)))
+        # The heading and dates may be wider than the items, so the store's name stays on one line.
+        wide_left, _, wide, _ = content_box(background, (width, height))
         # A long headline or store name wraps, so estimate the heading's height.
 
         def lines(text, size):
-            return math.ceil(len(text) * size * big / max(inner_w - 90 * big, 1)) or 1
+            return math.ceil(len(text) * size * big / max(wide - 90 * big, 1)) or 1
 
         head_h = round(big * (48 + 46 * lines(store, 27) + 94 * lines(campaign.headline, 43)
                               + 41 * lines(campaign.body, 15)))
@@ -117,10 +127,10 @@ def build_html(campaign, offers, fmt: str, background: Path | None = None) -> st
         cell_h = (stack_bottom - stack_top - head_h - foot_h - gap * (rows + 1)) / rows
         card = max(0.3, min(1.8 if len(offers) == 1 else 1.5, cell_w / 295, cell_h / 430))
         # One column, so the three parts can never overlap or run off the poster.
-        layout = (f".stack{{position:absolute;left:{left}px;top:{stack_top}px;width:{inner_w}px;"
+        layout = (f".stack{{position:absolute;left:{wide_left}px;top:{stack_top}px;width:{wide}px;"
                   f"height:{stack_bottom - stack_top}px;display:flex;flex-direction:column;align-items:center;"
                   f"gap:{gap}px}}.head,.foot{{flex:none;width:100%}}"
-                  f".grid{{margin:0;padding:0 {gap}px;gap:{gap}px}}")
+                  f".grid{{align-self:center;width:{inner_w}px;margin:0;padding:0 {gap}px;gap:{gap}px}}")
     # The window in which every listed price holds.
     start, end = max(o.valid_from for o in offers), min(o.valid_until for o in offers)
     return f"""<!doctype html><meta charset="utf-8"><style>{_fonts()}

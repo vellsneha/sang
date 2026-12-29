@@ -42,7 +42,7 @@ def test_choose_sends_names_but_no_prices(owner, monkeypatch):
 
     monkeypatch.setenv("SARVAM_API_KEY", "test")
     monkeypatch.setattr(shop_ai, "_ask", fake)
-    monkeypatch.setattr(match, "shortlist", lambda db, store, name, size="": [Row()])
+    monkeypatch.setattr(match, "shortlist", lambda db, store, name, size="", only=(): [Row()])
     assert match.choose(None, 1, "cheeni please", [("sugar", "")]) == [[7]]
     text = sent["messages"][1]["content"]
     assert "1. SUGAR 1 kg" in text and "MRP" not in text and "₹" not in text

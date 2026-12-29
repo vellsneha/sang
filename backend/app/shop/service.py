@@ -21,7 +21,7 @@ from app.core.translate import LANGUAGES, script_of, translate
 from app.db.models_core import Category, Customer, Order, OrderLine, Product
 from app.db.models_marketing import Offer
 from app.marketing.render import money
-from app.shop import ai, feedback, voice
+from app.shop import ai, feedback, stock, voice
 from app.shop import match as matching
 
 PAGE = 9  # WhatsApp lists hold ten rows; the tenth is "More"
@@ -85,7 +85,7 @@ def price_text(db: Session, product: Product) -> str:
 
 
 def _products(db: Session, store_id: int, *conditions) -> list[Product]:
-    return list(db.scalars(select(Product).where(Product.store_id == store_id, Product.is_active, *conditions)
+    return list(db.scalars(select(Product).where(*stock.on_sale(store_id), *conditions)
                            .order_by(Product.sales_rank.asc().nulls_last(), Product.name).limit(100)))
 
 
@@ -104,7 +104,8 @@ def search(db: Session, store_id: int, message: str) -> list[Product]:
 
 def _menu(name: str = "") -> dict:
     hello = f"Welcome back, {name}!" if name else "Welcome!"
-    return say(f"{hello} Type what you are looking for, for example: sugar or atta 5kg.\nOrders are for pickup; "
+    demo = f"{stock.notice()} Tap Browse items to see them.\n" if stock.limit() else ""
+    return say(f"{hello} {demo}Type what you are looking for, for example: sugar or atta 5kg.\nOrders are for pickup; "
                "pay when you collect.\nSend a voice note in any language. Type my orders to see or repeat them, "
                "or feedback to tell us something.",
                [("browse", "Browse items"), ("cart", "My cart"), ("langs:0", "भाषा / Language")])
@@ -133,8 +134,8 @@ def _reorder(db: Session, store_id: int, chat: dict) -> list[dict]:
     if not orders:
         return _my_orders(db, chat)
     for line in orders[0].lines:
-        p = db.get(Product, line.product_id)
-        if p and p.store_id == store_id and p.is_active and _valid(p, line.qty):
+        p = stock.sold(db, store_id, line.product_id)
+        if p and _valid(p, line.qty):
             chat["cart"][p.id] = line.qty
     chat["step"] = None
     return _cart(db, chat)
@@ -159,7 +160,8 @@ def _show(db: Session, chat: dict, products: list[Product], heading: str) -> lis
 def _categories(db: Session, store_id: int, chat: dict, start: int) -> dict:
     rows = db.execute(select(Category.id, Category.name, func.count(Product.id))
                       .join(Product, Product.category_id == Category.id)
-                      .where(Category.store_id == store_id, Category.name != "Uncategorised", Product.is_active)
+                      .where(Category.store_id == store_id, Category.name != "Uncategorised",
+                             *stock.on_sale(store_id))
                       # Categories with the most best sellers come first.
                       .group_by(Category.id).order_by(func.count(Product.id).filter(Product.sales_rank <= 500).desc(),
                                                       Category.name)).all()
@@ -241,7 +243,7 @@ def _understood(db: Session, store_id: int, customer: str, chat: dict, said: str
                          for i in meant["items"][:8]]
         if matching.available():
             wanted = [(i["name"], i["size"]) for i in chat["queue"]]
-            if (picks := matching.choose(db, store_id, ai.scrub(said), wanted)) is not None:
+            if (picks := matching.choose(db, store_id, ai.scrub(said), wanted, stock.on_sale(store_id))) is not None:
                 for item, ids in zip(chat["queue"], picks, strict=False):
                     item["ids"] = ids
         return _next(db, store_id, chat, [])
@@ -311,6 +313,10 @@ def _place(db: Session, store_id: int, customer: str, chat: dict) -> list[dict]:
         order.status = "new"  # the store has to see and accept what was added
     db.get(Customer, chat["customer_id"]).name = chat["name"]
     db.commit()
+    wanted = "\n".join(f"• {line.name} {line.qty.normalize():f}{' kg' if line.unit == 'kg' else ''}"
+                       for line in order.lines if line.added or not adding)
+    heading = f"Items added to order #{order.id}" if adding else f"New order #{order.id}"
+    feedback.tell_owner(f"{heading} from {order.customer_name}:\n{wanted}\n\nSend manage to handle it.")
     chat.update(cart={}, step=None)
     done = (f"Added to your order #{order.id}. The store will confirm it." if adding
             else f"Order #{order.id} has reached the store. They will confirm it.")
@@ -438,13 +444,11 @@ def _handle(db: Session, store_id: int, customer: str, message: str) -> list[dic
     if low == "more" and chat["found"]:
         chat["start"] += PAGE
         return [_page(db, chat, "More items:")]
-    if match := re.fullmatch(r"p:(\d+)", low):
-        p = db.get(Product, int(match[1]))
-        if p and p.store_id == store_id and p.is_active:
-            wanted, chat["want"] = chat["want"], 0
-            if wanted and _valid(p, wanted):
-                return _next(db, store_id, chat, [_put(chat, p, wanted)])
-            return _ask_quantity(db, chat, p)
+    if (match := re.fullmatch(r"p:(\d+)", low)) and (p := stock.sold(db, store_id, int(match[1]))):
+        wanted, chat["want"] = chat["want"], 0
+        if wanted and _valid(p, wanted):
+            return _next(db, store_id, chat, [_put(chat, p, wanted)])
+        return _ask_quantity(db, chat, p)
     if low == "cart":
         chat["step"] = None
         return _cart(db, chat)
@@ -479,7 +483,8 @@ def _handle(db: Session, store_id: int, customer: str, message: str) -> list[dic
     chat["queue"], chat["want"] = [], 0
     if found:
         return _show(db, chat, found, "Tap an item:") if len(found) > 1 else _ask_quantity(db, chat, found[0])
-    return [say("I could not find that. Try a shorter name, or:", [("browse", "Browse items"), ("cart", "My cart")])]
+    sorry = f"I could not find that. {stock.notice()}".strip()
+    return [say(f"{sorry} Try a shorter name, or:", [("browse", "Browse items"), ("cart", "My cart")])]
 
 
 def handle_voice(db: Session, store_id: int, customer: str, audio: bytes, mime: str) -> list[dict]:

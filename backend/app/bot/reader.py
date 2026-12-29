@@ -28,6 +28,9 @@ assistant last asked), "poster" (items of the last finished poster). Answer with
 
 action: "new" for a poster of other items; "update" to correct or add to the waiting or last poster; "approve"
 to accept; "cancel" to drop it; "other" for greetings, questions and anything else.
+A message naming a product that is not in "waiting" or "poster" is "new", even if it is short, such as "rice 65"
+or "now atta". It is "update" only when they ask to add it, or the product is already there.
+"rice 65" is {"name":"rice","price":65}: the price never goes inside the name. "sugar poster" names sugar.
 A correction, complaint or remark about prices, such as saying a discount was misread, is "update".
 items: one entry for each product the owner adds, changes or removes. Never list a product they did not mention.
   {"n":null,"name":"","size":"","price":null,"percent_off":null,"amount_off":null,"remove":false}

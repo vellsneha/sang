@@ -25,8 +25,8 @@ from app.core.config import VAR_DIR
 from app.db.core import Session
 from app.db.models_core import User
 from app.shop import ai as shop_ai
+from app.shop import manage, web
 from app.shop import service as shop
-from app.shop import web
 
 log = logging.getLogger("uvicorn.error")
 API = "https://api.kapso.ai"
@@ -34,7 +34,7 @@ EVERY = 3  # seconds between looks
 _seen: OrderedDict[str, None] = OrderedDict()
 _posting: set[str] = set()  # who switched to the poster maker
 WELCOME = ("Poster maker. Send an item and price, such as: sugar 1kg 50\n"
-           "Swipe on a poster to reply and change it. Send shop to go back to shopping.")
+           "Swipe on a poster to reply and change it. Send manage to update products, or shop to go back to shopping.")
 MEDIA = {"image": "image/png", "sticker": "image/webp", "audio": "audio/mpeg"}
 
 
@@ -100,8 +100,8 @@ def message_for(reply: dict) -> tuple[str, dict]:
         return "interactive", {"type": "button", "body": {"text": reply["text"][:1024]}, "action": {"buttons": buttons}}
     if reply["type"] == "link":
         return "interactive", {"type": "cta_url", "body": {"text": reply["text"]},
-                               "action": {"name": "cta_url",
-                                          "parameters": {"display_text": "Open shop", "url": reply["url"]}}}
+                               "action": {"name": "cta_url", "parameters": {
+                                   "display_text": reply.get("button", "Open shop"), "url": reply["url"]}}}
     if reply["type"] == "list":
         rows = [{"id": r["id"], "title": r["title"], "description": r["description"]} for r in reply["rows"][:10]]
         return "interactive", {"type": "list", "body": {"text": reply["text"][:1024]},
@@ -137,7 +137,7 @@ def _replies(db, user: User, sender: str, message: dict) -> list[dict]:
     if command in ("poster", "shop"):
         _posting.add(sender) if command == "poster" else _posting.discard(sender)
         if command == "poster":
-            return [service.text(WELCOME)]
+            return [service.text(WELCOME), manage.reply(user.store_id, f"wa-{sender}")]
         said = "hi"
     audio = _voice(message) if message.get("type") == "audio" else b""
     if not (said or audio):
@@ -149,6 +149,8 @@ def _replies(db, user: User, sender: str, message: dict) -> list[dict]:
         if audio:
             return with_feedback(shop.handle_voice(db, user.store_id, customer, audio, "audio/ogg"))
         return with_feedback(shop.handle(db, user.store_id, customer, said[:1000]))
+    if command in manage.COMMANDS:  # only the owner's number gets this far
+        return [manage.reply(user.store_id, f"wa-{sender}")]
     who = {"user_id": user.id, "store_id": user.store_id, "role": "owner", "person": f"wa-{sender}"}
     reply_to = service.sent_file(message.get("context", {}).get("id", "") if message.get("context") else "")
     if audio:

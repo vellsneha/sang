@@ -85,12 +85,12 @@ def vectors(names: list[str]) -> np.ndarray:
     return np.stack([_known[n] for n in names])
 
 
-def shortlist(db: Session, store_id: int, wanted: str, size: str = "") -> list:
+def shortlist(db: Session, store_id: int, wanted: str, size: str = "", only: tuple = ()) -> list:
     """Products that might be `wanted`, nearest first."""
     from app.bot.parse import size_key
 
     rows = db.execute(select(Product.id, Product.name, Product.pack_size, Product.sold_by, Product.sales_rank)
-                      .where(Product.store_id == store_id, Product.is_active)).all()
+                      .where(*(only or (Product.store_id == store_id, Product.is_active)))).all()
     if not rows:
         return []
     names = [r.name.lower() for r in rows]
@@ -122,9 +122,10 @@ def _line(number: int, row) -> str:
     return f"{number}. {row.name} {row.pack_size}".strip() + loose
 
 
-def choose(db: Session, store_id: int, message: str, items: list[tuple[str, str]]) -> list[list[int]] | None:
+def choose(db: Session, store_id: int, message: str, items: list[tuple[str, str]],
+           only: tuple = ()) -> list[list[int]] | None:
     """For each (name, size) asked for, the product ids Sarvam thinks are meant. None when it could not."""
-    lists = [shortlist(db, store_id, name, size) for name, size in items]
+    lists = [shortlist(db, store_id, name, size, only) for name, size in items]
     parts = [f"Message: {message}", f"Things wanted: {len(items)}, so picks has exactly {len(items)} list(s)."]
     for (name, size), rows in zip(items, lists, strict=False):
         parts.append(f"\nThing: {name} {size}".rstrip() + "\n" + "\n".join(_line(n, r) for n, r in enumerate(rows, 1)))

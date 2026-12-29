@@ -1,0 +1,89 @@
+import time
+from datetime import date, timedelta
+
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from test_app import do_import
+from test_shop import say
+
+from app.bot import kapso, telegram
+from app.db.core import Session
+from app.db.models_core import User
+from app.shop import feedback, manage, service, web
+
+if not any(getattr(r, "path", "").startswith("/o/") for r in web.app.routes):
+    web.app.include_router(manage.router)
+
+
+def browser():
+    return TestClient(web.app, base_url="https://testserver")
+
+
+def test_only_the_owner_changes_products_and_offers(owner, monkeypatch):
+    do_import(owner)
+    monkeypatch.setenv("WHATSAPP_OWNER_EMAIL", "owner@t.local")
+    with Session() as db:
+        store = db.scalar(select(User.store_id).where(User.email == "owner@t.local"))
+    mine, other = browser(), browser()
+    good = f"/o/{manage.token(store, 'wa-1')}"
+    assert mine.get(f"{good}/products").status_code == 401  # not opened yet
+    assert mine.post(f"/o/{web.token(store, 'wa-1')}/open").status_code == 404  # a customer's link
+    old = manage.token(store, "wa-1", now=time.time() - manage.OPEN_WITHIN - 1)
+    assert other.post(f"/o/{old}/open").status_code == 401
+    assert mine.post(f"{good}/open").status_code == 204
+    assert other.post(f"{good}/open").status_code == 401 and other.get(f"{good}/products").status_code == 401
+
+    item = mine.get(f"{good}/products", params={"q": "sugar"}).json()["items"][0]
+    one = f"{good}/products/{item['id']}"
+    until = str(date.today() + timedelta(days=3))
+    low = str(int(float(item["mrp"])) - 1)
+    offer = {"price": low, "until": until, "checked": True}
+    assert other.post(f"{one}/offer", json=offer).status_code == 401
+    assert mine.post(f"{one}/offer", json={**offer, "checked": False}).status_code == 422
+    assert mine.post(f"{one}/offer", json={**offer, "price": "99999"}).status_code == 422
+    assert mine.post(f"{one}/offer", json=offer).json()["offer"]["price"].startswith(low)
+    assert [i["id"] for i in mine.get(f"{good}/products", params={"view": "offers"}).json()["items"]] == [item["id"]]
+
+    details = {k: item[k] for k in ("name", "brand", "pack_size", "sold_by", "category_id", "mrp", "is_active")}
+    assert mine.put(one, json={**details, "mrp": "1"}).status_code == 422  # below the live offer
+    assert mine.delete(f"{one}/offer").json()["offer"] is None
+    saved = mine.put(one, json={**details, "name": "SUGAR FINE", "is_active": False}).json()
+    assert saved["name"] == "SUGAR FINE" and saved["is_active"] is False
+    assert mine.get(f"{good}/products", params={"view": "hidden"}).json()["items"][0]["id"] == item["id"]
+
+
+def test_the_chat_offers_the_page_to_the_owner_alone(monkeypatch):
+    monkeypatch.setattr(web, "public_url", lambda: "https://shop.example")
+    reply = manage.reply(1, "wa-1")
+    assert kapso.message_for(reply)[1]["action"]["parameters"]["display_text"] == "Manage store"
+    monkeypatch.setenv("TELEGRAM_OWNER_ID", "7")
+    monkeypatch.setenv("TELEGRAM_POSTER_IDS", "8")
+    monkeypatch.setattr(telegram, "_bot", "poster")
+    monkeypatch.setenv("TELEGRAM_OWNER_EMAIL", "owner@t.local")
+    assert telegram.answer(1, 7, "manage")[0]["url"].startswith("https://shop.example/o/")
+    assert "Only the store owner" in telegram.answer(1, 8, "manage")[0]["text"]
+
+
+def test_the_owner_receives_and_handles_orders(owner, monkeypatch):
+    do_import(owner)
+    monkeypatch.setenv("WHATSAPP_OWNER_EMAIL", "owner@t.local")
+    told = []
+    monkeypatch.setattr(feedback, "tell_owner", told.append)
+    with Session() as db:
+        store = db.scalar(select(User.store_id).where(User.email == "owner@t.local"))
+    service._chats.clear()
+    for words in ("sugar", "1", "place", "Ravi", "confirm"):
+        say(owner, words)
+    assert told[0].startswith("New order #") and "Ravi" in told[0]
+
+    mine, good = browser(), f"/o/{manage.token(store, 'wa-1')}"
+    assert browser().get(f"{good}/orders").status_code == 401
+    assert mine.post(f"{good}/open").status_code == 204
+    order = mine.get(f"{good}/orders").json()["waiting"][0]
+    change = f"{good}/orders/{order['id']}/status"
+    assert browser().post(change, json={"status": "accepted"}).status_code == 401
+    assert mine.post(change, json={"status": "collected"}).status_code == 409  # not ready yet
+    for status in ("accepted", "ready", "collected"):
+        assert mine.post(change, json={"status": status}).status_code == 200
+    found = mine.get(f"{good}/orders").json()
+    assert not found["waiting"] and found["done"][0]["status"] == "collected"

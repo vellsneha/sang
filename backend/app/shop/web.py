@@ -39,7 +39,7 @@ from app.db.core import Session
 from app.db.models_core import Category, Order, Product, Store
 from app.db.models_marketing import Offer
 from app.marketing.render import money
-from app.shop import feedback
+from app.shop import feedback, stock
 from app.shop import service as shop
 
 log = logging.getLogger("uvicorn.error")
@@ -88,9 +88,9 @@ def _cookie(store_id: int, customer: str) -> str:
     return "device-" + hashlib.sha256(f"{store_id}:{customer}".encode()).hexdigest()[:16]
 
 
-def _telegram_says(data: str, customer: str) -> bool:
+def _telegram_says(data: str, customer: str, bot: str = "TELEGRAM_SHOP_BOT_TOKEN") -> bool:
     """Whether Telegram vouches that the person who opened the page is this customer."""
-    bot_token = os.environ.get("TELEGRAM_SHOP_BOT_TOKEN", "")
+    bot_token = os.environ.get(bot, "")
     if not (data and bot_token and customer.startswith(("tg-", "test-tg-"))):
         return False
     fields = dict(parse_qsl(data, keep_blank_values=True))
@@ -217,13 +217,14 @@ def front(value: str, request: Request, response: Response):
     with Session() as db:
         rows = db.execute(select(Category.id, Category.name, func.count(Product.id))
                           .join(Product, Product.category_id == Category.id)
-                          .where(Category.store_id == store_id, Category.name != "Uncategorised", Product.is_active)
+                          .where(Category.store_id == store_id, Category.name != "Uncategorised",
+                                 *stock.on_sale(store_id))
                           .group_by(Category.id)
                           .order_by(func.count(Product.id).filter(Product.sales_rank <= 500).desc(),
                                     Category.name)).all()
         # Each category's tile shows its best seller that has a photo.
         pictures = dict(db.execute(select(Product.category_id, Product.id)
-                                   .where(Product.store_id == store_id, Product.is_active, Product.image_file != "")
+                                   .where(*stock.on_sale(store_id), Product.image_file != "")
                                    .ext(distinct_on(Product.category_id))
                                    .order_by(Product.category_id, Product.sales_rank.asc().nulls_last(),
                                              Product.id)).all())
@@ -231,7 +232,8 @@ def front(value: str, request: Request, response: Response):
         order = waiting and {"id": waiting.id, "items": [
             f"{li.name} {li.qty.normalize():f} kg" if li.unit == "kg" else f"{li.name} × {li.qty.normalize():f}"
             for li in waiting.lines]}
-        return {"store": db.get(Store, store_id).name, "name": shop._chat(db, store_id, customer)["name"],
+        return {"store": db.get(Store, store_id).name, "notice": stock.notice(),
+                "name": shop._chat(db, store_id, customer)["name"],
                 "order": order,
                 "categories": [{"id": i, "name": name, "image": pictures.get(i, 0)} for i, name, _ in rows]}
 
@@ -277,7 +279,7 @@ def _card(db, product: Product) -> dict:
 def products(value: str, response: Response, category: int = 0, q: str = "", offers: bool = False, start: int = 0):
     store_id, _ = _who(value)
     response.headers.update(HEADERS)
-    wanted = [Product.store_id == store_id, Product.is_active, Product.mrp > 0]
+    wanted = [*stock.on_sale(store_id), Product.mrp > 0]
     if category:
         wanted.append(Product.category_id == category)
     for word in re.findall(r"[a-z0-9]+", q.lower())[:6]:
@@ -301,10 +303,18 @@ def products(value: str, response: Response, category: int = 0, q: str = "", off
 def image(value: str, product_id: int):
     store_id, _ = _who(value)
     with Session() as db:
+        # Not limited: past orders keep their pictures.
         product = db.get(Product, product_id)
         if not product or product.store_id != store_id or not product.is_active or not product.image_file:
             raise HTTPException(404)
-        source = config.VAR_DIR / "images" / product.image_file
+        return thumbnail(product)
+
+
+def thumbnail(product: Product) -> FileResponse:
+    """A small copy of the product's photo, made once."""
+    if not product.image_file:
+        raise HTTPException(404)
+    source = config.VAR_DIR / "images" / product.image_file
     if not source.exists():
         raise HTTPException(404)
     small = config.VAR_DIR / "thumbs" / f"{source.stem}-{int(source.stat().st_mtime)}.jpg"
@@ -395,11 +405,10 @@ def order(value: str, basket: Basket, request: Request, response: Response):
     with Session() as db:
         cart, lines = {}, []
         for line in basket.items:
-            product = db.get(Product, line.id)
+            product = stock.sold(db, store_id, line.id)
             try:
                 qty = Decimal(line.qty)
-                usable = (product and product.store_id == store_id and product.is_active and qty.is_finite()
-                          and shop._valid(product, qty))
+                usable = product and qty.is_finite() and shop._valid(product, qty)
             except InvalidOperation:
                 usable = False
             if not usable:
@@ -419,9 +428,13 @@ def order(value: str, basket: Basket, request: Request, response: Response):
 
 
 def main() -> None:
+    from app.shop import manage  # the owner's pages; it builds on this module
+
+    app.include_router(manage.router)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     # The address holds the token, so requests are not logged.
-    uvicorn.run(app, host="127.0.0.1", port=PORT, access_log=False)
+    # Inside a container it must listen beyond itself; the server's web proxy is still the only way in.
+    uvicorn.run(app, host=os.environ.get("SHOP_HOST", "127.0.0.1"), port=PORT, access_log=False)
 
 
 if __name__ == "__main__":

@@ -4,8 +4,9 @@
     python -m app.bot.telegram shop     the customers' shop chat
 
 They ask Telegram for new messages, so nothing on this machine is exposed to the
-internet. The poster bot answers the owner and those in TELEGRAM_POSTER_IDS. The shop bot answers the owner
-(orders marked as test), and others only when TELEGRAM_OPEN_SHOP=true."""
+internet. The poster bot answers the owner and those in TELEGRAM_POSTER_IDS, and others only when
+TELEGRAM_OPEN_POSTER=true, each in a demo store of their own. The shop bot answers the owner (orders marked as
+test), and others only when TELEGRAM_OPEN_SHOP=true."""
 
 import json
 import logging
@@ -22,17 +23,18 @@ from pathlib import Path
 import certifi
 from sqlalchemy import select
 
-from app.bot import service
+from app.bot import demo, service
 from app.core.config import VAR_DIR
 from app.db.core import Session
 from app.db.models_core import User
+from app.shop import manage, web
 from app.shop import service as shop
-from app.shop import web
 
 log = logging.getLogger("sang.telegram")
 TOKENS = {"poster": "TELEGRAM_BOT_TOKEN", "shop": "TELEGRAM_SHOP_BOT_TOKEN"}
 _bot = "poster"  # which of the two this process runs
-WELCOME = "Poster maker. Send an item and price, such as: sugar 1kg 50\nReply to a poster to change it."
+WELCOME = ("Poster maker. Send an item and price, such as: sugar 1kg 50\n"
+           "Reply to a poster to change it. Send manage to update products.")
 
 
 def _token(bot: str = "") -> str:
@@ -75,7 +77,7 @@ def _send(chat: int, reply: dict) -> None:
         return
     message = {"chat_id": chat, "text": reply["text"]}
     if kind == "link":  # opens as a panel inside Telegram
-        button = {"text": "Open shop", "web_app": {"url": reply["url"]}}
+        button = {"text": reply.get("button", "Open shop"), "web_app": {"url": reply["url"]}}
         _call("sendMessage", {**message, "reply_markup": {"inline_keyboard": [[button]]}})
         return
     buttons = [[{"text": b["title"], "callback_data": b["id"]}] for b in reply.get("buttons", [])]
@@ -104,7 +106,8 @@ def answer(chat: int, person: int, text: str = "", voice: dict | None = None, re
     if not owner_id:
         return [service.text(f"Your Telegram ID is {person}. Put TELEGRAM_OWNER_ID={person} in .env and restart.")]
     is_owner = str(person) == owner_id
-    opened = _bot == "shop" and os.environ.get("TELEGRAM_OPEN_SHOP", "").strip().lower() == "true"
+    switch = "TELEGRAM_OPEN_SHOP" if _bot == "shop" else "TELEGRAM_OPEN_POSTER"
+    opened = os.environ.get(switch, "").strip().lower() == "true"
     helper = _bot == "poster" and str(person) in re.split(r"[,\s]+", os.environ.get("TELEGRAM_POSTER_IDS", ""))
     if not (is_owner or opened or helper):
         return [service.text(f"Sorry, this is not open to you yet. Your Telegram ID is {person}.")]
@@ -117,13 +120,26 @@ def answer(chat: int, person: int, text: str = "", voice: dict | None = None, re
             log.error("No active owner account")
             return []
         if _bot == "poster":
+            visiting = not (is_owner or helper)  # the public demo
+            if visiting:
+                user = demo.visitor(db, f"tg-{person}", user.store_id)
+                if start or command.lstrip("/") in ("items", "help", "hi", "hello"):
+                    return [service.text(demo.welcome(db, user.store_id))]
             if start:
-                return [service.text(WELCOME)]
+                return [service.text(WELCOME), *([manage.reply(user.store_id, f"tg-{person}")] if is_owner else [])]
+            if command.lstrip("/") in manage.COMMANDS:
+                if not is_owner:  # a helper may make posters, not change the store
+                    return [service.text("Only the store owner can update products.")]
+                return [manage.reply(user.store_id, f"tg-{person}")]
             who = {"user_id": user.id, "store_id": user.store_id, "role": "owner", "person": f"tg-{person}"}
             reply_to = service.sent_file(f"tg:{chat}:{replied_to}")
-            if voice:
-                return _poster_voice(db, who, voice, reply_to)
-            return service.handle(db, who, text[:300], reply_to)
+            if visiting:
+                who["demo"] = True
+            replies = (_poster_voice(db, who, voice, reply_to) if voice
+                       else service.handle(db, who, text[:300], reply_to))
+            if visiting and any(r.get("text", "").startswith("I could not find") for r in replies):
+                replies = [*replies, service.text(demo.NOTICE)]
+            return replies
         customer = f"test-tg-{person}" if is_owner else f"tg-{person}"
         if voice:
             if voice.get("duration", 0) > 30 or not shop.ai.voice_available():

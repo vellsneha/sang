@@ -589,6 +589,7 @@ function lock(chat) {
 ask("/open", {}).then(() => get("/shop")).then(data => {
   waitingOrder = data.order; categories = data.categories; customer = data.name || "";
   $("store").textContent = data.store; document.title = data.store;
+  if (data.notice) $("sub").textContent = data.notice;
   // A reload lands on the home screen.
   history.replaceState({screen: "home"}, "");
   waiting(); tiles(); bar(); load(); offers();

@@ -106,9 +106,17 @@ def test_heading_words_and_background_edits(owner, monkeypatch):
     wish = {"changes": ["headline", "background"], "headline": "Christmas Sale", "theme": "", "language": "",
             "design": "stars", "price": None}
     monkeypatch.setattr(ai, "edit", lambda m, c: wish)
-    monkeypatch.setattr(images, "generate", lambda body: (_ for _ in ()).throw(AssertionError("spent")))
+    made = []
+    picture = io.BytesIO()
+    Image.new("RGB", (90, 160), "green").save(picture, "PNG")
+    monkeypatch.setattr(images, "generate", lambda body: made.append(body) or (picture.getvalue(), "png"))
     replies = say(owner, "call it christmas sale with stars behind")
-    assert "Christmas Sale" in replies[0]["text"] and "Reply YES" in replies[-1]["text"]  # nothing spent yet
+    assert "Christmas Sale" in replies[0]["text"] and "new background" in replies[0]["text"]
+    assert [r["type"] for r in replies] == ["text", "image", "sticker"]  # drawn once, without asking
+    assert len(made) == 1
+    wish.update(changes=["background"], headline="", design="")  # no look described
+    assert [r["type"] for r in say(owner, "new background please")] == ["text", "image", "sticker"]
+    assert len(made) == 2
 
 
 def test_changes_go_to_the_poster_being_made_not_the_previous_one(owner):

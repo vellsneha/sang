@@ -5,8 +5,11 @@ from pathlib import Path
 from app.core.config import ROOT  # loads .env
 
 # Point everything at the throwaway database and folder before connections exist.
+# A second run at the same time needs its own, named in SANG_TEST_DB.
+TEST_DB = os.environ.get("SANG_TEST_DB", "sang_test")
+assert TEST_DB.startswith("sang_test")
 for name in ("CORE", "MARKETING"):
-    os.environ[f"{name}_DATABASE_URL"] = os.environ[f"{name}_DATABASE_URL"].rsplit("/", 1)[0] + "/sang_test"
+    os.environ[f"{name}_DATABASE_URL"] = os.environ[f"{name}_DATABASE_URL"].rsplit("/", 1)[0] + "/" + TEST_DB
 _var = tempfile.TemporaryDirectory()
 
 import app.core.config as config
@@ -15,6 +18,8 @@ config.VAR_DIR = Path(_var.name)
 
 os.environ["GEMINI_API_KEY"] = os.environ["SARVAM_API_KEY"] = ""  # tests never call out
 os.environ["TELEGRAM_OWNER_ID"] = ""  # nor message the real owner
+os.environ["TELEGRAM_OPEN_SHOP"] = os.environ["TELEGRAM_OPEN_POSTER"] = ""  # a public demo's switches, off
+os.environ["SHOP_ITEMS_LIMIT"] = ""
 
 import pytest
 from alembic import command
@@ -30,7 +35,7 @@ from app.db.models_core import Store, User
 from app.main import app
 from app.shop import service as shop
 
-assert engine.url.database == "sang_test"
+assert engine.url.database == TEST_DB
 
 
 @pytest.fixture(scope="session", autouse=True)
