@@ -277,7 +277,7 @@ export function createAisle(host: HTMLElement, onReady: () => void, onSettled: (
     });
   });
 
-  addEntrance(scene);
+  const drive = addEntrance(scene);
 
   // A soft shadow where each shelf unit meets the floor.
   const contact = flat({
@@ -300,21 +300,24 @@ export function createAisle(host: HTMLElement, onReady: () => void, onSettled: (
   const aim = new THREE.Vector2(), now = new THREE.Vector2();
   // The opening move: a short, quick settle from just below the marigold garlands.
   const HOLD = 100, GLIDE = 2000;
-  let frame = 0, shown = false, settled = false, started = 0;
-  function draw() {
+  let frame = 0, shown = false, settled = false, started = 0, drawn = 0;
+  function draw(at: number) {
     frame = 0;
     if (shown && settled && scrollY >= host.clientHeight) return; // the page covers the store
+    // once only the traffic is moving, thirty pictures a second is plenty
+    if (settled && now.distanceTo(aim) <= 0.001 && performance.now() - started > HOLD + GLIDE && at - drawn < 32) return redraw();
+    drawn = at;
     now.lerp(aim, 0.06);
     const t = still.matches ? 1 : shown ? THREE.MathUtils.clamp((performance.now() - started - HOLD) / GLIDE, 0, 1) : 0;
     const up = (1 - t) ** 4; // 1 at the start, 0 once there, slowing into place
     // A little higher and closer, then down and back.
     camera.position.set(now.x * 0.25, EYE - now.y * 0.12 + up * 0.4, -up * 0.6);
+    if (shown && !still.matches) drive((performance.now() - started) / 1000);
     renderer.render(scene, camera);
     if (!shown) { shown = true; started = performance.now(); onReady(); }
-    if (t < 1) redraw();
     // the camera has all but stopped well before the end, so the words needn't wait for it
     if (t > 0.6 && !settled) { settled = true; onSettled(); }
-    if (now.distanceTo(aim) > 0.001) redraw(); // draw only while something moves
+    if (!still.matches) redraw(); // the traffic never stops; with reduced motion the picture stays still
   }
   function redraw() { frame ||= requestAnimationFrame(draw); }
 
@@ -339,11 +342,13 @@ export function createAisle(host: HTMLElement, onReady: () => void, onSettled: (
   const observer = new ResizeObserver(resize);
   observer.observe(host);
   addEventListener("pointermove", move); // on the window, so the chat doesn’t block it
+  addEventListener("scroll", redraw, { passive: true }); // start again when the store comes back into view
   resize();
 
   return () => {
     observer.disconnect();
     removeEventListener("pointermove", move);
+    removeEventListener("scroll", redraw);
     cancelAnimationFrame(frame);
     scene.traverse(o => {
       const mesh = o as THREE.Mesh;

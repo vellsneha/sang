@@ -85,6 +85,7 @@ function rangoli() {
   });
 }
 
+/** Returns a function that moves the traffic to where it is after so many seconds. */
 export function addEntrance(scene: THREE.Scene) {
   const lambert = (color: string, emissive = "#000000") => new THREE.MeshLambertMaterial({ color, emissive });
   // Outdoors is lit by the sun, so it ignores the shop's lights and haze.
@@ -121,28 +122,57 @@ export function addEntrance(scene: THREE.Scene) {
   flatOnFloor(20, 3.4, sun({ color: "#46423d" }), 0.006, DOOR - 4.2);
   box(HALF * 2, 0.04, 0.5, sun({ color: "#b4a68d" }), 0, 0.02, DOOR - 0.15); // threshold
 
-  // an auto rickshaw waiting outside
-  const auto = new THREE.Group();
-  const part = (w: number, h: number, d: number, color: string, x: number, y: number, z = 0, round = 0.1) => {
+  // traffic: two autos and a scooter, each built facing left
+  const block = (to: THREE.Group, w: number, h: number, d: number, color: string, x: number, y: number, z = 0, round = 0.1) => {
     const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, round), sun({ color }));
     mesh.position.set(x, y, z);
-    auto.add(mesh);
+    to.add(mesh);
   };
-  part(2.1, 0.62, 1.1, "#2f7d46", 0, 0.62);
-  part(1.75, 0.26, 1.12, "#f2bd22", 0.12, 1.77);
-  part(0.55, 0.3, 1.0, "#2f7d46", -0.95, 0.98);
-  part(0.09, 0.75, 1.05, "#f2bd22", 0.95, 1.28, 0, 0.03);
-  part(0.07, 0.75, 1.05, "#24201c", -0.62, 1.28, 0, 0.02);
-  part(0.65, 0.4, 0.95, "#3a2c22", 0.45, 1.08);
-  for (const x of [-0.78, 0.65]) {
-    const tyre = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 1.16, 20).rotateX(Math.PI / 2), sun({ color: "#1f1c1a" }));
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.18, 12).rotateX(Math.PI / 2), sun({ color: "#b9b4aa" }));
-    tyre.position.set(x, 0.28, 0);
-    hub.position.copy(tyre.position);
-    auto.add(tyre, hub);
+  const wheel = (to: THREE.Group, x: number, radius: number, width: number) => {
+    for (const [r, w, color] of [[radius, width, "#1f1c1a"], [radius * 0.37, width + 0.02, "#b9b4aa"]] as const) {
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 20).rotateX(Math.PI / 2), sun({ color }));
+      mesh.position.set(x, radius + 0.01, 0);
+      to.add(mesh);
+    }
+  };
+  const rickshaw = (body: string, roof: string) => {
+    const g = new THREE.Group();
+    block(g, 2.1, 0.62, 1.1, body, 0, 0.62);
+    block(g, 1.75, 0.26, 1.12, roof, 0.12, 1.77);
+    block(g, 0.55, 0.3, 1.0, body, -0.95, 0.98);
+    block(g, 0.09, 0.75, 1.05, roof, 0.95, 1.28, 0, 0.03);
+    block(g, 0.07, 0.75, 1.05, "#24201c", -0.62, 1.28, 0, 0.02);
+    block(g, 0.65, 0.4, 0.95, "#3a2c22", 0.45, 1.08);
+    for (const x of [-0.78, 0.65]) wheel(g, x, 0.27, 1.16);
+    return g;
+  };
+  const scooter = () => {
+    const g = new THREE.Group();
+    block(g, 0.75, 0.32, 0.3, "#b9573a", 0.18, 0.52);   // body
+    block(g, 0.14, 0.7, 0.3, "#b9573a", -0.45, 0.66);   // front shield
+    block(g, 0.5, 0.1, 0.26, "#24201c", 0.24, 0.73, 0, 0.04); // seat
+    block(g, 0.34, 0.6, 0.34, "#3d5a80", 0.12, 1.08);   // rider
+    block(g, 0.4, 0.14, 0.3, "#2b2f3a", -0.08, 0.8, 0, 0.05);
+    block(g, 0.3, 0.3, 0.3, "#f2bd22", 0.08, 1.54, 0, 0.14); // helmet
+    for (const x of [-0.48, 0.48]) wheel(g, x, 0.2, 0.14);
+    return g;
+  };
+  // where each one starts, how fast it goes (negative: leftwards) and which lane it keeps to
+  const traffic = [
+    { model: rickshaw("#2f7d46", "#f2bd22"), from: 0.75, speed: -0.8, z: DOOR - 3.3 },
+    { model: scooter(), from: -2.6, speed: 1.5, z: DOOR - 4.9 },
+    { model: rickshaw("#3d5a80", "#f0ddb4"), from: 4.6, speed: 0.95, z: DOOR - 5.0 },
+  ];
+  for (const v of traffic) {
+    if (v.speed > 0) v.model.rotation.y = Math.PI;
+    scene.add(v.model);
   }
-  auto.position.set(0.75, 0, DOOR - 3.6);
-  scene.add(auto);
+  // Each leaves one side of the doorway and, unseen behind the wall, comes round again.
+  const ROAD = 11;
+  const drive = (seconds: number) => {
+    for (const v of traffic) v.model.position.set(THREE.MathUtils.euclideanModulo(v.from + v.speed * seconds + ROAD / 2, ROAD) - ROAD / 2, 0, v.z);
+  };
+  drive(0);
 
   // rangoli inside the door, and daylight falling on the floor
   flatOnFloor(2, 2, new THREE.MeshBasicMaterial({ map: rangoli(), transparent: true, depthWrite: false }), 0.008, DOOR + 1.5);
@@ -154,4 +184,5 @@ export function addEntrance(scene: THREE.Scene) {
     c.fillRect(0, 0, 8, 128);
   });
   flatOnFloor(HALF * 2, 4, new THREE.MeshBasicMaterial({ map: spill, transparent: true, depthWrite: false }), 0.01, DOOR + 2);
+  return drive;
 }

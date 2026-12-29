@@ -1,4 +1,4 @@
-/** How the store is lit: soft cast shadows, warm lamps and daylight from the door. Nothing here moves. */
+/** How the store is lit: soft cast shadows, warm lamps and daylight from the door. Shadows are worked out once. */
 import * as THREE from "three";
 import { canvasTexture } from "./textures";
 import { DOOR } from "./entrance";
