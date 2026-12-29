@@ -300,24 +300,27 @@ export function createAisle(host: HTMLElement, onReady: () => void, onSettled: (
   const aim = new THREE.Vector2(), now = new THREE.Vector2();
   // The opening move: a short, quick settle from just below the marigold garlands.
   const HOLD = 100, GLIDE = 2000;
-  let frame = 0, shown = false, settled = false, started = 0, drawn = 0;
+  let frame = 0, shown = false, settled = false, started = 0, drawn = 0, stale = true; // stale: the canvas was cleared and must be drawn again
   function draw(at: number) {
     frame = 0;
     if (shown && settled && scrollY >= host.clientHeight) return; // the page covers the store
-    // once only the traffic is moving, thirty pictures a second is plenty
-    if (settled && now.distanceTo(aim) <= 0.001 && performance.now() - started > HOLD + GLIDE && at - drawn < 32) return redraw();
+    // once only the traffic can move, thirty times a second is plenty
+    const idle = settled && now.distanceTo(aim) <= 0.001 && performance.now() - started > HOLD + GLIDE;
+    if (idle && at - drawn < 32) return redraw();
     drawn = at;
     now.lerp(aim, 0.06);
     const t = still.matches ? 1 : shown ? THREE.MathUtils.clamp((performance.now() - started - HOLD) / GLIDE, 0, 1) : 0;
     const up = (1 - t) ** 4; // 1 at the start, 0 once there, slowing into place
     // A little higher and closer, then down and back.
     camera.position.set(now.x * 0.25, EYE - now.y * 0.12 + up * 0.4, -up * 0.6);
-    if (shown && !still.matches) drive((performance.now() - started) / 1000);
+    const traffic = !still.matches && drive(shown ? (performance.now() - started) / 1000 : 0);
+    if (idle && !traffic && !stale && !still.matches) return redraw(); // an empty street: nothing to draw
+    stale = false;
     renderer.render(scene, camera);
     if (!shown) { shown = true; started = performance.now(); onReady(); }
     // the camera has all but stopped well before the end, so the words needn't wait for it
     if (t > 0.6 && !settled) { settled = true; onSettled(); }
-    if (!still.matches) redraw(); // the traffic never stops; with reduced motion the picture stays still
+    if (!still.matches) redraw(); // keep an eye on the traffic; with reduced motion the picture stays still
   }
   function redraw() { frame ||= requestAnimationFrame(draw); }
 
@@ -327,6 +330,7 @@ export function createAisle(host: HTMLElement, onReady: () => void, onSettled: (
     // sharp on small screens, but never more than about two million pixels to light
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5, Math.sqrt(2e6 / (w * h))));
     renderer.setSize(w, h);
+    stale = true;
     camera.aspect = w / h;
     // 80° across on wide screens; on tall screens keep the height and crop the sides.
     camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(0.839 / Math.max(camera.aspect, 1.1)));

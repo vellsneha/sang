@@ -85,7 +85,7 @@ function rangoli() {
   });
 }
 
-/** Returns a function that moves the traffic to where it is after so many seconds. */
+/** Returns a function that puts the traffic where it is after so many seconds. */
 export function addEntrance(scene: THREE.Scene) {
   const lambert = (color: string, emissive = "#000000") => new THREE.MeshLambertMaterial({ color, emissive });
   // Outdoors is lit by the sun, so it ignores the shop's lights and haze.
@@ -157,22 +157,39 @@ export function addEntrance(scene: THREE.Scene) {
     for (const x of [-0.48, 0.48]) wheel(g, x, 0.2, 0.14);
     return g;
   };
-  // where each one starts, how fast it goes (negative: leftwards) and which lane it keeps to
+  // how fast each goes (negative: leftwards) and which lane it keeps to
   const traffic = [
-    { model: rickshaw("#2f7d46", "#f2bd22"), from: 0.75, speed: -0.8, z: DOOR - 3.3 },
-    { model: scooter(), from: -2.6, speed: 1.5, z: DOOR - 4.9 },
-    { model: rickshaw("#3d5a80", "#f0ddb4"), from: 4.6, speed: 0.95, z: DOOR - 5.0 },
+    { model: rickshaw("#2f7d46", "#f2bd22"), speed: -1.1, z: DOOR - 3.3 },
+    { model: scooter(), speed: 1.6, z: DOOR - 4.9 },
+    { model: rickshaw("#3d5a80", "#f0ddb4"), speed: 1.2, z: DOOR - 5.0 },
   ];
   for (const v of traffic) {
     if (v.speed > 0) v.model.rotation.y = Math.PI;
+    v.model.position.set(0.75, 0, v.z);
     scene.add(v.model);
   }
-  // Each leaves one side of the doorway and, unseen behind the wall, comes round again.
-  const ROAD = 11;
+  // Where the traffic does not move, one auto waits outside.
+  for (const v of traffic.slice(1)) v.model.visible = false;
+
+  // Now and then one passes, never two at once, so the street doesn't compete with the words and the chat.
+  const FIRST = 6, EVERY = 16; // seconds
+  const REACH = 3.4;           // out of sight this far either side of the middle
+  let passing = false;
+  /** Returns whether the picture changed. */
   const drive = (seconds: number) => {
-    for (const v of traffic) v.model.position.set(THREE.MathUtils.euclideanModulo(v.from + v.speed * seconds + ROAD / 2, ROAD) - ROAD / 2, 0, v.z);
+    const since = seconds - FIRST, turn = Math.floor(since / EVERY);
+    let seen = false;
+    traffic.forEach((v, i) => {
+      const along = (since - turn * EVERY) * Math.abs(v.speed) - REACH;
+      v.model.visible = turn >= 0 && i === turn % traffic.length && along < REACH;
+      if (!v.model.visible) return;
+      v.model.position.x = Math.sign(v.speed) * along;
+      seen = true;
+    });
+    const changed = seen || passing;
+    passing = seen;
+    return changed;
   };
-  drive(0);
 
   // rangoli inside the door, and daylight falling on the floor
   flatOnFloor(2, 2, new THREE.MeshBasicMaterial({ map: rangoli(), transparent: true, depthWrite: false }), 0.008, DOOR + 1.5);
