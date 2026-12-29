@@ -334,7 +334,8 @@ export function createAisle(host: HTMLElement, onReady: () => void, onSettled: (
     camera.aspect = w / h;
     // 80° across on wide screens; on tall screens keep the height and crop the sides.
     camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(0.839 / Math.max(camera.aspect, 1.1)));
-    camera.setViewOffset(w, h, 0, h * 0.03, w, h);
+    // on tall screens the words are on top, so the far door sits lower, clear of them
+    camera.setViewOffset(w, h, 0, h * (camera.aspect < 0.8 ? -0.08 : 0.03), w, h);
     redraw();
   }
   function move(e: PointerEvent) {

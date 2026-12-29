@@ -63,6 +63,10 @@
 .voice small { color: #5c6662; font-size: 0.75rem; }
 .thread .voice p { max-width: none; margin: 0.2rem 0 0; padding: 0; font-size: 0.82rem; color: #46544e; }
 
+/* on phones and narrow screens the chat stands on its own, below the store */
+@media (max-width: 61.99rem) {
+  .chat { top: calc(100% + 0.75rem); bottom: auto; width: min(24rem, 100%); height: 25rem; border-color: #e3e1d8; }
+}
 @media (min-width: 62rem) {
   .chat { left: auto; right: max(1.5rem, calc((100% - 72rem) / 2)); bottom: auto; top: 50%; translate: 0 -50%; height: min(29rem, 100% - 3rem); }
 }
