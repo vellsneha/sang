@@ -10,6 +10,23 @@ import s from "./nav.module.css";
 
 const LINKS = [["about", "How it works"], ["how", "Online shopping"], ["offers", "Marketing"], ["questions", "Questions"]] as const;
 
+/** "Sang" lettered like Hindi writing: English letters hanging from one headline stroke. */
+export function Name() {
+  return (
+    <span>
+      <svg className={s.name} viewBox="0 0 186 100" role="img" aria-label="Sang" fill="none" stroke="currentColor" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round">
+        <path strokeLinecap="square" d="M7 14H180" />
+        <path d="M41 31C35 20 10 20 10 35C10 48 41 45 41 58C41 74 14 76 7 63" />
+        {/* no stem rises to the line, or a would read as d and n as h; the a has its two-storey shape */}
+        <path d="M58 29C66 20 83 21 83 39V70M83 47C70 40 55 46 55 58C55 74 76 74 83 61" />
+        <path d="M105 27V70M105 40C110 20 132 20 132 43V70" />
+        <path d="M175 27V81C175 97 157 98 149 89M175 37C164 19 148 27 148 47C148 72 168 74 175 60" />
+      </svg>{" "}
+      AI
+    </span>
+  );
+}
+
 export const Mark = () => <Image className={s.mark} src={logo} alt="" sizes="6rem" />;
 
 export function Nav() {
@@ -60,7 +77,7 @@ export function Nav() {
   return (
     <header className={s.wrap}>
       <div className={s.bar}>
-        <a className={s.brand} href="#top" onClick={close}><Mark /><span><span lang="hi">संग</span> AI</span></a>
+        <a className={s.brand} href="#top" onClick={close}><Mark /><Name /></a>
         <nav className={s.links} aria-label="Main">
           <span ref={marker} className={s.marker} aria-hidden="true" />
           <ul ref={list}>{links}</ul>

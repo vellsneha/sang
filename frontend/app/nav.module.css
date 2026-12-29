@@ -14,6 +14,8 @@
 .actions { justify-self: end; display: flex; align-items: center; gap: 1.5rem; }
 .plain { display: none; transition: color 0.2s; }
 .plain:hover { color: var(--teal); }
+/* the drawn name: its letters stand on the same line as "AI", the tail of the g below it */
+.name { display: inline; height: 1.75rem; width: auto; vertical-align: -0.44rem; }
 .book { display: inline-flex; justify-content: center; padding: 0.7rem 1.4rem; border-radius: 0.75rem; background: var(--deep); color: #fff; font-weight: 500; transition: background 0.25s; }
 .book:hover { background: var(--teal); }
 .toggle { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 0.75rem; background: #f4f4f1; cursor: pointer; }

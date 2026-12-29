@@ -7,7 +7,7 @@ import { Motion } from "./motion";
 import { Nav } from "./nav";
 import { Story } from "./story/story";
 
-export const metadata = { title: "संग AI" };
+export const metadata = { title: "Sang AI" };
 
 /* one family, drawn to match across English, Hindi and Telugu */
 const latin = Anek_Latin({ subsets: ["latin"], variable: "--latin" });

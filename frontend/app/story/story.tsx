@@ -3,7 +3,7 @@ import Image from "next/image";
 import { Check, MessageCircle, Mic, PhoneCall, Play } from "lucide-react";
 import type { CSSProperties } from "react";
 import { phone, whatsapp } from "../contact";
-import { Mark } from "../nav";
+import { Mark, Name } from "../nav";
 import { Confetti } from "./confetti";
 import { Posters } from "./posters";
 import s from "./story.module.css";
@@ -185,7 +185,7 @@ export function Story() {
           </div>
         </div>
         <div className={s.foot}>
-          <a className={s.brand} href="#top"><Mark /><span><span lang="hi">संग</span> AI</span></a>
+          <a className={s.brand} href="#top"><Mark /><Name /></a>
           <nav aria-label="Footer">
             <a href="#about">How it works</a>
             <a href="#how">Online shopping</a>
