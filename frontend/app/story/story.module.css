@@ -60,6 +60,24 @@
 :global(main[data-motion]) .shop:not([data-seen]) svg { transform: scaleY(0); }
 @keyframes unroll { from { transform: scaleY(0); } }
 
+.keep { white-space: nowrap; }
+/* a megaphone: the word is called out from its cone */
+.horn { position: relative; isolation: isolate; display: inline-block; white-space: nowrap; margin: 0 0.06em 0.3em 0.3em; padding: 0.04em 0.4em 0.08em 0.46em; }
+/* the cone, widening towards the mouth */
+.horn::before { content: ""; position: absolute; z-index: -1; inset: -0.02em 0 -0.02em 0; background: var(--turmeric); clip-path: polygon(0 20%, 100% 0, 100% 100%, 0 80%); }
+/* the rim at the wide end */
+.horn::after { content: ""; position: absolute; right: -0.07em; top: -0.07em; bottom: -0.07em; width: 0.14em; border-radius: 1em; background: var(--ink); }
+/* mouthpiece and handle */
+.horn i { position: absolute; right: 100%; top: 28%; bottom: 28%; width: 0.2em; border-radius: 0.08em 0 0 0.08em; background: var(--ink); }
+.horn i::after { content: ""; position: absolute; left: 0.26em; top: 118%; width: 0.14em; height: 0.34em; border-radius: 0 0 0.07em 0.07em; background: var(--ink); rotate: 14deg; }
+/* the call going out */
+.horn svg { position: absolute; left: calc(100% + 0.1em); top: -0.34em; width: 0.5em; height: 0.5em; fill: none; stroke: var(--clay); stroke-width: 3; stroke-linecap: round; transform-origin: 0 100%; }
+.horn[data-seen] { animation: blast 0.9s 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.horn[data-seen] svg { animation: shout 0.5s 0.8s ease-out 3 both; }
+:global(main[data-motion]) .horn:not([data-seen]) { opacity: 0; }
+@keyframes blast { from { opacity: 0; rotate: -7deg; scale: 0.85; } }
+@keyframes shout { from { opacity: 0; scale: 0.4; } }
+
 /* one order seen from both sides: the customer's chat and the owner's order */
 .demoRow { display: grid; gap: 1.25rem; margin-top: 4rem; }
 .side { display: flex; flex-direction: column; margin: 0; padding: 0.75rem; border-radius: 1.5rem; background: #f6f6f3; }

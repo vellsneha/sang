@@ -125,7 +125,19 @@ export function Story() {
 
       <section id="offers" className={`${s.part} ${s.marketing}`} aria-labelledby="offers-title">
         <header data-rise="">
-          <h2 id="offers-title">Your marketing, <mark data-mark="">made easy</mark></h2>
+          <h2 id="offers-title">
+            Your{" "}
+            {/* the comma stays with the word */}
+            <span className={s.keep}>
+            <span className={s.horn} data-mark="">
+              <i aria-hidden="true" />
+              marketing
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 8 2M9 14l12-7M11 21h11" /></svg>
+            </span>
+            ,
+            </span>{" "}
+            made easy
+          </h2>
           <p>No designer and no design app. Posters for your own store and your own offers, ready to send.</p>
         </header>
 
