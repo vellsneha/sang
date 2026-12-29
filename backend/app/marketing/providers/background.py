@@ -49,19 +49,17 @@ def payload(request: BackgroundRequest, design: str = "") -> dict:
     if design:
         occasion = "special offers" if request.style == "clean" else occasion
         motifs = f"{design} themed"
-    prompt = (f"A poster background made by a skilled graphic designer for an Indian {occasion} grocery sale. "
-              "Flat hand-illustrated screen-print style: clean shapes, confident outlines, slight paper grain. "
-              "Very eye-catching, saturated, high-contrast colours, two or three main colours. Balanced, moderate "
-              f"detail: a few large {motifs} elements arranged tastefully around the edges, with open areas of solid "
-              "colour between them; neither bare nor crowded. Not photorealistic, no 3D rendering, no glossy shine, "
-              "no glow, bokeh or sparkles, no intricate filigree. In the middle, one large plain warm cream "
-              "rectangle with a thin frame, completely empty, covering about 82 percent of the width and 86 percent "
-              "of the height, so the decorated border is medium-narrow. Decoration only outside that rectangle. "
-              "No text, no letters, no numbers, no products, "
-              "no logos, no people.")
+    prompt = (f"A premium poster background by an expert advertising designer for an Indian {occasion} grocery sale. "
+              f"Richly crafted, realistic {motifs} with real texture, depth, soft studio light and natural shadows, "
+              "in vivid, harmonious colours. Polished and photographic in feel; not a cartoon, not flat clip art, no "
+              "thick outlines, no glitter or lens flare. Balanced, moderate detail: a few large, beautifully rendered "
+              "elements arranged around the edges, with calm space between them. In the middle, one large plain warm "
+              "cream paper rectangle with a fine frame, completely empty, covering about 76 percent of the width and "
+              "72 percent of the height, centred. Decoration only outside that rectangle. No text, no letters, no "
+              "numbers, no products, no logos, no people.")
     return {"contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"responseModalities": ["IMAGE"],
-                                 "imageConfig": {"aspectRatio": ASPECT[request.format], "imageSize": "1K"}}}
+                                 "imageConfig": {"aspectRatio": ASPECT[request.format], "imageSize": "2K"}}}
 
 
 def generate(body: dict) -> tuple[bytes, str]:

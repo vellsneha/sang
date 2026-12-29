@@ -6,6 +6,7 @@ from pathlib import Path
 from PIL import Image, ImageFilter
 
 STEP = 4
+WIDTH = 768  # frames are measured at this width
 MARGIN = (0.09, 0.06)  # widest border left showing: sides, top and bottom
 BUSY = 0.04  # a strip with more edge pixels than this is decoration or a frame line
 
@@ -13,7 +14,10 @@ BUSY = 0.04  # a strip with more edge pixels than this is decoration or a frame 
 @lru_cache(maxsize=32)
 def _find(path: str) -> tuple[int, int, tuple[int, int, int, int] | None]:
     with Image.open(path) as image:
-        edges = image.convert("L").filter(ImageFilter.FIND_EDGES).point(lambda v: 255 if v > 24 else 0)
+        full = image.size
+        # One size, lightly smoothed, so that paper grain and fine detail do not look like decoration.
+        small = image.convert("L").resize((WIDTH, round(full[1] * WIDTH / full[0]))).filter(ImageFilter.MedianFilter(3))
+    edges = small.filter(ImageFilter.FIND_EDGES).point(lambda v: 255 if v > 24 else 0)
     width, height = edges.size
 
     def clear(box):
@@ -34,10 +38,13 @@ def _find(path: str) -> tuple[int, int, tuple[int, int, int, int] | None]:
         if bottom + STEP <= height and clear((left, bottom, right, bottom + STEP)):
             bottom, grown = bottom + STEP, True
     usable = right - left >= width * 0.5 and bottom - top >= height * 0.4
-    return width, height, (left, top, right, bottom) if usable else None
+    scale = full[0] / width
+    box = tuple(round(v * scale) for v in (left, top, right, bottom))
+    return *full, box if usable else None
 
 
-def content_box(path: Path, canvas: tuple[int, int]) -> tuple[int, int, int, int]:
+def content_box(path: Path, canvas: tuple[int, int],
+                margin: tuple[float, float] = MARGIN) -> tuple[int, int, int, int]:
     """(left, top, width, height) on the poster, after the image is scaled to cover it."""
     width, height, box = _find(str(path))
     if box is None:  # no clear box: keep a plain margin
@@ -47,7 +54,7 @@ def content_box(path: Path, canvas: tuple[int, int]) -> tuple[int, int, int, int
     left, top = max(0, box[0] * scale + dx), max(0, box[1] * scale + dy)
     right, bottom = min(canvas[0], box[2] * scale + dx), min(canvas[1], box[3] * scale + dy)
     # Many frames have a very wide border; content may overlap it down to a medium margin.
-    mx, my = canvas[0] * MARGIN[0], canvas[1] * MARGIN[1]
+    mx, my = canvas[0] * margin[0], canvas[1] * margin[1]
     left, top = min(left, mx), min(top, my)
     right, bottom = max(right, canvas[0] - mx), max(bottom, canvas[1] - my)
     return round(left), round(top), round(right - left), round(bottom - top)
