@@ -39,13 +39,20 @@ const QUESTIONS = [
 export function Story() {
   return (
     <>
+      {/* what Sang does, in three beats; each key phrase takes the shape of the thing it means */}
       <section className={s.say}>
-        <p data-rise="">
-          Your customers order by <mark data-mark="">voice or text</mark>, in their own language.
-          <span className={s.chip} aria-hidden="true"><Image src={ordering} alt="" sizes="6rem" /></span>
-          Sang takes the order, quotes <mark data-mark="">your prices</mark>
-          <span className={s.chip} aria-hidden="true"><Image src={owner} alt="" sizes="6rem" /></span>
-          and makes your <mark data-mark="">posters</mark> too.
+        <p className={s.beat} data-rise="">
+          Sang helps you <span className={s.tag}>market and sell</span> your products.
+        </p>
+        <p className={s.beat} data-rise="">
+          Your customers simply order by <span className={s.bubble}>chat</span> or{" "}
+          <span className={s.voice}>
+            <span className={s.bars} aria-hidden="true">{[45, 80, 100, 60, 90, 50].map((h, i) => <i key={i} style={{ height: `${h}%`, ...turn(i) }} />)}</span>
+            voice
+          </span>, in their own language.
+        </p>
+        <p className={s.beat} data-rise="">
+          You just <span className={s.parcel}>accept and pack</span> the order.
         </p>
       </section>
 
