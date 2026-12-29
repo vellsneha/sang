@@ -60,7 +60,7 @@ export function Nav() {
   return (
     <header className={s.wrap}>
       <div className={s.bar}>
-        <a className={s.brand} href="#top" onClick={close}><Mark />Sang AI</a>
+        <a className={s.brand} href="#top" onClick={close}><Mark /><span><span lang="hi">संग</span> AI</span></a>
         <nav className={s.links} aria-label="Main">
           <span ref={marker} className={s.marker} aria-hidden="true" />
           <ul ref={list}>{links}</ul>

@@ -185,7 +185,7 @@ export function Story() {
           </div>
         </div>
         <div className={s.foot}>
-          <a className={s.brand} href="#top"><Mark />Sang AI</a>
+          <a className={s.brand} href="#top"><Mark /><span><span lang="hi">संग</span> AI</span></a>
           <nav aria-label="Footer">
             <a href="#about">How it works</a>
             <a href="#how">Online shopping</a>
