@@ -41,7 +41,7 @@ export function Aisle({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <div ref={host} className={`absolute inset-0 transition-opacity duration-500 ${visible ? "" : "opacity-0"}`}
+      <div ref={host} className={`absolute inset-0 transition-opacity duration-1000 ease-out ${visible ? "" : "opacity-0"}`}
         role="img" aria-label="A grocery store aisle in the evening, with stocked shelves and the street beyond the door" />
       <div className={`${s.loading} ${visible ? s.done : ""}`} role="status">
         {state === "failed" ? <p>This browser can’t show the 3D store.</p> : (

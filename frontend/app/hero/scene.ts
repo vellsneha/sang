@@ -299,14 +299,14 @@ export function createAisle(host: HTMLElement, onReady: () => void, onSettled: (
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const aim = new THREE.Vector2(), now = new THREE.Vector2();
   // The opening move: a short, quick settle from just below the marigold garlands.
-  const HOLD = 100, GLIDE = 1300;
+  const HOLD = 100, GLIDE = 2000;
   let frame = 0, shown = false, settled = false, started = 0;
   function draw() {
     frame = 0;
     if (shown && settled && scrollY >= host.clientHeight) return; // the page covers the store
     now.lerp(aim, 0.06);
     const t = still.matches ? 1 : shown ? THREE.MathUtils.clamp((performance.now() - started - HOLD) / GLIDE, 0, 1) : 0;
-    const up = (1 + Math.cos(Math.PI * t)) / 2; // 1 at the start, 0 once there, eased
+    const up = (1 - t) ** 4; // 1 at the start, 0 once there, slowing into place
     // A little higher and closer, then down and back.
     camera.position.set(now.x * 0.25, EYE - now.y * 0.12 + up * 0.4, -up * 0.6);
     renderer.render(scene, camera);
