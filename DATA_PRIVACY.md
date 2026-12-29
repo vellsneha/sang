@@ -2,6 +2,7 @@
 
 - **Stays private:** costs, margins, sales and stock figures are never sent to any AI or messaging service.
 - **AI for text:** customer messages are filtered for personal details and prices before being processed.
+- **Owner's poster messages:** sent to Sarvam as typed, including the prices and discounts in them, with the last four messages and the names of the items in hand, so a correction is understood. Phone numbers, e-mail addresses and stated names or addresses are removed first. MRPs, stock and sales figures are not sent.
 - **AI for voice:** voice notes are sent for transcription as they are, so whatever the speaker says is shared.
 - **AI for images:** only a description of the design is sent, never products or prices.
 - **Customer records:** name, phone number, language and orders are kept for each store.
@@ -13,3 +14,4 @@ Filtering is automatic and may not catch everything.
 - **Kapso, if used:** WhatsApp messages and voice notes pass through Kapso.
 - **Shop page, if used:** reached through a public address with a private, expiring link for each customer. A link belongs to the first phone that opens it.
 - **Complaints and feedback:** stored on the store's computer and forwarded to the owner on Telegram. Not sent to AI, except that a spoken one is transcribed by Sarvam.
+- **Owner's product page:** on the same public address as the shop page. It opens only for the owner, from the poster bot.

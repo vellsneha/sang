@@ -47,6 +47,7 @@ def clean():
     shop._chats.clear()  # they point at records that are about to be wiped
     bot._chats.clear()
     bot._last.clear()
+    bot._said.clear()
     with engine.begin() as connection:
         names = ", ".join(f"{t.schema}.{t.name}" for t in metadata.sorted_tables)
         connection.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
