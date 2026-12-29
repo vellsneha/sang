@@ -47,7 +47,7 @@ export function Story() {
   return (
     <>
       {/* what Sang does, in three beats; each key phrase takes the shape of the thing it means */}
-      <section className={s.say}>
+      <section id="about" className={s.say}>
         <p className={s.beat} data-rise="">
           Sang helps you <span className={s.tag}>market and sell</span> your products.
         </p>
@@ -127,14 +127,10 @@ export function Story() {
         <header data-rise="">
           <h2 id="offers-title">
             Your{" "}
-            {/* the comma stays with the word */}
-            <span className={s.keep}>
             <span className={s.horn} data-mark="">
               <i aria-hidden="true" />
               marketing
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 8 2M9 14l12-7M11 21h11" /></svg>
-            </span>
-            ,
             </span>{" "}
             made easy
           </h2>
@@ -189,7 +185,8 @@ export function Story() {
         <div className={s.foot}>
           <a className={s.brand} href="#top"><Mark />Sang AI</a>
           <nav aria-label="Footer">
-            <a href="#how">How it works</a>
+            <a href="#about">How it works</a>
+            <a href="#how">Online shopping</a>
             <a href="#offers">Marketing</a>
             <a href="#questions">Questions</a>
           </nav>

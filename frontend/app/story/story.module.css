@@ -60,7 +60,6 @@
 :global(main[data-motion]) .shop:not([data-seen]) svg { transform: scaleY(0); }
 @keyframes unroll { from { transform: scaleY(0); } }
 
-.keep { white-space: nowrap; }
 /* a megaphone: the word is called out from its cone */
 .horn { position: relative; isolation: isolate; display: inline-block; white-space: nowrap; margin: 0 0.06em 0.3em 0.3em; padding: 0.04em 0.4em 0.08em 0.46em; }
 /* the cone, widening towards the mouth */

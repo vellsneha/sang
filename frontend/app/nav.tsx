@@ -8,7 +8,7 @@ import { whatsapp } from "./contact";
 import logo from "./logo.png";
 import s from "./nav.module.css";
 
-const LINKS = [["how", "How it works"], ["offers", "Marketing"], ["questions", "Questions"]] as const;
+const LINKS = [["about", "How it works"], ["how", "Online shopping"], ["offers", "Marketing"], ["questions", "Questions"]] as const;
 
 export const Mark = () => <Image className={s.mark} src={logo} alt="" sizes="6rem" />;
 
