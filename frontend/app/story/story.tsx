@@ -1,36 +1,36 @@
 /** Everything below the store. */
 import Image from "next/image";
-import { Check, IndianRupee, Languages, Lock, MessageCircle, Mic, PhoneCall, Play, RotateCcw } from "lucide-react";
+import { Check, MessageCircle, Mic, PhoneCall, Play } from "lucide-react";
+import type { CSSProperties } from "react";
+import { phone, whatsapp } from "../contact";
 import { Mark } from "../nav";
 import { Posters } from "./posters";
 import s from "./story.module.css";
 import ordering from "./ordering.webp";
 import owner from "./owner.webp";
-import oldman from "./oldman.webp";
 
-/** The demo number, digits with country code. NEXT_PUBLIC_DEMO_PHONE in frontend/.env.local overrides it. */
-const phone = (process.env.NEXT_PUBLIC_DEMO_PHONE || "+918143939688").replace(/[^\d+]/g, "");
-const whatsapp = `https://wa.me/${phone.replace("+", "")}?text=${encodeURIComponent("Hello! I would like a demo of Sang for my grocery store.")}`;
+/** Its turn among neighbours that rise together. */
+const turn = (i: number) => ({ "--i": i }) as CSSProperties;
 
 /** What a chat app on its own does not do for a store. Each is something the product does today. */
 const MORE = [
-  [Languages, "Talks in their language", "Text in 23 languages and spoken replies in 11, including Hindi, Telugu and Tamil."],
-  [IndianRupee, "Quotes only your prices", "Every item and price comes from your product list. The AI cannot make one up."],
-  [RotateCcw, "Knows your regulars", "It remembers their name and language, and repeats their last order at today’s prices."],
-  [Lock, "Keeps your numbers private", "Your costs, margins, sales and stock are never sent to any AI."],
+  ["23", "languages", "Customers write in their own. Replies are spoken aloud in 11, including Hindi, Telugu and Tamil."],
+  ["Your", "prices only", "Every item and price comes from your product list. The AI cannot make one up."],
+  ["1 tap", "to order again", "It remembers your regulars and refills their last order at today’s prices."],
+  ["Zero", "costs shared", "Your costs, margins, sales and stock are never sent to any AI."],
 ] as const;
 
 const STAGES = ["New", "Accepted", "Ready for pickup", "Collected and paid"];
 
 const STEPS = [
-  ["Import your products", "Bring your list from a CSV or Excel file."],
-  ["Approve your prices", "No price goes on a poster until you say so."],
-  ["Create the poster", "In WhatsApp status, square or landscape size."],
-  ["Share it", "Download and send it on WhatsApp."],
+  ["Pick the offer", "Choose the item and set your price. The discount is worked out for you."],
+  ["Choose the occasion", "Fresh, festive, Sankranti, Ramadan or Diwali, in English, Hindi or Telugu."],
+  ["Share it", "Check it, download it and send it to your customers on WhatsApp."],
 ];
 
 const QUESTIONS = [
   ["Do I need to change my billing software?", "No. Keep using what you have. You only bring your product list, as a CSV or Excel file."],
+  ["Do I need a designer for the posters?", "No. You choose the offer and the occasion, and the poster is made for you. You check it before sharing."],
   ["Which languages can I use?", "Customers order in their own language. Posters are made in English, Hindi and Telugu."],
   ["Who approves prices and posters?", "You do. No price goes on a poster until you approve it, and you check each poster before sharing."],
   ["Is my store data safe?", "Your costs, margins, sales and stock are never sent to any AI or messaging service. Typed messages have personal details and prices filtered out first; voice notes are sent as spoken so they can be understood."],
@@ -39,12 +39,24 @@ const QUESTIONS = [
 export function Story() {
   return (
     <>
+      <section className={s.say}>
+        <p data-rise="">
+          Your customers order by <mark data-mark="">voice or text</mark>, in their own language.
+          <span className={s.chip} aria-hidden="true"><Image src={ordering} alt="" sizes="6rem" /></span>
+          Sang takes the order, quotes <mark data-mark="">your prices</mark>
+          <span className={s.chip} aria-hidden="true"><Image src={owner} alt="" sizes="6rem" /></span>
+          and makes your <mark data-mark="">posters</mark> too.
+        </p>
+      </section>
+
       <section id="how" className={s.part} aria-labelledby="how-title">
-        <h2 id="how-title">A shop assistant that takes the whole order</h2>
-        <p className={s.intro}>Sang answers your customer, finds the product on your shelf, quotes your price and hands you an order ready to pack.</p>
+        <header data-rise="">
+          <h2 id="how-title">It takes the <mark data-mark="">whole order</mark></h2>
+          <p>Sang answers your customer, finds the product on your shelf, quotes your price and hands you an order ready to pack.</p>
+        </header>
 
         <div className={s.demoRow}>
-          <figure className={s.side}>
+          <figure className={s.side} data-rise="">
             <figcaption className={s.who}>
               <span className={s.face}><Image src={ordering} alt="" sizes="7rem" /></span>
               <span><b>Your customer</b>asks by voice, in Hindi</span>
@@ -63,11 +75,11 @@ export function Story() {
                 <p>कार्ट में जोड़ दिया। कुल ₹212</p>
                 <p className={s.press}>ऑर्डर करें</p>
               </div>
-              <p className={`${s.got} ${s.aloud}`}><Play aria-hidden="true" />Reply read aloud in Hindi</p>
+              <p className={`${s.got} ${s.note}`}><Play aria-hidden="true" />Reply read aloud in Hindi</p>
             </div>
           </figure>
 
-          <figure className={s.side}>
+          <figure className={s.side} data-rise="" style={turn(1)}>
             <figcaption className={s.who}>
               <span className={s.face}><Image src={owner} alt="" sizes="7rem" /></span>
               <span><b>You</b>get an order, not a message to decode</span>
@@ -88,10 +100,9 @@ export function Story() {
         </div>
 
         <ul className={s.more}>
-          {MORE.map(([Icon, title, text]) => (
-            <li key={title}>
-              <Icon aria-hidden="true" />
-              <h3>{title}</h3>
+          {MORE.map(([big, label, text], i) => (
+            <li key={label} data-rise="" style={turn(i)}>
+              <h3><b>{big}</b> {label}</h3>
               <p>{text}</p>
             </li>
           ))}
@@ -99,28 +110,32 @@ export function Story() {
       </section>
 
       <section id="offers" className={`${s.part} ${s.marketing}`} aria-labelledby="offers-title">
-        <h2 id="offers-title">Put your offers on every phone</h2>
-        <p className={s.lead}>Posters made for your store, in English, Hindi or Telugu. Pick your offers, check the poster and share it.</p>
-        <Posters />
+        <header data-rise="">
+          <h2 id="offers-title">Your marketing, <mark data-mark="">made easy</mark></h2>
+          <p>No designer and no design app. Posters for your own store and your own offers, ready to send.</p>
+        </header>
+
         <ol className={s.steps}>
-          {STEPS.map(([title, text]) => (
-            <li key={title}>
+          {STEPS.map(([title, text], i) => (
+            <li key={title} data-rise="" style={turn(i)}>
+              <span aria-hidden="true">0{i + 1}</span>
               <h3>{title}</h3>
               <p>{text}</p>
             </li>
           ))}
         </ol>
+
+        <div className={s.wall} data-rise="">
+          <Posters />
+        </div>
       </section>
 
       <section id="questions" className={`${s.part} ${s.faq}`} aria-labelledby="questions-title">
-        <div>
-          <h2 id="questions-title">Questions shop owners ask</h2>
-          <div className={s.ask}>
-            <span className={s.face}><Image src={oldman} alt="" sizes="7rem" /></span>
-            <p>Something else? <a href={whatsapp} target="_blank" rel="noreferrer">Ask us on WhatsApp</a></p>
-          </div>
-        </div>
-        <div className={s.answers}>
+        <header data-rise="">
+          <h2 id="questions-title">Questions <mark data-mark="">shop owners</mark> ask</h2>
+          <p>Something else? <a href={whatsapp} target="_blank" rel="noreferrer">Ask us on WhatsApp</a></p>
+        </header>
+        <div className={s.answers} data-rise="">
           {QUESTIONS.map(([question, answer]) => (
             <details key={question} name="faq">
               <summary>{question}</summary>
@@ -131,8 +146,8 @@ export function Story() {
       </section>
 
       <footer className={s.end}>
-        <div id="demo" className={s.demo}>
-          <h2>See it working for your store</h2>
+        <div id="demo" className={s.demo} data-rise="">
+          <h2>See it working for <mark data-mark="">your store</mark></h2>
           <p>A short call is all it takes. Tell us what you sell and we will show you.</p>
           <div className={s.actions}>
             <a className={s.call} href={`tel:${phone}`}><PhoneCall aria-hidden="true" />Book a demo call</a>
@@ -143,7 +158,7 @@ export function Story() {
           <a className={s.brand} href="#top"><Mark />Sang AI</a>
           <nav aria-label="Footer">
             <a href="#how">How it works</a>
-            <a href="#offers">Posters</a>
+            <a href="#offers">Marketing</a>
             <a href="#questions">Questions</a>
           </nav>
           <a href={`tel:${phone}`}>{phone}</a>

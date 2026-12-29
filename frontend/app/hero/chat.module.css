@@ -64,7 +64,7 @@
 .thread .voice p { max-width: none; margin: 0.2rem 0 0; padding: 0; font-size: 0.82rem; color: #46544e; }
 
 @media (min-width: 62rem) {
-  .chat { left: auto; right: max(1.5rem, calc((100% - 72rem) / 2)); bottom: auto; top: calc(50% + 2rem); translate: 0 -50%; height: min(29rem, 100% - 7rem); }
+  .chat { left: auto; right: max(1.5rem, calc((100% - 72rem) / 2)); bottom: auto; top: 50%; translate: 0 -50%; height: min(29rem, 100% - 3rem); }
 }
 @keyframes appear { from { opacity: 0; } }
 @keyframes rise { from { opacity: 0; translate: 0 8px; } }

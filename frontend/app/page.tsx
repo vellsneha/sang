@@ -3,6 +3,7 @@ import { Aisle } from "./hero/aisle";
 import { Chat } from "./hero/chat";
 import { Hero } from "./hero/hero";
 import s from "./hero/hero.module.css";
+import { Motion } from "./motion";
 import { Nav } from "./nav";
 import { Story } from "./story/story";
 
@@ -27,6 +28,7 @@ export default function Landing() {
         <Hero />
       </section>
       <Story />
+      <Motion />
     </main>
   );
 }
