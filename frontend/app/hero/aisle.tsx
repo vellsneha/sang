@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import s from "./loading.module.css";
 
+/** How long the loading flower stays at least, in milliseconds, even when the store is ready sooner. */
+const FLOWER = 2500;
+
 /** The 3D store. It arrives by itself; the words and then whatever is passed in come once it has settled. */
 export function Aisle({ children }: { children: React.ReactNode }) {
   const host = useRef<HTMLDivElement>(null);
@@ -18,6 +21,7 @@ export function Aisle({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let dispose: (() => void) | undefined, gone = false, timer = 0;
+    const showAt = performance.now() + FLOWER;
     // The 3D code is fetched separately, so the page and the loading screen don't wait for it.
     const scene = import("./scene");
     // Building the store blocks the page for a moment, so let the loading screen paint first.
@@ -25,7 +29,7 @@ export function Aisle({ children }: { children: React.ReactNode }) {
       timer = window.setTimeout(async () => {
         try {
           const { createAisle } = await scene;
-          if (!gone) dispose = createAisle(host.current!, () => setState("entering"), () => setState("ready"));
+          if (!gone) dispose = createAisle(host.current!, () => setState("entering"), () => setState("ready"), showAt);
         } catch {
           setState("failed"); // no WebGL, or the download failed
         }

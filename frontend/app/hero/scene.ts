@@ -25,7 +25,7 @@ const between = (a: number, b: number) => a + random() * (b - a);
 const choose = <T,>(list: T[]) => list[Math.floor(random() * list.length)];
 
 /** onReady: the first picture is drawn. onSettled: the opening camera move has finished. */
-export function createAisle(host: HTMLElement, onReady: () => void, onSettled: () => void) {
+export function createAisle(host: HTMLElement, onReady: () => void, onSettled: () => void, showAt = 0) {
   seed = 7;
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.domElement.style.display = "block";
@@ -300,7 +300,7 @@ export function createAisle(host: HTMLElement, onReady: () => void, onSettled: (
   const aim = new THREE.Vector2(), now = new THREE.Vector2();
   // The opening move: a short, quick settle from just below the marigold garlands.
   const HOLD = 100, GLIDE = 2000;
-  let frame = 0, shown = false, settled = false, started = 0;
+  let frame = 0, shown = false, settled = false, started = 0, reveal = 0;
   function draw() {
     frame = 0;
     if (shown && settled && scrollY >= host.clientHeight) return; // the page covers the store
@@ -310,7 +310,14 @@ export function createAisle(host: HTMLElement, onReady: () => void, onSettled: (
     // A little higher and closer, then down and back.
     camera.position.set(now.x * 0.25, EYE - now.y * 0.12 + up * 0.4, -up * 0.6);
     renderer.render(scene, camera);
-    if (!shown) { shown = true; started = performance.now(); onReady(); }
+    if (!shown) {
+      // built and drawn: hold it back until the loading flower has had its time
+      const wait = Math.max(0, showAt - performance.now());
+      shown = true;
+      started = performance.now() + wait;
+      reveal = window.setTimeout(() => { onReady(); redraw(); }, wait);
+    }
+    if (performance.now() < started) return;
     if (t < 1) redraw();
     // the camera has all but stopped well before the end, so the words needn't wait for it
     if (t > 0.6 && !settled) { settled = true; onSettled(); }
@@ -344,6 +351,7 @@ export function createAisle(host: HTMLElement, onReady: () => void, onSettled: (
   return () => {
     observer.disconnect();
     removeEventListener("pointermove", move);
+    clearTimeout(reveal);
     cancelAnimationFrame(frame);
     scene.traverse(o => {
       const mesh = o as THREE.Mesh;
