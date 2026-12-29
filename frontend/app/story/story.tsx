@@ -58,7 +58,7 @@ export function Story() {
 
       <section id="how" className={s.part} aria-labelledby="how-title">
         <header data-rise="">
-          <h2 id="how-title">It takes the <mark data-mark="">whole order</mark></h2>
+          <h2 id="how-title">It takes the <span className={s.cart} data-mark=""><i aria-hidden="true" />whole order</span></h2>
           <p>Sang answers your customer, finds the product on your shelf, quotes your price and hands you an order ready to pack.</p>
         </header>
 
