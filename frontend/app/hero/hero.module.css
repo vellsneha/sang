@@ -39,9 +39,9 @@
   }
 }
 /* the key word starts white like the rest, then turns teal as a block of colour sweeps in behind it */
-.pack { position: relative; isolation: isolate; display: inline-block; padding-inline: 0.16em; transition: color 0.6s 1.5s; }
+.pack { position: relative; isolation: isolate; display: inline-block; margin-right: 0.05em; transition: color 0.6s 1.5s; }
 .hero:has([data-ready]) .pack { color: var(--teal); text-shadow: none; }
-.pack::before { content: ""; position: absolute; z-index: -1; inset: 0.04em 0 0; border-radius: 0.16em; background: var(--turmeric); transform-origin: left; transform: scaleX(0); transition: transform 1s 1.3s cubic-bezier(0.45, 0, 0.2, 1); }
+.pack::before { content: ""; position: absolute; z-index: -1; inset: 0.14em -0.05em 0.02em -0.09em; border-radius: 0.1em; background: var(--turmeric); transform-origin: left; transform: scaleX(0); transition: transform 1s 1.3s cubic-bezier(0.45, 0, 0.2, 1); }
 .hero:has([data-ready]) .pack::before { transform: none; }
 
 /* further down: the same block behind key words, and things rising into place */
