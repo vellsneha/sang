@@ -1,11 +1,9 @@
 "use client";
 
 /** A sample order over the store: typed, then confirmed by voice, in one language after another. */
-import { DM_Sans } from "next/font/google";
+import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import s from "./chat.module.css";
-
-const font = DM_Sans({ subsets: ["latin"] }); // Hindi and Telugu fall back to the system's fonts
 
 const CHATS = [
   { lang: "en", name: "English", letter: "A", placeholder: "Message", order: "2 bread, 1 milk and 12 eggs please",
@@ -86,15 +84,15 @@ export function Chat() {
   const chat = CHATS[frame.chat];
   const english = CHATS[0];
   return (
-    <div className={`${s.chat} ${font.className}`}>
+    <div className={s.chat}>
       {/* Screen readers get the whole conversation once, not letter by letter. */}
       <p className="sr-only">
         A sample order by chat. Customer: {english.order}. {english.cart}: {english.items.map((name, i) => `${name} × ${AMOUNTS[i]}`).join(", ")}.
         Customer, by voice message: {english.confirm}. {english.done}
       </p>
       <header>
-        <span className={s.avatar} aria-hidden="true">K</span>
-        <b>Kirana Store</b>
+        <span className={s.avatar} aria-hidden="true">S</span>
+        <b>Your Store</b>
         <div className={s.languages} role="group" aria-label="Language of the sample chat">
           {CHATS.map((c, i) => (
             <button key={c.lang} type="button" lang={c.lang} aria-pressed={i === frame.chat} aria-label={c.name} title={c.name}
@@ -130,7 +128,7 @@ export function Chat() {
             <p>“{chat.confirm}”</p>
           </div>
         )}
-        {frame.shown >= 4 && <p className={s.store}>{chat.done} ✅</p>}
+        {frame.shown >= 4 && <p className={`${s.store} ${s.done}`}><Check />{chat.done}</p>}
         {frame.waiting && <p className={`${s.store} ${s.dots}`}><i /><i /><i /></p>}
       </div>
       <div className={s.bar} lang={chat.lang} aria-hidden="true">

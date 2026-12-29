@@ -10,8 +10,8 @@ const HALF = 1.5, TOP = 3.05;  // half the width and the height of the opening
 function street() {
   return canvasTexture(1024, 512, c => {
     const sky = c.createLinearGradient(0, 0, 0, 420);
-    sky.addColorStop(0, "#9fd0ee");
-    sky.addColorStop(1, "#fdf3dc");
+    sky.addColorStop(0, "#24405e");
+    sky.addColorStop(1, "#e8a35c");
     c.fillStyle = sky;
     c.fillRect(0, 0, 1024, 512);
     const shops: [x: number, w: number, h: number, wall: string, awning: string][] = [
@@ -20,11 +20,11 @@ function street() {
     ];
     for (const [x, w, h, wall, awning] of shops) {
       const top = 430 - h;
-      c.fillStyle = wall;
+      c.fillStyle = "#" + new THREE.Color(wall).multiplyScalar(0.45).getHexString();
       c.fillRect(x, top, w, h);
       c.fillStyle = "rgba(90,50,30,.25)";
       c.fillRect(x, top, w, 12);
-      c.fillStyle = "#6e4a34";
+      c.fillStyle = "#ffcf7a";
       for (let i = 0; i < 3; i++) c.fillRect(x + 20 + i * (w - 40) / 3, top + 40, (w - 40) / 3 - 14, 52);
       c.fillRect(x + w * 0.2, 340, w * 0.6, 90);
       for (let i = 0; i < 8; i++) {
@@ -42,7 +42,7 @@ function street() {
         c.fill();
       }
     }
-    c.fillStyle = "#c9b79a"; // footpath
+    c.fillStyle = "#6b5a47"; // footpath
     c.fillRect(0, 430, 1024, 82);
   });
 }
@@ -85,6 +85,7 @@ function rangoli() {
   });
 }
 
+/** Returns a function that puts the traffic where it is after so many seconds. */
 export function addEntrance(scene: THREE.Scene) {
   const lambert = (color: string, emissive = "#000000") => new THREE.MeshLambertMaterial({ color, emissive });
   // Outdoors is lit by the sun, so it ignores the shop's lights and haze.
@@ -100,7 +101,7 @@ export function addEntrance(scene: THREE.Scene) {
   const flatOnFloor = (w: number, h: number, m: THREE.Material, y: number, z: number) =>
     add(new THREE.PlaneGeometry(w, h), m, 0, y, z).rotation.x = -Math.PI / 2;
 
-  const wall = lambert("#a9cbc3", "#1c2a28"), teak = lambert("#8a6247"), steel = lambert("#a9a196");
+  const wall = lambert("#1d5a60", "#07181a"), teak = lambert("#4a2f1e"), steel = lambert("#a9a196");
   for (const side of [-1, 1]) {
     box(8, 4.6, 0.2, wall, side * (HALF + 4), 2.3, DOOR);
     box(0.16, TOP, 0.3, teak, side * (HALF + 0.08), TOP / 2, DOOR);
@@ -117,32 +118,78 @@ export function addEntrance(scene: THREE.Scene) {
 
   // ---------- the street ----------
   add(new THREE.PlaneGeometry(20, 10), sun({ map: street() }), 0, 3.5, DOOR - 11);
-  flatOnFloor(20, 11, sun({ color: "#cbbb9d" }), 0.004, DOOR - 5.6);
-  flatOnFloor(20, 3.4, sun({ color: "#8d857b" }), 0.006, DOOR - 4.2);
+  flatOnFloor(20, 11, sun({ color: "#6e6150" }), 0.004, DOOR - 5.6);
+  flatOnFloor(20, 3.4, sun({ color: "#46423d" }), 0.006, DOOR - 4.2);
   box(HALF * 2, 0.04, 0.5, sun({ color: "#b4a68d" }), 0, 0.02, DOOR - 0.15); // threshold
 
-  // an auto rickshaw waiting outside
-  const auto = new THREE.Group();
-  const part = (w: number, h: number, d: number, color: string, x: number, y: number, z = 0, round = 0.1) => {
+  // traffic: two autos and a scooter, each built facing left
+  const block = (to: THREE.Group, w: number, h: number, d: number, color: string, x: number, y: number, z = 0, round = 0.1) => {
     const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, round), sun({ color }));
     mesh.position.set(x, y, z);
-    auto.add(mesh);
+    to.add(mesh);
   };
-  part(2.1, 0.62, 1.1, "#2f7d46", 0, 0.62);
-  part(1.75, 0.26, 1.12, "#f2bd22", 0.12, 1.77);
-  part(0.55, 0.3, 1.0, "#2f7d46", -0.95, 0.98);
-  part(0.09, 0.75, 1.05, "#f2bd22", 0.95, 1.28, 0, 0.03);
-  part(0.07, 0.75, 1.05, "#24201c", -0.62, 1.28, 0, 0.02);
-  part(0.65, 0.4, 0.95, "#3a2c22", 0.45, 1.08);
-  for (const x of [-0.78, 0.65]) {
-    const tyre = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 1.16, 20).rotateX(Math.PI / 2), sun({ color: "#1f1c1a" }));
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.18, 12).rotateX(Math.PI / 2), sun({ color: "#b9b4aa" }));
-    tyre.position.set(x, 0.28, 0);
-    hub.position.copy(tyre.position);
-    auto.add(tyre, hub);
+  const wheel = (to: THREE.Group, x: number, radius: number, width: number) => {
+    for (const [r, w, color] of [[radius, width, "#1f1c1a"], [radius * 0.37, width + 0.02, "#b9b4aa"]] as const) {
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 20).rotateX(Math.PI / 2), sun({ color }));
+      mesh.position.set(x, radius + 0.01, 0);
+      to.add(mesh);
+    }
+  };
+  const rickshaw = (body: string, roof: string) => {
+    const g = new THREE.Group();
+    block(g, 2.1, 0.62, 1.1, body, 0, 0.62);
+    block(g, 1.75, 0.26, 1.12, roof, 0.12, 1.77);
+    block(g, 0.55, 0.3, 1.0, body, -0.95, 0.98);
+    block(g, 0.09, 0.75, 1.05, roof, 0.95, 1.28, 0, 0.03);
+    block(g, 0.07, 0.75, 1.05, "#24201c", -0.62, 1.28, 0, 0.02);
+    block(g, 0.65, 0.4, 0.95, "#3a2c22", 0.45, 1.08);
+    for (const x of [-0.78, 0.65]) wheel(g, x, 0.27, 1.16);
+    return g;
+  };
+  const scooter = () => {
+    const g = new THREE.Group();
+    block(g, 0.75, 0.32, 0.3, "#b9573a", 0.18, 0.52);   // body
+    block(g, 0.14, 0.7, 0.3, "#b9573a", -0.45, 0.66);   // front shield
+    block(g, 0.5, 0.1, 0.26, "#24201c", 0.24, 0.73, 0, 0.04); // seat
+    block(g, 0.34, 0.6, 0.34, "#3d5a80", 0.12, 1.08);   // rider
+    block(g, 0.4, 0.14, 0.3, "#2b2f3a", -0.08, 0.8, 0, 0.05);
+    block(g, 0.3, 0.3, 0.3, "#f2bd22", 0.08, 1.54, 0, 0.14); // helmet
+    for (const x of [-0.48, 0.48]) wheel(g, x, 0.2, 0.14);
+    return g;
+  };
+  // how fast each goes (negative: leftwards) and which lane it keeps to
+  const traffic = [
+    { model: rickshaw("#2f7d46", "#f2bd22"), speed: -1.1, z: DOOR - 3.3 },
+    { model: scooter(), speed: 1.6, z: DOOR - 4.9 },
+    { model: rickshaw("#3d5a80", "#f0ddb4"), speed: 1.2, z: DOOR - 5.0 },
+  ];
+  for (const v of traffic) {
+    if (v.speed > 0) v.model.rotation.y = Math.PI;
+    v.model.position.set(0.75, 0, v.z);
+    scene.add(v.model);
   }
-  auto.position.set(0.75, 0, DOOR - 3.6);
-  scene.add(auto);
+  // Where the traffic does not move, one auto waits outside.
+  for (const v of traffic.slice(1)) v.model.visible = false;
+
+  // Now and then one passes, never two at once, so the street doesn't compete with the words and the chat.
+  const FIRST = 6, EVERY = 16; // seconds
+  const REACH = 3.4;           // out of sight this far either side of the middle
+  let passing = false;
+  /** Returns whether the picture changed. */
+  const drive = (seconds: number) => {
+    const since = seconds - FIRST, turn = Math.floor(since / EVERY);
+    let seen = false;
+    traffic.forEach((v, i) => {
+      const along = (since - turn * EVERY) * Math.abs(v.speed) - REACH;
+      v.model.visible = turn >= 0 && i === turn % traffic.length && along < REACH;
+      if (!v.model.visible) return;
+      v.model.position.x = Math.sign(v.speed) * along;
+      seen = true;
+    });
+    const changed = seen || passing;
+    passing = seen;
+    return changed;
+  };
 
   // rangoli inside the door, and daylight falling on the floor
   flatOnFloor(2, 2, new THREE.MeshBasicMaterial({ map: rangoli(), transparent: true, depthWrite: false }), 0.008, DOOR + 1.5);
@@ -154,4 +201,5 @@ export function addEntrance(scene: THREE.Scene) {
     c.fillRect(0, 0, 8, 128);
   });
   flatOnFloor(HALF * 2, 4, new THREE.MeshBasicMaterial({ map: spill, transparent: true, depthWrite: false }), 0.01, DOOR + 2);
+  return drive;
 }

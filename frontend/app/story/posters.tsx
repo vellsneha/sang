@@ -6,15 +6,24 @@ export const painted = Yatra_One({ subsets: ["latin", "devanagari"], weight: "40
 const telugu = Ramabhadra({ subsets: ["telugu", "latin"], weight: "400" });
 
 const Tomatoes = () => (
-  <svg viewBox="0 0 200 150" aria-hidden="true">
-    <ellipse cx="100" cy="136" rx="86" ry="10" fill="#000" opacity=".16" />
-    {[[62, 96, 38], [140, 98, 36], [101, 78, 46]].map(([x, y, r]) => (
+  <svg viewBox="0 0 200 160" aria-hidden="true">
+    <ellipse cx="100" cy="148" rx="82" ry="9" fill="#000" opacity=".18" />
+    {/* the back of the bowl */}
+    <ellipse cx="100" cy="92" rx="88" ry="17" fill="#6f4320" />
+    {[[66, 68, 27], [136, 70, 26], [101, 49, 29], [42, 87, 23], [159, 89, 22], [82, 88, 29], [123, 90, 28]].map(([x, y, r]) => (
       <g key={x}>
-        <circle cx={x} cy={y} r={r} fill="#d9362b" />
-        <path d={`M${x - r * 0.62} ${y - r * 0.1}q${r * 0.1}-${r * 0.5} ${r * 0.52}-${r * 0.6}`} stroke="#ff8a6e" strokeWidth="6" strokeLinecap="round" fill="none" />
-        <path d={`M${x} ${y - r - 8}l5 10 14-3-9 10 6 9-16-5-16 5 6-9-9-10 14 3z`} fill="#2f7a3f" />
+        <ellipse cx={x} cy={y} rx={r} ry={r * 0.9} fill="#c92f22" />
+        <ellipse cx={x - r * 0.1} cy={y - r * 0.12} rx={r * 0.84} ry={r * 0.72} fill="#e14430" />
+        <ellipse cx={x - r * 0.45} cy={y - r * 0.38} rx={r * 0.16} ry={r * 0.24} fill="#ff9b82" transform={`rotate(38 ${x - r * 0.45} ${y - r * 0.38})`} />
+        {/* five leaves and a stalk, seen from a little above */}
+        <path transform={`translate(${x} ${y - r * 0.66}) scale(${r / 30})`} fill="#3f7d34" d="M0-3 4-10 4-2 15-4 6 2 10 10 1 4-7 10-5 2-15-3-4-3-3-10Z" />
+        <path d={`M${x} ${y - r * 0.68}q1 ${-r * 0.2} ${r * 0.16} ${-r * 0.32}`} stroke="#2c5c27" strokeWidth="3.4" strokeLinecap="round" fill="none" />
       </g>
     ))}
+    {/* the front of the bowl, turned wood */}
+    <path d="M12 92c0 36 34 56 88 56s88-20 88-56c-16 14-48 20-88 20s-72-6-88-20Z" fill="#a8692f" />
+    <path d="M22 110c16 14 44 21 78 21s62-7 78-21M40 129c16 8 36 12 60 12s44-4 60-12" stroke="#8a5424" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+    <path d="M12 92c16 14 48 20 88 20s72-6 88-20" stroke="#d09a55" strokeWidth="5" fill="none" strokeLinecap="round" />
   </svg>
 );
 
