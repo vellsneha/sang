@@ -20,6 +20,13 @@ const MORE = [
   ["Zero", "costs shared", "Your costs, margins, sales and stock are never sent to any AI."],
 ] as const;
 
+/** A striped shop awning with a scalloped edge, stretched to the width of the words. */
+const Awning = () => (
+  <svg viewBox="0 0 90 20" preserveAspectRatio="none" aria-hidden="true">
+    {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M${i * 10} 0h10v13a5 7 0 0 1-10 0z`} fill={i % 2 ? "#fff" : "#a9552f"} />)}
+  </svg>
+);
+
 const STAGES = ["New", "Accepted", "Ready for pickup", "Collected and paid"];
 
 const STEPS = [
@@ -154,7 +161,13 @@ export function Story() {
 
       <footer className={s.end}>
         <div id="demo" className={s.demo} data-rise="">
-          <h2>See it working for <mark data-mark="">your store</mark></h2>
+          <h2>
+            See it working for{" "}
+            <span className={s.shop} data-mark="">
+              <Awning />
+              your store
+            </span>
+          </h2>
           <p>A short call is all it takes. Tell us what you sell and we will show you.</p>
           <div className={s.actions}>
             <a className={s.call} href={`tel:${phone}`}><PhoneCall aria-hidden="true" />Book a demo call</a>
