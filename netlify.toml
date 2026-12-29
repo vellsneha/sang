@@ -1,0 +1,9 @@
+# Netlify hosts the frontend only; the Python backend needs its own host (then set API_URL).
+[build]
+  base = "frontend"
+  command = "pnpm build"
+  publish = ".next" # inside base
+
+# Turns the Next.js build into a working site. Without it the raw .next folder is uploaded as plain files.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

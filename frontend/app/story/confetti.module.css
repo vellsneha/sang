@@ -1,0 +1,13 @@
+.layer { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.layer i { position: absolute; }
+.strip { width: 0.4rem; height: 1.1rem; border-radius: 0.1rem; background: currentColor; }
+.dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: currentColor; }
+.curl { width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 0.22rem solid transparent; border-top-color: currentColor; border-right-color: currentColor; }
+
+/* each piece drifts down into its place once */
+.layer[data-seen] i { animation: fall 1.6s calc(var(--i) * 60ms) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+:global(main[data-motion]) .layer:not([data-seen]) i { opacity: 0; }
+@keyframes fall { from { opacity: 0; translate: 0 -3rem; transform: rotate(-140deg); } }
+
+/* smaller on a phone */
+@media (max-width: 40rem) { .layer i { scale: 0.7; } }

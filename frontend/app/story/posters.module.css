@@ -1,0 +1,49 @@
+.wall { position: relative; isolation: isolate; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 2.8rem 2rem; margin-top: clamp(3.5rem, 6vw, 5rem); }
+/* once they stack or wrap, each sits in the middle */
+@media (max-width: 61.99rem) { .wall { justify-content: center; } }
+.wall figure { margin: 0; }
+.wall figcaption { margin-top: 0.9rem; text-align: center; font-size: 0.95rem; color: #cfdedb; font-weight: 500; }
+.status { width: min(14rem, 75%); }
+.square { width: min(20rem, 100%); }
+.landscape { width: min(26rem, 100%); }
+
+.poster { container-type: inline-size; position: relative; overflow: hidden; border-radius: 0.5rem; box-shadow: 0 14px 30px rgb(0 0 0 / 0.22); line-height: 1.2; text-align: center; }
+.poster svg { display: block; margin: 0 auto; }
+.shout { line-height: 1.12; }
+.item { font-weight: 500; }
+
+.tomato { aspect-ratio: 9 / 16; display: flex; flex-direction: column; justify-content: space-between; padding: 9% 7%; color: #fff8e8; background: #23774d; }
+.tomato .shop { font-size: 7cqw; color: #ffd66b; }
+.tomato .shout { font-size: 14cqw; }
+.tomato svg { width: 88%; }
+.tomato .item { font-size: 8cqw; }
+.tomato .deal { font-size: 12cqw; align-self: center; }
+
+.oil { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 7%; color: #fff8e8; background: #cc432e; }
+.oil .shout { font-size: 10cqw; }
+.oil svg { width: 52%; }
+.oil .item { font-size: 5.6cqw; }
+.oil .deal { position: absolute; right: 3cqw; top: 25cqw; font-size: 8.2cqw; }
+
+.sugar { aspect-ratio: 1200 / 628; display: grid; grid-template-columns: 1fr 1.15fr; align-items: center; gap: 2%; padding: 4%; color: #173f6b; background: #ffc93f; }
+.sugar svg { width: 92%; }
+.sugar > div { display: flex; flex-direction: column; align-items: center; gap: 2cqw; }
+.sugar .shout { font-size: 7.4cqw; color: #b3261e; }
+.sugar .item { font-size: 5cqw; }
+.sugar .deal { font-size: 6.4cqw; }
+
+/* the offer: a round price label with the saving tucked under it */
+.deal { display: inline-flex; flex-direction: column; align-items: center; }
+.burst { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 3.6em; height: 3.6em; border-radius: 50%; background: #ffd66b; color: #7c1d18; line-height: 1.1; }
+.burst s { font-size: 0.72em; opacity: 0.85; text-decoration-thickness: 0.14em; }
+.burst b { font-size: 1.15em; font-weight: 700; }
+.save { position: relative; margin-top: -0.55em; padding: 0.15em 0.7em; font-size: 0.72em; font-style: normal; font-weight: 600; white-space: nowrap; border-radius: 0.3em; background: #7c1d18; color: #fff8e8; }
+.sugar .burst { background: #b3261e; color: #fff8e8; }
+.sugar .save { background: #173f6b; }
+
+/* printed paper: fine grain, a little uneven ink and darker edges */
+.poster::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; mix-blend-mode: multiply; opacity: 0.28;
+  background: radial-gradient(ellipse at 45% 40%, transparent 55%, rgb(80 40 10 / 0.45)), url(/grain.svg);
+}
+
