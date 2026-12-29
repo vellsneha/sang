@@ -312,7 +312,8 @@ export function createAisle(host: HTMLElement, onReady: () => void, onSettled: (
     renderer.render(scene, camera);
     if (!shown) { shown = true; started = performance.now(); onReady(); }
     if (t < 1) redraw();
-    else if (!settled) { settled = true; onSettled(); }
+    // the camera has all but stopped well before the end, so the words needn't wait for it
+    if (t > 0.6 && !settled) { settled = true; onSettled(); }
     if (now.distanceTo(aim) > 0.001) redraw(); // draw only while something moves
   }
   function redraw() { frame ||= requestAnimationFrame(draw); }

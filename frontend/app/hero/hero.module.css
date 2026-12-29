@@ -18,14 +18,14 @@
   text-shadow: 0 1px 14px rgb(8 20 22 / 0.7);
   /* hidden until the store has settled */
   opacity: 0; visibility: hidden;
-  transition: opacity 1.6s ease-in-out, visibility 1.6s;
+  transition: opacity 0.9s ease-in-out, visibility 0.9s;
 }
 .hero:has([data-ready]) .copy { opacity: 1; visibility: visible; }
 /* headline, then line, then button: each eases in from a little below */
-.copy > * { opacity: 0; translate: 0 1.25rem; transition: opacity 1.5s cubic-bezier(0.45, 0, 0.25, 1), translate 1.8s cubic-bezier(0.45, 0, 0.25, 1); }
+.copy > * { opacity: 0; translate: 0 1.25rem; transition: opacity 1s cubic-bezier(0.35, 0, 0.25, 1), translate 1.2s cubic-bezier(0.35, 0, 0.25, 1); }
 .hero:has([data-ready]) .copy > * { opacity: 1; translate: none; }
-.copy > :nth-child(2) { transition-delay: 0.25s; }
-.copy > :nth-child(3) { transition-delay: 0.5s; }
+.copy > :nth-child(2) { transition-delay: 0.15s; }
+.copy > :nth-child(3) { transition-delay: 0.3s; }
 .copy h1 { max-width: 15ch; font-size: clamp(2.2rem, 5vw, 4.4rem); font-weight: 600; line-height: 1.04; letter-spacing: -0.018em; text-wrap: balance; }
 .copy p { max-width: 36ch; font-size: clamp(1.05rem, 1.5vw, 1.3rem); line-height: 1.45; color: #d9e2df; }
 .primary { margin-top: 0.6rem; padding: 0.8rem 1.6rem; border-radius: 0.7rem; background: var(--turmeric); color: var(--ink); font-size: 1.1rem; font-weight: 600; pointer-events: auto; text-shadow: none; }
@@ -40,7 +40,7 @@
 }
 /* the key word sits on a block of colour that sweeps in */
 .pack { position: relative; isolation: isolate; display: inline-block; padding-inline: 0.16em; color: var(--ink); text-shadow: none; }
-.pack::before { content: ""; position: absolute; z-index: -1; inset: 0.04em 0 0; border-radius: 0.16em; background: var(--turmeric); transform-origin: left; transform: scaleX(0); transition: transform 1.2s 1.4s cubic-bezier(0.45, 0, 0.2, 1); }
+.pack::before { content: ""; position: absolute; z-index: -1; inset: 0.04em 0 0; border-radius: 0.16em; background: var(--turmeric); transform-origin: left; transform: scaleX(0); transition: transform 1s 0.8s cubic-bezier(0.45, 0, 0.2, 1); }
 .hero:has([data-ready]) .pack::before { transform: none; }
 
 /* further down: the same block behind key words, and things rising into place */
