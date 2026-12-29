@@ -91,8 +91,8 @@ export function Chat() {
         Customer, by voice message: {english.confirm}. {english.done}
       </p>
       <header>
-        <span className={s.avatar} aria-hidden="true">K</span>
-        <b>Kirana Store</b>
+        <span className={s.avatar} aria-hidden="true">S</span>
+        <b>Your Store</b>
         <div className={s.languages} role="group" aria-label="Language of the sample chat">
           {CHATS.map((c, i) => (
             <button key={c.lang} type="button" lang={c.lang} aria-pressed={i === frame.chat} aria-label={c.name} title={c.name}
