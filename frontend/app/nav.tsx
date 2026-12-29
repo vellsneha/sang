@@ -6,14 +6,10 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import s from "./nav.module.css";
 import logo from "./logo.png";
-import light from "./logo-light.png";
 
 const LINKS = [["how", "How it works"], ["offers", "Posters"], ["questions", "Questions"]] as const;
 
-/** The company mark. On dark grounds its dark strand is drawn in chalk. */
-export const Mark = ({ onDark = false }: { onDark?: boolean }) => (
-  <Image className={s.mark} src={onDark ? light : logo} alt="" sizes="6rem" priority={onDark} />
-);
+export const Mark = () => <Image className={s.mark} src={logo} alt="" sizes="6rem" />;
 
 export function Nav() {
   const [active, setActive] = useState("");
@@ -64,7 +60,7 @@ export function Nav() {
   return (
     <header className={s.wrap}>
       <div className={s.bar} data-moved={moved || open}>
-        <a className={s.brand} href="#top" onClick={() => setOpen(false)}><Mark onDark />Sang AI</a>
+        <a className={s.brand} href="#top" onClick={() => setOpen(false)}><Mark />Sang AI</a>
         <nav className={s.links} aria-label="Main">
           <span ref={marker} className={s.marker} aria-hidden="true" />
           <ul ref={list}>{links}</ul>

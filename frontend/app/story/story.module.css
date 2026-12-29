@@ -8,30 +8,40 @@
 
 .intro { max-width: 52ch; margin-top: 1rem; color: #4d5654; }
 
-/* one order: what is on screen at each step, then who it is */
-.journey { display: grid; gap: 1.25rem; margin-top: 3rem; list-style: none; padding: 0; }
-.journey li { display: flex; flex-direction: column; padding: 0.75rem 0.75rem 1.75rem; border-radius: 1rem; background: #fff; border: 1px solid #e4e0d6; }
-.journey h3, .journey li > p, .who { margin-inline: 1rem; }
-.journey li > p { margin-top: 0.4rem; color: #4d5654; font-size: 1.05rem; }
-.screen { display: flex; flex-direction: column; justify-content: center; gap: 0.6rem; min-height: 14rem; padding: 1.25rem; border-radius: 0.6rem; background: #eef0ec; font-size: 1rem; }
-.sent { align-self: flex-end; max-width: 90%; padding: 0.6rem 0.9rem; border-radius: 1rem 1rem 0.3rem 1rem; background: #dcebc9; }
-.spoken { display: flex; align-items: center; gap: 0.5rem; color: var(--teal); }
-.spoken svg { width: 1.1rem; height: 1.1rem; }
-.screen dl, .ticket { padding: 0.3rem 1rem; border-radius: 0.6rem; background: #fff; }
-.screen dl div, .ticket span { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-bottom: 1px solid #e4e0d6; }
-.screen dl div:last-child { border: 0; }
-.screen dt { color: #6b7472; }
-.screen dd, .ticket em { font-weight: 600; font-style: normal; }
-.ticket { display: flex; flex-direction: column; }
-.ticket b { padding: 0.55rem 0; border-bottom: 1px solid #e4e0d6; font-weight: 600; }
-.ticket strong { display: flex; justify-content: center; align-items: center; gap: 0.4rem; margin: 0.7rem 0 0.4rem; padding: 0.4rem; border-radius: 0.5rem; background: var(--teal); color: #fff; font-weight: 600; }
+/* one order seen from both sides: the customer's chat and the owner's order */
+.demoRow { display: grid; gap: 1.25rem; margin-top: 3rem; }
+.side { display: flex; flex-direction: column; margin: 0; padding: 0.75rem; border-radius: 1rem; background: #fff; border: 1px solid #e4e0d6; }
+.screen { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 0.6rem; padding: 1.25rem; border-radius: 0.6rem; background: #eef0ec; font-size: 1rem; }
+.sent, .got { max-width: 90%; padding: 0.6rem 0.9rem; border-radius: 1rem; }
+.sent { align-self: flex-end; background: #dcebc9; border-bottom-right-radius: 0.3rem; }
+.got { align-self: flex-start; background: #fff; border-top-left-radius: 0.3rem; }
+.note, .aloud { display: flex; align-items: center; gap: 0.5rem; }
+.note svg, .aloud svg { flex: none; width: 1.1rem; height: 1.1rem; color: var(--teal); }
+.got ul { min-width: 15rem; margin-top: 0.3rem; padding: 0; list-style: none; }
+.got li, .ticket span { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border-top: 1px solid #e4e0d6; }
+.got em, .ticket em { font-weight: 600; font-style: normal; }
+.press { margin-top: 0.5rem; padding: 0.35rem 1.5rem; border-radius: 0.5rem; background: #eef0ec; color: var(--teal); font-weight: 600; text-align: center; }
+.ticket { display: flex; flex-direction: column; padding: 0.4rem 1.1rem 1rem; border-radius: 0.6rem; background: #fff; }
+.ticket b { padding: 0.6rem 0; font-weight: 600; }
+.ticket p { display: grid; grid-template-columns: 2fr 1fr; gap: 0.6rem; margin-top: 0.6rem; text-align: center; }
+.ticket strong, .ticket i { display: flex; justify-content: center; align-items: center; gap: 0.4rem; padding: 0.45rem; border-radius: 0.5rem; font-style: normal; font-weight: 600; }
+.ticket strong { background: var(--teal); color: #fff; }
+.ticket i { border: 1px solid #d8d4ca; }
 .ticket svg { width: 1.1rem; height: 1.1rem; }
-.who { display: flex; align-items: center; gap: 0.75rem; margin-block: 1.25rem 1rem; font-size: 1rem; color: #4d5654; }
+.stages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; margin-top: 1rem; padding: 0; list-style: none; font-size: 0.85rem; line-height: 1.3; color: #6b7472; }
+.stages li { padding-top: 0.5rem; border-top: 3px solid #cfd6d2; }
+.stages li:first-child { border-color: var(--turmeric); color: var(--ink); font-weight: 600; }
+.who { display: flex; align-items: center; gap: 0.9rem; padding: 0.5rem 0.5rem 1.1rem; font-size: 1rem; line-height: 1.35; color: #4d5654; }
+.who b { display: block; font-size: 1.15rem; font-weight: 600; color: var(--ink); }
+
+.more { display: grid; gap: 2rem; margin-top: 3.5rem; padding: 0; list-style: none; }
+.more svg { width: 1.7rem; height: 1.7rem; color: var(--teal); }
+.more h3 { margin-top: 0.8rem; font-size: 1.2rem; }
+.more p { margin-top: 0.4rem; color: #4d5654; font-size: 1.05rem; }
 
 /* a head-and-shoulders portrait cut from the full figure */
 .face { position: relative; flex: none; display: grid; place-items: center; width: 3.5rem; height: 3.5rem; overflow: hidden; border-radius: 50%; background: #dfeae6; }
 .face img { position: absolute; top: -0.15rem; left: 50%; translate: -50% 0; width: 5.2rem; max-width: none; height: auto; }
-.face.whole img { position: static; translate: none; width: 2.8rem; height: auto; }
 
 .marketing { background: var(--teal); color: var(--chalk); }
 .marketing .lead { max-width: 52ch; margin-top: 1rem; color: #cfdedb; }
@@ -73,7 +83,8 @@
 .brand { display: flex; align-items: center; gap: 0.6rem; font-size: 1.3rem; font-weight: 700; color: var(--ink); }
 
 @media (min-width: 52rem) {
-  .journey { grid-template-columns: repeat(3, 1fr); }
+  .demoRow { grid-template-columns: 1fr 1fr; }
+  .more { grid-template-columns: repeat(4, 1fr); }
   .steps { grid-template-columns: repeat(4, 1fr); }
   .faq { grid-template-columns: 5fr 7fr; column-gap: 4rem; }
 }

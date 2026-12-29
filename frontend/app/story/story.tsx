@@ -1,6 +1,6 @@
 /** Everything below the store. */
 import Image from "next/image";
-import { Check, MessageCircle, Mic, PhoneCall } from "lucide-react";
+import { Check, IndianRupee, Languages, Lock, MessageCircle, Mic, PhoneCall, Play, RotateCcw } from "lucide-react";
 import { Mark } from "../nav";
 import { Posters } from "./posters";
 import s from "./story.module.css";
@@ -11,6 +11,16 @@ import oldman from "./oldman.webp";
 /** The demo number, digits with country code. NEXT_PUBLIC_DEMO_PHONE in frontend/.env.local overrides it. */
 const phone = (process.env.NEXT_PUBLIC_DEMO_PHONE || "+918143939688").replace(/[^\d+]/g, "");
 const whatsapp = `https://wa.me/${phone.replace("+", "")}?text=${encodeURIComponent("Hello! I would like a demo of Sang for my grocery store.")}`;
+
+/** What a chat app on its own does not do for a store. Each is something the product does today. */
+const MORE = [
+  [Languages, "Talks in their language", "Text in 23 languages and spoken replies in 11, including Hindi, Telugu and Tamil."],
+  [IndianRupee, "Quotes only your prices", "Every item and price comes from your product list. The AI cannot make one up."],
+  [RotateCcw, "Knows your regulars", "It remembers their name and language, and repeats their last order at today’s prices."],
+  [Lock, "Keeps your numbers private", "Your costs, margins, sales and stock are never sent to any AI."],
+] as const;
+
+const STAGES = ["New", "Accepted", "Ready for pickup", "Collected and paid"];
 
 const STEPS = [
   ["Import your products", "Bring your list from a CSV or Excel file."],
@@ -30,52 +40,62 @@ export function Story() {
   return (
     <>
       <section id="how" className={s.part} aria-labelledby="how-title">
-        <h2 id="how-title">How an order reaches you</h2>
-        <p className={s.intro}>Your customer orders the way they talk. You get a written list.</p>
-        <ol className={s.journey}>
-          <li>
-            <div className={s.screen}>
-              <p className={s.sent}>2 kilo chawal aur ek litre doodh bhej do</p>
-              <p className={`${s.sent} ${s.spoken}`}><Mic aria-hidden="true" />Voice note, 0:04</p>
-            </div>
-            <div className={s.who}>
+        <h2 id="how-title">A shop assistant that takes the whole order</h2>
+        <p className={s.intro}>Sang answers your customer, finds the product on your shelf, quotes your price and hands you an order ready to pack.</p>
+
+        <div className={s.demoRow}>
+          <figure className={s.side}>
+            <figcaption className={s.who}>
               <span className={s.face}><Image src={ordering} alt="" sizes="7rem" /></span>
-              <span>Your customer</span>
-            </div>
-            <h3>They send it by chat</h3>
-            <p>Typed or spoken, in their own language.</p>
-          </li>
-          <li>
+              <span><b>Your customer</b>asks by voice, in Hindi</span>
+            </figcaption>
             <div className={s.screen}>
-              <dl>
-                <div><dt>chawal</dt><dd>Rice, 2 kg</dd></div>
-                <div><dt>doodh</dt><dd>Milk, 1 L</dd></div>
-              </dl>
+              <p className={`${s.sent} ${s.note}`}><Mic aria-hidden="true" />“2 kilo chawal aur ek litre doodh”</p>
+              <div className={s.got}>
+                <p lang="hi">कौन सा चावल?</p>
+                <ul>
+                  <li>Sona Masoori 1kg<em>₹72</em></li>
+                  <li>Basmati 1kg<em>₹140</em></li>
+                </ul>
+              </div>
+              <p className={s.sent}>Sona Masoori</p>
+              <div className={s.got} lang="hi">
+                <p>कार्ट में जोड़ दिया। कुल ₹212</p>
+                <p className={s.press}>ऑर्डर करें</p>
+              </div>
+              <p className={`${s.got} ${s.aloud}`}><Play aria-hidden="true" />Reply read aloud in Hindi</p>
             </div>
-            <div className={s.who}>
-              <span className={`${s.face} ${s.whole}`}><Mark /></span>
-              <span>Sang AI</span>
-            </div>
-            <h3>It becomes a clear list</h3>
-            <p>Everyday words are matched to the products you sell.</p>
-          </li>
-          <li>
+          </figure>
+
+          <figure className={s.side}>
+            <figcaption className={s.who}>
+              <span className={s.face}><Image src={owner} alt="" sizes="7rem" /></span>
+              <span><b>You</b>get an order, not a message to decode</span>
+            </figcaption>
             <div className={s.screen}>
               <div className={s.ticket}>
-                <b>New order</b>
-                <span>Rice<em>2 kg</em></span>
-                <span>Milk<em>1 L</em></span>
-                <strong><Check aria-hidden="true" />Accepted</strong>
+                <b>New order, for pickup</b>
+                <span>Sona Masoori 1kg × 2<em>₹144</em></span>
+                <span>Milk 1L × 1<em>₹68</em></span>
+                <span>Total<em>₹212</em></span>
+                <p><strong><Check aria-hidden="true" />Accept</strong><i>Reject</i></p>
               </div>
+              <ol className={s.stages} aria-label="Stages of an order">
+                {STAGES.map(stage => <li key={stage}>{stage}</li>)}
+              </ol>
             </div>
-            <div className={s.who}>
-              <span className={s.face}><Image src={owner} alt="" sizes="7rem" /></span>
-              <span>You</span>
-            </div>
-            <h3>You accept and pack</h3>
-            <p>The reply goes back in the customer’s language.</p>
-          </li>
-        </ol>
+          </figure>
+        </div>
+
+        <ul className={s.more}>
+          {MORE.map(([Icon, title, text]) => (
+            <li key={title}>
+              <Icon aria-hidden="true" />
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section id="offers" className={`${s.part} ${s.marketing}`} aria-labelledby="offers-title">

@@ -5,7 +5,7 @@ export function Hero() {
   return (
     <div className={s.copy}>
       <h1>Your customers order by chat. You just pack.</h1>
-      <p>They type or speak in their own language. The order reaches you as a clear list.</p>
+      <p>They type or speak in their own language. Sang finds the items, quotes your prices and takes the order.</p>
       <a className={s.primary} href="#demo">Book a demo call</a>
     </div>
   );
