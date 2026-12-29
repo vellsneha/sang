@@ -13,3 +13,4 @@ Filtering is automatic and may not catch everything.
 - **Kapso, if used:** WhatsApp messages and voice notes pass through Kapso.
 - **Shop page, if used:** reached through a public address with a private, expiring link for each customer. A link belongs to the first phone that opens it.
 - **Complaints and feedback:** stored on the store's computer and forwarded to the owner on Telegram. Not sent to AI, except that a spoken one is transcribed by Sarvam.
+- **Owner's product page:** on the same public address as the shop page. It opens only for the owner, from the poster bot.
