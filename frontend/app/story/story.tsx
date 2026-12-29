@@ -4,6 +4,7 @@ import { Check, MessageCircle, Mic, PhoneCall, Play } from "lucide-react";
 import type { CSSProperties } from "react";
 import { phone, whatsapp } from "../contact";
 import { Mark } from "../nav";
+import { Confetti } from "./confetti";
 import { Posters } from "./posters";
 import s from "./story.module.css";
 import ordering from "./ordering.webp";
@@ -148,6 +149,7 @@ export function Story() {
         </ol>
 
         <div className={s.wall} data-rise="">
+          <Confetti />
           <Posters />
         </div>
       </section>
