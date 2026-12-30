@@ -67,7 +67,7 @@ def test_a_visitor_orders_from_their_own_shop_and_manages_it(owner, chat, monkey
     monkeypatch.setenv("TELEGRAM_OPEN_POSTER", "true")
     monkeypatch.setenv("TELEGRAM_OPEN_SHOP", "true")
     alerts = []
-    monkeypatch.setattr(feedback, "tell", lambda to, text: alerts.append(to))
+    monkeypatch.setattr(feedback, "tell", lambda to, text, store_id=0: alerts.append(to))
     monkeypatch.setattr(telegram, "_bot", "shop")
     message("sugar 1kg", person=VISITOR)
     with Session() as db:
@@ -95,3 +95,15 @@ def test_a_visitor_orders_from_their_own_shop_and_manages_it(owner, chat, monkey
         assert pages.get(f"{other}/start", headers=me).status_code == 401
     picture = {"file": ("x.png", b"x", "image/png")}
     assert pages.post(f"{page}/products/{product.id}/photo", files=picture, headers=me).status_code == 403
+
+
+def test_nobody_has_to_type_manage(owner, chat, monkeypatch):  # noqa: F811
+    do_import(owner)
+    monkeypatch.setenv("SHOP_PUBLIC_URL", "https://shop.example")
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "test")
+    feedback.tell(111, "New order #1", 1)
+    button = chat[-1][1]["reply_markup"]["inline_keyboard"][0][0]
+    assert button["text"] == "Manage store" and button["web_app"]["url"].startswith("https://shop.example/o/")
+    chat.clear()
+    message("/start manage")  # the button under a shop order
+    assert chat[-1][1]["reply_markup"]["inline_keyboard"][0][0]["text"] == "Manage store"

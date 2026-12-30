@@ -20,6 +20,7 @@ os.environ["GEMINI_API_KEY"] = os.environ["SARVAM_API_KEY"] = ""  # tests never 
 os.environ["TELEGRAM_OWNER_ID"] = ""  # nor message the real owner
 os.environ["TELEGRAM_OPEN_SHOP"] = os.environ["TELEGRAM_OPEN_POSTER"] = ""  # a public demo's switches, off
 os.environ["SHOP_ITEMS_LIMIT"] = os.environ["CHAT_LOG"] = ""
+os.environ["TELEGRAM_BOT_TOKEN"] = os.environ["TELEGRAM_SHOP_BOT_TOKEN"] = os.environ["KAPSO_API_KEY"] = ""
 
 import pytest
 from alembic import command

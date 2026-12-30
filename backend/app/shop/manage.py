@@ -7,6 +7,7 @@ a WhatsApp link must be opened within ten minutes, and the first browser keeps i
 import base64
 import hmac
 import json
+import logging
 import os
 import time
 from datetime import date, datetime, timedelta
@@ -29,10 +30,12 @@ from app.shop import routes as orders_api
 from app.shop import web
 
 router = APIRouter(prefix="/o")
+log = logging.getLogger("uvicorn.error")
 LASTS = 12 * 60 * 60  # how long a link works
 OPEN_WITHIN = 10 * 60  # how long a WhatsApp link may wait to be opened
 PAGE = 30
-COMMANDS = {"manage", "orders", "products", "my products", "edit products", "update products"}
+COMMANDS = {"manage", "manage store", "orders", "products", "my products", "edit products", "update products"}
+_poster_bot: list[str] = []
 
 
 def token(store_id: int, person: str, now: float | None = None) -> str:
@@ -49,18 +52,32 @@ def reply(store_id: int, person: str) -> dict:
     """The chat message that opens the page. The caller has checked that this is the owner."""
     url = link(store_id, person)
     if not url:
-        return {"type": "text", "text": "The page address is not ready. Send manage again in a minute."}
+        return {"type": "text", "text": "The page address is not ready. Please try again in a minute."}
     return {"type": "link", "text": "Handle orders, and update products and offers.",
             "button": "Manage store", "url": url}
 
 
-def _read(value: str) -> tuple[int, str, int]:
+def chat_link() -> str:
+    """Opens the poster chat, which answers with a fresh Manage store button. "" when its name is unknown."""
+    if not _poster_bot:
+        try:
+            from app.bot import telegram
+
+            _poster_bot.append(telegram._call("getMe", {}, bot="poster")["username"])
+        except Exception as error:
+            log.warning("No bot name: %s", type(error).__name__)
+            return ""
+    return f"https://t.me/{_poster_bot[0]}?start=manage"
+
+
+def _read(value: str, old_is_fine: bool = False) -> tuple[int, str, int]:
     body, _, signature = value.partition(".")
     if not hmac.compare_digest(signature.encode(), web._sign("owner|" + body).encode()):
         raise HTTPException(404)
     store_id, person, issued = json.loads(base64.urlsafe_b64decode(body))
-    if issued + LASTS < time.time():
-        raise HTTPException(410, "This link has expired. Send manage in the chat for a new one.")
+    if issued + LASTS < time.time() and not old_is_fine:
+        raise HTTPException(410, "This link has expired. Tap below for a new one.",
+                            headers={"x-chat": chat_link() if person.startswith("tg-") else ""})
     return store_id, person, issued
 
 
@@ -83,7 +100,7 @@ def _visitor(store_id: int, person: str) -> int:
         return user.id if user and user.email == f"{person}{demo.DOMAIN}" else 0
 
 
-REFUSED = "This page is only for the store owner. Send manage in your own chat with the poster maker."
+REFUSED = "This page is only for the store owner. Open it from the button in your own chat with the poster maker."
 
 
 def owner(value: str, request: Request, response: Response) -> dict:
@@ -105,7 +122,7 @@ def owner(value: str, request: Request, response: Response) -> dict:
 
 @router.get("/{value}", response_class=HTMLResponse)
 def page(value: str):
-    _read(value)
+    _read(value, old_is_fine=True)  # an old link still loads, to offer a new one
     return HTMLResponse((Path(__file__).parent / "manage.html").read_text(), headers=web.HEADERS)
 
 

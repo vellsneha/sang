@@ -15,19 +15,26 @@ PER_HOUR = 5
 _recent: dict[str, list[float]] = defaultdict(list)
 
 
-def tell_owner(message: str) -> None:
+def tell_owner(message: str, store_id: int = 0) -> None:
     """A Telegram message from the poster bot, which only the store uses."""
     for owner in telegram_owners():
-        tell(int(owner), message)
+        tell(int(owner), message, store_id)
 
 
-def tell(chat: int, message: str) -> None:
+def tell(chat: int, message: str, store_id: int = 0) -> None:
+    """With a store, the message carries the button that opens its Manage store page."""
     if not os.environ.get("TELEGRAM_BOT_TOKEN"):
         return
     try:
         from app.bot import telegram
 
-        telegram._call("sendMessage", {"chat_id": chat, "text": message}, bot="poster")
+        sent = {"chat_id": chat, "text": message}
+        if store_id:
+            from app.shop import manage
+
+            if url := manage.link(store_id, f"tg-{chat}"):
+                sent["reply_markup"] = {"inline_keyboard": [[{"text": "Manage store", "web_app": {"url": url}}]]}
+        telegram._call("sendMessage", sent, bot="poster")
     except Exception as error:  # it is saved either way
         log.warning("Could not send the alert: %s", type(error).__name__)
 

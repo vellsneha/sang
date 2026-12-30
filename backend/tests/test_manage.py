@@ -1,5 +1,6 @@
 import time
 from datetime import date, timedelta
+from decimal import Decimal
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -68,7 +69,7 @@ def test_the_owner_receives_and_handles_orders(owner, monkeypatch):
     do_import(owner)
     monkeypatch.setenv("WHATSAPP_OWNER_EMAIL", "owner@t.local")
     told = []
-    monkeypatch.setattr(feedback, "tell_owner", told.append)
+    monkeypatch.setattr(feedback, "tell_owner", lambda text, store_id=0: told.append(text))
     with Session() as db:
         store = db.scalar(select(User.store_id).where(User.email == "owner@t.local"))
     service._chats.clear()
@@ -76,7 +77,12 @@ def test_the_owner_receives_and_handles_orders(owner, monkeypatch):
         say(owner, words)
     assert told[0].startswith("New order #") and "Ravi" in told[0]
 
-    mine, good = browser(), f"/o/{manage.token(store, 'wa-1')}"
+    sent = []
+    monkeypatch.setattr(web, "tell", lambda customer, text: sent.append(text))
+    assert "SUGAR 1 kg: 1" in told[0] and "Total:" in told[0]  # each item and the total, for the owner
+    assert service.priced("SUGAR 1 kg", Decimal(2), "pack", Decimal(60)) == "SUGAR 1 kg: 2 × ₹60 = ₹120"
+    assert service.priced("RICE", Decimal("1.5"), "kg", Decimal(70)) == "RICE: 1.5 kg × ₹70 = ₹105"
+    mine, good = browser(), f"/o/{manage.token(store, 'wa-orders')}"
     assert browser().get(f"{good}/orders").status_code == 401
     assert mine.post(f"{good}/open").status_code == 204
     order = mine.get(f"{good}/orders").json()["waiting"][0]
@@ -85,6 +91,8 @@ def test_the_owner_receives_and_handles_orders(owner, monkeypatch):
     assert mine.post(change, json={"status": "collected"}).status_code == 409  # not ready yet
     for status in ("accepted", "ready", "collected"):
         assert mine.post(change, json={"status": status}).status_code == 200
+    assert "accepted" in sent[0] and "ready for pickup" in sent[1] and "collected and paid" in sent[2]
+    assert "Total:" in sent[1]
     found = mine.get(f"{good}/orders").json()
     assert not found["waiting"] and found["done"][0]["status"] == "collected"
 

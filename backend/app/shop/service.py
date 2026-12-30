@@ -85,6 +85,26 @@ def price_text(db: Session, product: Product) -> str:
     return f"{money(price)} per kg" if unit_of(product) == "kg" else money(price)
 
 
+def priced(name: str, qty: Decimal, unit: str, price: Decimal | None) -> str:
+    """One item with its working: SUGAR 1 kg: 2 × ₹60 = ₹120."""
+    count = f"{qty.normalize():f} kg" if unit == "kg" else f"{qty.normalize():f}"
+    if price is None:
+        return f"{name}: {count} (price to be confirmed)"
+    return f"{name}: {count} × {money(price)} = {money(price * qty)}"
+
+
+def bill(lines: list) -> str:
+    """An order's items, each with its working, and the total."""
+    rows = [f"• {priced(line.name, line.qty, line.unit, line.unit_price)}" for line in lines]
+    total = sum((line.qty * line.unit_price for line in lines if line.unit_price is not None), Decimal())
+    unpriced = sum(line.unit_price is None for line in lines)
+    if unpriced == len(lines):
+        rows.append("Total: confirmed at pickup")
+    else:
+        rows.append(f"Total: {money(total)}" + (" plus items priced at pickup" if unpriced else ""))
+    return "\n".join(rows)
+
+
 def _products(db: Session, store_id: int, *conditions) -> list[Product]:
     return list(db.scalars(select(Product).where(*stock.on_sale(store_id), *conditions)
                            .order_by(Product.sales_rank.asc().nulls_last(), Product.name).limit(100)))
@@ -125,8 +145,8 @@ def _my_orders(db: Session, chat: dict) -> list[dict]:
     lines = []
     for order in orders:
         lines.append(f"Order #{order.id}: {STATUS[order.status]}")
-        lines += [f"  {line.name} × {line.qty.normalize():f}" for line in order.lines]
-    return [say("\n".join(lines), [("reorder", "Order again"), ("browse", "Browse items")])]
+        lines += [bill(order.lines), ""]
+    return [say("\n".join(lines).strip(), [("reorder", "Order again"), ("browse", "Browse items")])]
 
 
 def _reorder(db: Session, store_id: int, chat: dict) -> list[dict]:
@@ -179,12 +199,12 @@ def _cart(db: Session, chat: dict) -> list[dict]:
     for number, (product_id, qty) in enumerate(chat["cart"].items(), 1):
         p = db.get(Product, product_id)
         price = price_of(db, p)
-        amount = f"{qty:f} kg" if unit_of(p) == "kg" else f"× {qty:f}"
-        cost = "price to be confirmed" if price is None else money(price * qty)
         unpriced = unpriced or price is None
         total += 0 if price is None else price * qty
-        lines.append(f"{number}. {label(p)} {amount}: {cost}")
-    lines.append(f"Total: {money(total)}" + (" plus items to be confirmed" if unpriced else ""))
+        lines.append(f"{number}. {priced(label(p), qty, unit_of(p), price)}")
+    nothing_priced = unpriced and not total
+    lines.append("Total: confirmed at pickup" if nothing_priced else
+                 f"Total: {money(total)}" + (" plus items to be confirmed" if unpriced else ""))
     return [say("Your cart\n" + "\n".join(lines) + "\n\nType remove 1 to drop an item.",
                 [("place", "Place order"), ("browse", "Add more"), ("clear", "Empty cart")])]
 
@@ -314,19 +334,30 @@ def _place(db: Session, store_id: int, customer: str, chat: dict) -> list[dict]:
         order.status = "new"  # the store has to see and accept what was added
     db.get(Customer, chat["customer_id"]).name = chat["name"]
     db.commit()
-    wanted = "\n".join(f"• {line.name} {line.qty.normalize():f}{' kg' if line.unit == 'kg' else ''}"
-                       for line in order.lines if line.added or not adding)
+    wanted = bill([line for line in order.lines if line.added or not adding])
+    if adding:
+        wanted += "\n\nWhole order:\n" + bill(order.lines)
+    receipt = bill(order.lines)
     heading = f"Items added to order #{order.id}" if adding else f"New order #{order.id}"
     chat.update(cart={}, step=None)
     done = (f"Added to your order #{order.id}. The store will confirm it." if adding
             else f"Order #{order.id} has reached the store. They will confirm it.")
-    alert = f"{heading} from {order.customer_name}:\n{wanted}\n\nSend manage to handle it."
+    alert = f"{heading} from {order.customer_name}:\n{wanted}\n\nTap Manage store to handle it."
     if visiting := demo.account(db, store_id):  # a demo order goes to its own visitor, not the store
-        feedback.tell(demo.chat_of(visiting), alert)
-        done += " To see it as the store owner, send manage to the Sang poster bot."
+        feedback.tell(demo.chat_of(visiting), alert, store_id)
     else:
-        feedback.tell_owner(alert)
-    return [say(f"Thank you, {order.customer_name}. {done} Pay when you pick up.")]
+        feedback.tell_owner(alert, store_id)
+    replies = [say(f"Thank you, {order.customer_name}. {done} Pay when you pick up.\n\n{receipt}")]
+    if visiting and (url := _owner_side()):  # the demo's other half, one tap away
+        replies.append({"type": "url", "text": "Now see this order as the store owner.", "button": "Manage store",
+                        "url": url})
+    return replies
+
+
+def _owner_side() -> str:
+    from app.shop import manage  # it builds on this module
+
+    return manage.chat_link()
 
 
 def _chat(db: Session, store_id: int, customer: str) -> dict:

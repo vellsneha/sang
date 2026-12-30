@@ -13,7 +13,7 @@ Helping neighbourhood grocery stores sell more, and making shopping as easy as a
 | Shop by text or voice, in your language | https://t.me/sangai_shop_bot |
 | Make an offer poster by chat | https://t.me/sangai_bot |
 
-**See the owner's side too:** order something in the shop, then send `manage` to the poster bot. You get your own
+**See the owner's side too:** order something in the shop, then tap **Manage store**. You get your own
 demo shop with its orders, products and offers.
 
 Both are public demos on Telegram, limited to 20 items. Tap **Start**, then try `sugar 1kg` in the shop, or

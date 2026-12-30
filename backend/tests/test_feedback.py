@@ -12,7 +12,7 @@ from app.shop import feedback, service, web
 def test_a_customer_message_reaches_the_owner(owner, other, monkeypatch):
     do_import(owner)
     told = []
-    monkeypatch.setattr(feedback, "tell_owner", told.append)
+    monkeypatch.setattr(feedback, "tell_owner", lambda text, store_id=0: told.append(text))
     monkeypatch.setattr(web, "_own_phone", lambda *a: None)
     feedback._recent.clear()
     with Session() as db:

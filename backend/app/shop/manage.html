@@ -168,6 +168,7 @@ h3{font-size:14px;padding:8px 0 2px}
 .acts .outline.no{flex:none;width:auto;padding:11px 16px;border-color:#b91c1c;background:#fdecec;color:#b91c1c}
 .later{background:#fde68a;color:#7c4a03;border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:800;margin-right:5px}
 #orders{min-height:60vh}
+.order small.each{display:block;color:var(--soft);font-size:12px}
 </style>
 </head>
 <body>
@@ -202,8 +203,9 @@ let view = {q: "", category: 0, view: ""}, shown = [], asked = 0, categories = [
 async function ask(path, options = {}) {
   const r = await fetch(base + path, {...options, headers: {...headers, ...(options.headers || {})}});
   const data = r.status === 204 ? {} : await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail :
-    r.status === 422 ? "Check what you typed and try again." : "That did not go through. Please try again.");
+  if (!r.ok) throw Object.assign(new Error(typeof data.detail === "string" ? data.detail :
+    r.status === 422 ? "Check what you typed and try again." : "That did not go through. Please try again."),
+    {chat: r.headers.get("x-chat")});
   return data;
 }
 const send = (method, path, body) => ask(path, {method, headers: {"content-type": "application/json"}, body: body && JSON.stringify(body)});
@@ -383,7 +385,8 @@ function orderCard(o) {
   for (const l of o.lines) {
     const li = el("li"), what = el("span");
     if (l.added && ["new", "accepted", "ready"].includes(o.status)) what.append(el("span", "later", "added later"));
-    what.append(l.name + (l.unit === "kg" ? " " + l.qty + " kg" : " × " + l.qty));
+    const count = l.unit === "kg" ? l.qty + " kg" : l.qty;
+    what.append(l.name, el("small", "each", l.unit_price === null ? "Quantity " + count : count + " × " + rupees(+l.unit_price)));
     li.append(what, el("span", "", l.unit_price === null ? "Price to set" : rupees(l.unit_price * l.qty)));
     lines.append(li);
   }
@@ -449,7 +452,9 @@ send("POST", "/open").then(() => ask("/start")).then(data => {
 }).catch(e => {
   document.body.classList.add("locked");
   $("search").hidden = $("chips").hidden = $("tabs").hidden = true;
-  $("lock").replaceChildren(el("h2", "", "Owner only"), el("p", "", e.message));
+  const again = e.chat && el("button", "big", "Get a new button");
+  if (again) again.onclick = () => window.Telegram?.WebApp?.openTelegramLink ? Telegram.WebApp.openTelegramLink(e.chat) : location.assign(e.chat);
+  $("lock").replaceChildren(el("h2", "", "Owner only"), el("p", "", e.message), ...(again ? [again] : []));
   $("lock").hidden = false;
 });
 </script>

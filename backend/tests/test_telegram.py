@@ -14,7 +14,7 @@ def chat(monkeypatch):
     monkeypatch.delenv("TELEGRAM_OPEN_SHOP", raising=False)
     sent = []
 
-    def call(method, data, file=None):
+    def call(method, data, file=None, bot=""):
         sent.append((method, data))
         return {"message_id": len(sent)}
 
@@ -106,6 +106,6 @@ def test_a_second_owner_has_the_same_access_and_alerts(owner, chat, monkeypatch)
     message("sugar 1kg 50", person=333)
     assert "Reply YES" in chat[-1][1]["text"]
     told = []
-    monkeypatch.setattr(feedback, "tell", lambda to, text: told.append(to))
+    monkeypatch.setattr(feedback, "tell", lambda to, text, store_id=0: told.append(to))
     feedback.tell_owner("New order")
     assert told == [OWNER, 333]

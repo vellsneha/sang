@@ -34,7 +34,7 @@ EVERY = 3  # seconds between looks
 _seen: OrderedDict[str, None] = OrderedDict()
 _posting: set[str] = set()  # who switched to the poster maker
 WELCOME = ("Poster maker. Send an item and price, such as: sugar 1kg 50\n"
-           "Swipe on a poster to reply and change it. Send manage to update products, or shop to go back to shopping.")
+           "Swipe on a poster to reply and change it. Send shop to go back to shopping.")
 MEDIA = {"image": "image/png", "sticker": "image/webp", "audio": "audio/mpeg"}
 
 

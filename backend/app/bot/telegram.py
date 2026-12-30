@@ -34,7 +34,7 @@ log = logging.getLogger("sang.telegram")
 TOKENS = {"poster": "TELEGRAM_BOT_TOKEN", "shop": "TELEGRAM_SHOP_BOT_TOKEN"}
 _bot = "poster"  # which of the two this process runs
 WELCOME = ("Poster maker. Send an item and price, such as: sugar 1kg 50\n"
-           "Reply to a poster to change it. Send manage to update products.")
+           "Reply to a poster to change it.")
 
 
 def _token(bot: str = "") -> str:
@@ -76,6 +76,10 @@ def _send(chat: int, reply: dict) -> None:
             service.remember_sent(f"tg:{chat}:{sent['message_id']}", reply["file"])
         return
     message = {"chat_id": chat, "text": reply["text"]}
+    if kind == "url":  # goes to another chat
+        button = {"text": reply["button"], "url": reply["url"]}
+        _call("sendMessage", {**message, "reply_markup": {"inline_keyboard": [[button]]}})
+        return
     if kind == "link":  # opens as a panel inside Telegram
         button = {"text": reply.get("button", "Open shop"), "web_app": {"url": reply["url"]}}
         _call("sendMessage", {**message, "reply_markup": {"inline_keyboard": [[button]]}})
@@ -113,6 +117,8 @@ def answer(chat: int, person: int, text: str = "", voice: dict | None = None, re
         return [service.text(f"Sorry, this is not open to you yet. Your Telegram ID is {person}.")]
     command = text.strip().lower()
     start = command == "/start"
+    if command == "/start manage":  # arrived by the "Manage store" button in the shop
+        command = "manage"
     with Session() as db:
         email = os.environ.get("TELEGRAM_OWNER_EMAIL", "").strip() or "owner@store.local"
         user = db.scalar(select(User).where(User.email == email, User.role == "owner", User.is_active))

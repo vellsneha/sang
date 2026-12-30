@@ -82,8 +82,8 @@ def welcome(db: Session, store_id: int) -> str:
     return (f"Welcome to the Sang poster demo.\n\nPlease note: only these {ITEMS} items are available in the demo.\n"
             f"{lines}\n\nSend an item and your price, such as: sugar 1kg 50\n"
             "Reply to a poster to change it. Send items to see this list again.\n\n"
-            "You are also the owner of your own demo shop. Order something in our shop bot, then send manage here "
-            "to see the order and change products and offers.")
+            "You are also the owner of your own demo shop. Order something in our shop bot, then tap Manage store "
+            "below to see the order and change products and offers.")
 
 
 NOTICE = f"This is a demo: only {ITEMS} items are available. Send items to see them."

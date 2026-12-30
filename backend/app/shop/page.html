@@ -140,6 +140,7 @@ label input{display:block;width:100%;margin-top:7px;border:1px solid #cfd5d1;bor
 .buy{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px}
 .buy .control{position:static}
 .buy .price{font-size:19px}
+.order small.each{display:block;color:var(--soft);font-size:12px}
 </style>
 </head>
 <body>
@@ -363,7 +364,9 @@ function orderCard(o) {
   c.append(photos);
   for (const l of o.lines) {
     const li = el("li");
-    li.append(el("span", "", `${l.name} ${l.qty}` + (l.added && at >= 0 ? " (added later)" : "")), el("span", "", l.amount || "At pickup"));
+    const what = el("span", "", l.name + (l.added && at >= 0 ? " (added later)" : ""));
+    what.append(el("small", "each", l.each ? `${l.qty} × ${l.each}` : `Quantity ${l.qty}`));
+    li.append(what, el("span", "", l.amount || "At pickup"));
     lines.append(li);
   }
   const sum = el("div", "sum");
@@ -380,11 +383,15 @@ function orderCard(o) {
   return c;
 }
 
+let seen = "";  // what My orders is showing, so it is redrawn only when the store changes something
 async function myOrders() {
   const box = $("orders");
   if (!box.children.length) box.replaceChildren(el("div", "wide", "Loading…"));
   try {
     const [{orders}] = await Promise.all([get("/orders"), refresh()]);
+    const now = JSON.stringify([orders, waitingOrder]);
+    if (now === seen && box.querySelector(".head")) return;
+    seen = now;
     const current = orders.filter(o => STEPS.includes(o.status)), past = orders.filter(o => !STEPS.includes(o.status));
     const section = (title, list, none) => [Object.assign(el("div", "head"), {innerHTML: `<h2>${title}</h2>`}),
       ...(list.length ? list.map(orderCard) : [el("div", "wide", none)])];
@@ -392,8 +399,10 @@ async function myOrders() {
       ...section("Past orders", past, "Collected orders will appear here."));
   } catch (e) { box.replaceChildren(el("div", "wide", e.message)); }
 }
-// The store may have moved the order on while the phone was elsewhere.
-document.addEventListener("visibilitychange", () => { if (!document.hidden && state.screen === "orders") myOrders(); });
+// The store may move the order on at any time, so the page keeps asking while it is in view.
+const update = () => { if (document.hidden || document.body.classList.contains("locked")) return; state.screen === "orders" ? myOrders() : refresh(); };
+setInterval(update, 10000);
+document.addEventListener("visibilitychange", update);
 
 function side() {
   const all = [{name: "Offers", offers: true, icon: "🏷️"}, ...categories];
@@ -495,7 +504,7 @@ function basket(problem) {
   for (const {qty, p} of lines) {
     const row = el("div", "row"), what = el("div", "what", p.name), end = el("div", "end");
     what.append(el("small", "", p.pack || (per(p) ? "Sold by weight" : "")));
-    end.append(control(p), el("div", "", p.price === null ? "At pickup" : rupees(qty * +p.price)));
+    end.append(control(p), el("div", "", p.price === null ? "At pickup" : `${amount(p, qty)} × ${rupees(+p.price)} = ${rupees(qty * +p.price)}`));
     row.append(picture(p), what, end); items.append(row);
   }
   body.append(items);
@@ -526,7 +535,7 @@ function basket(problem) {
       lines.forEach(l => document.querySelectorAll(`.control[data-id="${l.p.id}"]`).forEach(c => c.replaceWith(control(l.p))));
       const done = el("button", "big", "Back to chat"), end = el("div", "foot"), said = el("div", "body"), box = el("div", "box");
       done.onclick = () => close_(data.back);
-      box.append(el("div", "row", data.message)); said.append(box); end.append(done);
+      const said_ = el("div", "row", data.message); said_.style.whiteSpace = "pre-line"; box.append(said_); said.append(box); end.append(done);
       const head = el("div", "title"); head.append(el("h2", "", "Order sent ✓"));
       panel.replaceChildren(head, said, end);
       setTimeout(() => close_(data.back), 1500);

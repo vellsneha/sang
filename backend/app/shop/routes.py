@@ -8,8 +8,9 @@ from sqlalchemy.orm import Session
 
 from app.catalog.routes import audit
 from app.core import identity
+from app.core.translate import translate
 from app.db.core import session
-from app.db.models_core import Feedback, Order
+from app.db.models_core import Customer, Feedback, Order
 from app.shop import service
 
 router = APIRouter(prefix="/api")
@@ -72,7 +73,27 @@ def set_status(order_id: int, body: Status, who=Depends(identity.current), db: S
     order.status = body.status
     audit(db, who, f"order.{body.status}", "order", order.id)
     db.commit()
+    _tell_customer(db, order)
     return _json(order)
+
+
+NEWS = {"accepted": "Your order #{} has been accepted by the store.",
+        "ready": "Your order #{} is ready for pickup. Pay when you collect.",
+        "collected": "Order #{}: collected and paid. Thank you!",
+        "rejected": "Sorry, the store has cancelled your order #{}."}
+
+
+def _tell_customer(db: Session, order: Order) -> None:
+    """The news in the customer's own chat and language. The status is saved whether or not it arrives."""
+    from app.shop import web  # it builds on this module's neighbours
+
+    message = NEWS[order.status].format(order.id)
+    if order.status != "rejected":
+        message += "\n\n" + service.bill(order.lines)
+    known = order.customer_id and db.get(Customer, order.customer_id)
+    if known and known.language != "en":
+        message = translate(message, known.language, (order.customer_name, *(line.name for line in order.lines)))
+    web.tell(order.customer, message)
 
 
 @router.get("/feedback")

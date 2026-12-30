@@ -255,7 +255,8 @@ def my_orders(value: str, request: Request, response: Response):
             "id": order.id, "status": order.status, "placed": int(at),
             "lines": [{"name": li.name, "added": li.added, "category": products[li.product_id].category_id,
                        "image": li.product_id if products[li.product_id].image_file else 0,
-                       "qty": f"{li.qty.normalize():f} kg" if li.unit == "kg" else f"× {li.qty.normalize():f}",
+                       "qty": f"{li.qty.normalize():f} kg" if li.unit == "kg" else f"{li.qty.normalize():f}",
+                       "each": "" if li.unit_price is None else money(li.unit_price),
                        "amount": "" if li.unit_price is None else money(li.qty * li.unit_price)}
                       for li in order.lines],
             "total": money(sum((li.qty * li.unit_price for li in order.lines if li.unit_price is not None), Decimal())),
@@ -403,7 +404,7 @@ def order(value: str, basket: Basket, request: Request, response: Response):
     if len(recent) >= 6:
         raise HTTPException(429, "Too many orders in an hour. Please message the store.")
     with Session() as db:
-        cart, lines = {}, []
+        cart = {}
         for line in basket.items:
             product = stock.sold(db, store_id, line.id)
             try:
@@ -416,14 +417,19 @@ def order(value: str, basket: Basket, request: Request, response: Response):
             cart[product.id] = qty
         chat = shop._chat(db, store_id, customer)
         chat.update(cart=cart, name=basket.name.strip() or "Customer")
-        for product_id, qty in cart.items():
-            p = db.get(Product, product_id)
-            amount = f"{qty.normalize():f} kg" if shop.unit_of(p) == "kg" else f"× {qty.normalize():f}"
-            lines.append(f"• {shop.label(p)} {amount}")
-        thanks = shop._place(db, store_id, customer, chat)[0]["text"]
+        replies = shop._place(db, store_id, customer, chat)
+        thanks = replies[0]["text"]
     recent.append(time.time())
-    message = "\n".join([thanks, "", *lines])
-    tell(customer, message)
+    tell(customer, thanks)
+    if customer.startswith("tg-"):
+        for extra in (r for r in replies[1:] if r["type"] == "url"):
+            try:
+                from app.bot import telegram
+
+                telegram._bot = "shop"
+                telegram._send(int(customer.removeprefix("tg-")), extra)
+            except Exception as error:
+                log.warning("Could not send the owner button: %s", type(error).__name__)
     return {"message": thanks, "back": chat_link(customer)}
 
 
