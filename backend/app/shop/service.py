@@ -15,6 +15,7 @@ from decimal import Decimal, InvalidOperation
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.bot import demo
 from app.bot.parse import SIZE, size_key
 from app.core.config import VAR_DIR
 from app.core.translate import LANGUAGES, script_of, translate
@@ -316,10 +317,15 @@ def _place(db: Session, store_id: int, customer: str, chat: dict) -> list[dict]:
     wanted = "\n".join(f"• {line.name} {line.qty.normalize():f}{' kg' if line.unit == 'kg' else ''}"
                        for line in order.lines if line.added or not adding)
     heading = f"Items added to order #{order.id}" if adding else f"New order #{order.id}"
-    feedback.tell_owner(f"{heading} from {order.customer_name}:\n{wanted}\n\nSend manage to handle it.")
     chat.update(cart={}, step=None)
     done = (f"Added to your order #{order.id}. The store will confirm it." if adding
             else f"Order #{order.id} has reached the store. They will confirm it.")
+    alert = f"{heading} from {order.customer_name}:\n{wanted}\n\nSend manage to handle it."
+    if visiting := demo.account(db, store_id):  # a demo order goes to its own visitor, not the store
+        feedback.tell(demo.chat_of(visiting), alert)
+        done += " To see it as the store owner, send manage to the Sang poster bot."
+    else:
+        feedback.tell_owner(alert)
     return [say(f"Thank you, {order.customer_name}. {done} Pay when you pick up.")]
 
 

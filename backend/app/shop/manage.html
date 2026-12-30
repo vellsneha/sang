@@ -322,7 +322,7 @@ function edit(p, message) {
     sold_by: sold.value, category_id: cat.value ? +cat.value : null, mrp: mrp.value || "0", is_active: live.checked}), "Saved.");
   details.append(nameL, brandL, pair, catL, soldL, liveL, save);
 
-  body.append(offer, photo, details);
+  body.append(offer, ...(demoStore ? [] : [photo]), details);
   panel.append(title, body);
   $("edit").replaceChildren(panel);
   $("edit").hidden = false;
@@ -410,7 +410,9 @@ document.addEventListener("visibilitychange", () => { if (tab && !document.hidde
 $("more").onclick = () => load(true);
 let wait; $("search").oninput = e => { clearTimeout(wait); wait = setTimeout(() => { view.q = e.target.value.trim(); load(); }, 300); };
 
+let demoStore = false;  // photos cannot be changed in the public demo
 send("POST", "/open").then(() => ask("/start")).then(data => {
+  demoStore = data.demo;
   $("store").textContent = data.store; categories = data.categories; chips(); $("tabs").hidden = false;
   return incoming().then(() => open_("orders"));
 }).catch(e => {

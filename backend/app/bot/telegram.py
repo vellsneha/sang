@@ -5,8 +5,8 @@
 
 They ask Telegram for new messages, so nothing on this machine is exposed to the
 internet. The poster bot answers the owner and those in TELEGRAM_POSTER_IDS, and others only when
-TELEGRAM_OPEN_POSTER=true, each in a demo store of their own. The shop bot answers the owner (orders marked as
-test), and others only when TELEGRAM_OPEN_SHOP=true."""
+TELEGRAM_OPEN_POSTER=true. Each of those owns a demo store of their own, which is also the shop they order from.
+The shop bot answers the owner (orders marked as test), and others only when TELEGRAM_OPEN_SHOP=true."""
 
 import json
 import logging
@@ -124,11 +124,12 @@ def answer(chat: int, person: int, text: str = "", voice: dict | None = None, re
             if visiting:
                 user = demo.visitor(db, f"tg-{person}", user.store_id)
                 if start or command.lstrip("/") in ("items", "help", "hi", "hello"):
-                    return [service.text(demo.welcome(db, user.store_id))]
+                    return [service.text(demo.welcome(db, user.store_id)),
+                            manage.reply(user.store_id, f"tg-{person}")]
             if start:
                 return [service.text(WELCOME), *([manage.reply(user.store_id, f"tg-{person}")] if is_owner else [])]
             if command.lstrip("/") in manage.COMMANDS:
-                if not is_owner:  # a helper may make posters, not change the store
+                if not (is_owner or visiting):  # a helper may make posters, not change the store
                     return [service.text("Only the store owner can update products.")]
                 return [manage.reply(user.store_id, f"tg-{person}")]
             who = {"user_id": user.id, "store_id": user.store_id, "role": "owner", "person": f"tg-{person}"}
@@ -140,6 +141,8 @@ def answer(chat: int, person: int, text: str = "", voice: dict | None = None, re
             if visiting and any(r.get("text", "").startswith("I could not find") for r in replies):
                 replies = [*replies, service.text(demo.NOTICE)]
             return replies
+        if not is_owner and demo.is_open():  # their own demo shop, which they also manage
+            user = demo.visitor(db, f"tg-{person}", user.store_id)
         customer = f"test-tg-{person}" if is_owner else f"tg-{person}"
         if voice:
             if voice.get("duration", 0) > 30 or not shop.ai.voice_available():

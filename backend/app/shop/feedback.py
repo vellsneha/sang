@@ -17,14 +17,19 @@ _recent: dict[str, list[float]] = defaultdict(list)
 def tell_owner(message: str) -> None:
     """A Telegram message from the poster bot, which only the store uses."""
     owner = os.environ.get("TELEGRAM_OWNER_ID", "").strip()
-    if not (owner and os.environ.get("TELEGRAM_BOT_TOKEN")):
+    if owner:
+        tell(int(owner), message)
+
+
+def tell(chat: int, message: str) -> None:
+    if not os.environ.get("TELEGRAM_BOT_TOKEN"):
         return
     try:
         from app.bot import telegram
 
-        telegram._call("sendMessage", {"chat_id": int(owner), "text": message}, bot="poster")
+        telegram._call("sendMessage", {"chat_id": chat, "text": message}, bot="poster")
     except Exception as error:  # it is saved either way
-        log.warning("Could not tell the owner: %s", type(error).__name__)
+        log.warning("Could not send the alert: %s", type(error).__name__)
 
 
 def save(db: Session, store_id: int, customer: str, name: str, message: str) -> bool:

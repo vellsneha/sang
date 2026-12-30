@@ -18,6 +18,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 
+from app.bot import demo
 from app.catalog import routes as catalog
 from app.db.core import Session
 from app.db.models_core import Category, Order, Product, Store, User
@@ -65,11 +66,20 @@ def _read(value: str) -> tuple[int, str, int]:
 def _known(request: Request, store_id: int, person: str) -> bool:
     if person.startswith("tg-"):
         owner = os.environ.get("TELEGRAM_OWNER_ID", "").strip()
-        return person == f"tg-{owner}" and web._telegram_says(
+        return (person == f"tg-{owner}" or bool(_visitor(store_id, person))) and web._telegram_says(
             request.headers.get("x-telegram-data", ""), person, "TELEGRAM_BOT_TOKEN")
     expires, _, signature = request.cookies.get(web._cookie(store_id, "owner|" + person), "").partition(".")
     wanted = web._sign(f"owner-device|{store_id}|{person}|{expires}")
     return expires.isdigit() and int(expires) > time.time() and hmac.compare_digest(signature.encode(), wanted.encode())
+
+
+def _visitor(store_id: int, person: str) -> int:
+    """The demo account of this person, if this store is their own. 0 otherwise."""
+    if not demo.is_open():
+        return 0
+    with Session() as db:
+        user = demo.account(db, store_id)
+        return user.id if user and user.email == f"{person}{demo.DOMAIN}" else 0
 
 
 REFUSED = "This page is only for the store owner. Send manage in your own chat with the poster maker."
@@ -81,6 +91,8 @@ def owner(value: str, request: Request, response: Response) -> dict:
     if not _known(request, store_id, person):
         raise HTTPException(401, REFUSED)
     response.headers.update(web.HEADERS)
+    if visiting := _visitor(store_id, person):
+        return {"user_id": visiting, "store_id": store_id, "role": "owner", "demo": True}
     email = os.environ.get("WHATSAPP_OWNER_EMAIL" if person.startswith("wa-") else "TELEGRAM_OWNER_EMAIL", "").strip()
     with Session() as db:
         user = db.scalar(select(User).where(User.email == (email or "owner@store.local"), User.role == "owner",
@@ -115,7 +127,7 @@ def open_link(value: str, request: Request, response: Response):
 def start(who: dict = Depends(owner)):
     with Session() as db:
         rows = db.scalars(select(Category).where(Category.store_id == who["store_id"]).order_by(Category.name))
-        return {"store": db.get(Store, who["store_id"]).name,
+        return {"store": db.get(Store, who["store_id"]).name, "demo": who.get("demo", False),
                 "categories": [{"id": c.id, "name": c.name} for c in rows]}
 
 
@@ -204,6 +216,8 @@ def end_offer(product_id: int, who: dict = Depends(owner)):
 
 @router.post("/{value}/products/{product_id}/photo")
 async def photo(product_id: int, file: UploadFile, remove_background: bool = False, who: dict = Depends(owner)):
+    if who.get("demo"):  # no strangers' files on the server
+        raise HTTPException(403, "Changing photos is off in the demo.")
     with Session() as db:
         await catalog.upload_image(product_id, file, remove_background, who, db)
         return _item(db, db.get(Product, product_id))

@@ -1,11 +1,16 @@
 import io
 
+from fastapi.testclient import TestClient
 from PIL import Image
+from sqlalchemy import select
 from test_app import do_import
 from test_telegram import chat, message  # noqa: F401  (chat is a fixture)
 
-from app.bot import demo
+from app.bot import demo, telegram
+from app.db.core import Session
+from app.db.models_core import Order, Product, User
 from app.marketing.providers import background as images
+from app.shop import feedback, manage, service, web
 
 VISITOR = 999
 
@@ -33,8 +38,12 @@ def test_a_visitor_works_in_a_store_of_their_own(owner, chat, monkeypatch):  # n
     assert owner.get("/api/offers").json() == []  # the real store has no new offer
     assert owner.get("/api/products?search=sugar").json() == real  # nor a new price
     chat.clear()
-    message("manage", person=VISITOR)
-    assert "Only the store owner" in _texts(chat)
+    monkeypatch.setenv("SHOP_PUBLIC_URL", "https://shop.example")
+    message("manage", person=VISITOR)  # their own demo shop, never the real one
+    button = chat[-1][1]["reply_markup"]["inline_keyboard"][0][0]
+    with Session() as db:
+        mine = db.scalar(select(User.store_id).where(User.email == f"tg-{VISITOR}{demo.DOMAIN}"))
+    assert manage._read(button["web_app"]["url"].rsplit("/", 1)[1])[0] == mine
     message("unicorn soap 1kg 10", person=VISITOR)
     assert "This is a demo" in _texts(chat)
 
@@ -51,3 +60,38 @@ def test_a_visitor_can_only_make_a_few_backgrounds_a_day(owner, chat, monkeypatc
         message("sugar 1kg 41, christmas design with snow", person=VISITOR)
         message("yes", person=VISITOR)
     assert len(made) == 1  # the second one is refused
+
+
+def test_a_visitor_orders_from_their_own_shop_and_manages_it(owner, chat, monkeypatch):  # noqa: F811
+    do_import(owner)
+    monkeypatch.setenv("TELEGRAM_OPEN_POSTER", "true")
+    monkeypatch.setenv("TELEGRAM_OPEN_SHOP", "true")
+    alerts = []
+    monkeypatch.setattr(feedback, "tell", lambda to, text: alerts.append(to))
+    monkeypatch.setattr(telegram, "_bot", "shop")
+    message("sugar 1kg", person=VISITOR)
+    with Session() as db:
+        real = db.scalar(select(User.store_id).where(User.email == "owner@t.local"))
+        mine = db.scalar(select(User.store_id).where(User.email == f"tg-{VISITOR}{demo.DOMAIN}"))
+        assert mine and mine != real
+        product = db.scalar(select(Product).where(Product.store_id == mine, Product.name == "SUGAR"))
+        for said in (f"p:{product.id}", "1", "place", "Asha", "confirm"):
+            service.handle(db, mine, f"tg-{VISITOR}", said)
+        assert [o.store_id for o in db.scalars(select(Order))] == [mine]
+    assert alerts == [VISITOR]  # the visitor is told, not the store's owner
+
+    # Their own page opens for them alone.
+    monkeypatch.setattr(web, "_telegram_says", lambda data, customer, bot="": data == customer)
+    if not any(getattr(r, "path", "").startswith("/o/") for r in web.app.routes):
+        web.app.include_router(manage.router)
+    pages = TestClient(web.app, base_url="https://testserver")
+    page = f"/o/{manage.token(mine, f'tg-{VISITOR}')}"
+    me = {"x-telegram-data": f"tg-{VISITOR}"}
+    start = pages.get(f"{page}/start", headers=me)
+    assert start.json()["demo"] is True and start.json()["categories"] is not None
+    assert len(pages.get(f"{page}/orders", headers=me).json()["waiting"]) == 1
+    for someone_else in (real, mine + 999):
+        other = f"/o/{manage.token(someone_else, f'tg-{VISITOR}')}"
+        assert pages.get(f"{other}/start", headers=me).status_code == 401
+    picture = {"file": ("x.png", b"x", "image/png")}
+    assert pages.post(f"{page}/products/{product.id}/photo", files=picture, headers=me).status_code == 403
