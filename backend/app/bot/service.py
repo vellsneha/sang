@@ -28,7 +28,7 @@ from app.bot.parse import (
     top_count,
 )
 from app.core.config import VAR_DIR
-from app.db.models_core import Product
+from app.db.models_core import Category, Product
 from app.db.models_marketing import Background, Offer, OutboundRequest
 from app.marketing import cleanup, copy, render, sticker
 from app.marketing.providers import background as images
@@ -278,9 +278,14 @@ def _live(db: Session, store_id: int, product_id: int):
                      .order_by(Offer.id.desc()))
 
 
+# A request for a new background that says nothing about how it should look.
+NO_LOOK = set("a an the new another different other change changed background design please make give karo".split())
+
+
 def _look(wish: dict, style: str) -> str:
     """The background to draw, even when the owner did not describe one."""
-    return wish["design"] or f"a new {style} look"
+    described = set(re.findall(r"\w+", wish["design"].lower())) - NO_LOOK
+    return wish["design"] if described else f"a new {style} look"
 
 
 def _redesign(db: Session, who: dict, poster: dict, wish: dict) -> tuple[list[str], str]:
@@ -728,12 +733,14 @@ def _finished(db: Session, last: dict) -> list[tuple]:
     return entries
 
 
-def _told(entries: list[tuple]) -> list[dict]:
-    """Items as the AI sees them: names, sizes and what the owner said. Never an MRP."""
+def _told(db: Session, entries: list[tuple]) -> list[dict]:
+    """Items as the AI sees them: names, sizes, categories and what the owner said. Never an MRP."""
     told = []
     for n, (name, matches, deal) in enumerate(entries, 1):
         deal = _as_deal(deal)
         item = {"n": n, "name": _label(matches[0]) if len(matches) == 1 else name}
+        if (category := matches[0].category_id) and (row := db.get(Category, category)):
+            item["category"] = row.name
         if deal:
             item[{"price": "price", "percent": "percent_off", "amount": "amount_off"}[deal[0]]] = str(deal[1])
         told.append(item)
@@ -770,100 +777,80 @@ def _lookup(db: Session, store_id: int, message: str, items: list) -> list[list[
             for i in items]
 
 
-# Words that ask to put something on the poster as well. "and" only joins new items, so it is not one.
-ADDING = re.compile(r"\b(add|also|include|plus|too|with|more|as well|aur)\b|\+|भी|और जोड़|కూడా|చేర్చ", re.IGNORECASE)
-OTHER_NAMES = ({"jagari", "jaggery", "bellam", "gud"}, {"kaju", "cashew", "cashews"}, {"sugar", "cheeni", "chakkera"})
-
-
-def _words(name: str) -> set[str]:
-    words = set(re.findall(r"[a-z]+", name.lower()))
-    return words.union(*(group for group in OTHER_NAMES if group & words))
-
-
-def _refers(item, entries: list[tuple], said: str) -> bool:
-    """Whether the name the AI gave is an item already on the poster, not a different one."""
-    if item.n and item.n <= len(entries):
-        entries = [entries[item.n - 1]]
-    named = set(re.findall(r"[a-z]+", item.name.lower()))
-    for name, matches, _ in entries:
-        for label in [name, *(_label(p) for p in matches)]:
-            words = _words(label)
-            first = next(iter(re.findall(r"[a-z]+", label.lower())), "")
-            # "atta" is AASHIRVAAD ATTA; "toor dal" is not URAD DAL.
-            if named <= words or (first and re.search(rf"\b{first}\b", said, re.IGNORECASE)):
-                return True
-    return False
-
-
 def _understand(db: Session, who: dict, message: str, chat: dict | None, earlier: list) -> list[dict] | None:
     """Act on the AI's reading of the message. None when the AI cannot be used."""
     person, said = _person(who), reader.clean(message)
     pending = chat if chat and chat["step"] in WAITING else None
     last = _last.get(person)
-    waiting = _draft(db, pending) if pending else []
-    finished = _finished(db, last) if last and not pending else []
-    context = {"message": said, "earlier": earlier, "waiting": _told(waiting),
-               "question": _question(chat, waiting), "poster": _told(finished)}
+    base = _draft(db, pending) if pending else _finished(db, last) if last else []
+    context = {"message": said, "earlier": earlier, "poster": _told(db, base), "question": _question(chat, base)}
     form = reader.read(context, f"owner-{who['user_id']}")
     if not form:
         return None
-    if form.action == "cancel":
+    if form.intent == "cancel":
         _chats.pop(person, None)
         return [text("Cancelled. Nothing was approved.")]
-    if form.action == "approve" and chat:  # money and prices move only on a plain YES
+    if form.intent == "approve" and chat:  # money and prices move only on a plain YES
         return [{**text("Reply YES to confirm."),
                  "buttons": [{"id": "yes", "title": "Yes"}, {"id": "no", "title": "No"}]}]
+    if form.intent == "ask" and form.ask:
+        return [text(form.ask)]
+    if form.intent == "look":
+        return _new_look(db, who, message, chat, form)
+    if form.intent != "poster" or not (form.items or form.top):
+        return [text(CAN_CHANGE if base else HELP)]
+    return _new_list(db, who, message, said, chat, form, base)
 
-    base = waiting or finished
-    fresh = form.action == "new" and bool(form.items or form.top)
-    changed = form.top or form.items or form.deal
-    if not changed:
-        if form.action == "other" or not (form.new_header or form.heading or form.theme
-                                          or form.language or form.design):
-            return [text(CAN_CHANGE if base else HELP)]
-        wish = _wish_from(form)
-        if pending and pending["step"] in ("choose", "price", "confirm"):
-            return _change_pending(db, who, pending, message, wish)
-        if pending and pending["step"] != "pick":
-            done = _apply(db, who, pending, wish)
-            if form.design:
-                pending["design"] = form.design
-                done.append("a new background")
-            again = _summary(db, pending) if pending["step"] == "confirm_many" else [_price_request(db, pending)]
-            return [text(f"Noted: {', '.join(done)}." if done else CAN_CHANGE), *again]
-        if not pending and last:
-            return _edit(db, who, message, last, wish)
+
+def _new_look(db: Session, who: dict, message: str, chat: dict | None, form) -> list[dict]:
+    """Theme, background, header, heading or language. The items stay as they are."""
+    pending = chat if chat and chat["step"] in WAITING else None
+    last = _last.get(_person(who))
+    if not (form.new_header or form.heading or form.theme or form.language or form.design):
         return [text(CAN_CHANGE)]
+    wish = _wish_from(form)
+    if pending and pending["step"] in ("choose", "price", "confirm"):
+        return _change_pending(db, who, pending, message, wish)
+    if pending:
+        done = _apply(db, who, pending, wish)
+        if form.design:
+            pending["design"] = _look(wish, pending["style"])
+            done.append("a new background")
+        note = text(f"Noted: {', '.join(done)}." if done else CAN_CHANGE)
+        if pending["step"] == "pick":  # still choosing an item: ask again
+            return [note, *_next_pick(db, pending), text("Or say cancel to start over.")]
+        return [note, *(_summary(db, pending) if pending["step"] == "confirm_many" else [_price_request(db, pending)])]
+    if last:
+        return _edit(db, who, message, last, wish)
+    return [text(HELP)]
 
-    # Items, prices or discounts: build the list again and ask for approval.
-    every = form.deal
-    items = list(form.items)
-    if base and items and not fresh:
-        others = [i for i in items if i.name and not i.remove and not _refers(i, base, said)]
-        if others and len(others) == len(items) and not ADDING.search(said):
-            fresh = True  # only other items are named: a new poster, not the last one again
-        # A number that points at a different item must not keep that item under the new price.
-        items = [i._replace(n=None) if i in others else i for i in items]
-    if base and not fresh and every and not re.search(rf"(?<![\d.]){every[1]}(?![\d.])", said):
-        every = None  # repeated from an earlier message; it must not undo later changes
-    entries = [] if fresh else list(base)
-    if every:  # first, so that a price given for one item wins over it
-        entries = [(name, matches, every) for name, matches, _ in entries]
-    new, removed = [], set()
-    for item in items:
-        if item.n and not fresh and item.n <= len(entries):
-            name, matches, deal = entries[item.n - 1]
-            entries[item.n - 1] = name, matches, item.deal or deal
-            if item.remove:
-                removed.add(item.n - 1)
-        elif item.name and not item.remove:
+
+def _new_list(db: Session, who: dict, message: str, said: str, chat: dict | None, form, base: list) -> list[dict]:
+    """Make the poster hold exactly the items the AI listed, and ask for approval."""
+    person = _person(who)
+    pending = chat if chat and chat["step"] in WAITING else None
+
+    def told(deal):
+        # A figure the message does not contain was copied from earlier; it must not undo a later price.
+        if deal and re.search(r"\d", said) and not re.search(rf"(?<![\d.]){deal[1]}(?![\d.])", said.replace(",", "")):
+            return None
+        return deal
+
+    entries, new, used = [], [], set()
+    for item in form.items:
+        if item.n and 0 < item.n <= len(base):
+            if item.n not in used:
+                name, matches, deal = base[item.n - 1]
+                entries.append((name, matches, told(item.deal) or deal))
+                used.add(item.n)
+        elif item.name:
             new.append(item)
-    entries = [e for i, e in enumerate(entries) if i not in removed]
+    kept = bool(entries)
     found = _lookup(db, who["store_id"], said, new)
     if missing := [item.name for item, matches in zip(new, found, strict=True) if not matches]:
         return [text(f"I could not find: {', '.join(missing)}. Check the name in Products, or say it another way. "
                      "Nothing else has changed.")]
-    entries += [(item.name, matches, item.deal or every) for item, matches in zip(new, found, strict=True)]
+    entries += [(item.name, matches, item.deal) for item, matches in zip(new, found, strict=True)]
     note = []
     if form.top:
         products = list(db.scalars(select(Product).where(
@@ -871,18 +858,16 @@ def _understand(db: Session, who: dict, message: str, chat: dict | None, earlier
             Product.sales_rank.is_not(None)).order_by(Product.sales_rank, Product.name).limit(min(form.top, MOST))))
         if not products:
             return [text("Your products have no sales ranking yet, so I cannot tell which are the top sellers.")]
-        entries += [(_label(p), [p], every) for p in products]
+        entries += [(_label(p), [p], None) for p in products]
         note = [text(f"Your top {len(products)} sellers.")]
     if not entries:
-        _chats.pop(person, None)
         return [text(HELP)]
     if len(entries) > MOST:
         entries = entries[:MOST]
         note.append(text(f"One poster can show {MOST} items, so I kept the first {MOST}."))
 
-    before = {} if fresh else pending or last or {}
+    before = (pending or _last.get(person) or {}) if kept else {}  # none of the old items: a new poster
     headline, look, _ = occasion(message)
-    frame = before.get("frame")
     chat = _chats[person] = {
         "at": time.monotonic(), "step": "pick", "products": [], "given": [], "deals": [], "queue": entries,
         "single": len(entries) == 1, "price": None,
@@ -890,7 +875,7 @@ def _understand(db: Session, who: dict, message: str, chat: dict | None, earlier
         "header": before.get("header", render.HEADERS[0]),
         "headline": form.heading or headline or before.get("headline", ""),
         "design": form.design or look or before.get("design", ""),
-        "frame": None if form.theme else frame, "root": before.get("root", "")}
+        "frame": None if form.theme else before.get("frame"), "root": before.get("root", "")}
     return [*note, *_next_pick(db, chat)]
 
 

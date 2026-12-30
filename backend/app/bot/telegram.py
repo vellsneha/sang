@@ -23,8 +23,8 @@ from pathlib import Path
 import certifi
 from sqlalchemy import select
 
-from app.bot import demo, service
-from app.core.config import VAR_DIR
+from app.bot import chatlog, demo, service
+from app.core.config import VAR_DIR, telegram_owners
 from app.db.core import Session
 from app.db.models_core import User
 from app.shop import manage, web
@@ -102,10 +102,10 @@ def _poster_voice(db, who: dict, voice: dict, reply_to: str) -> list[dict]:
 
 def answer(chat: int, person: int, text: str = "", voice: dict | None = None, replied_to: int = 0) -> list[dict]:
     """The replies to one message or button tap."""
-    owner_id = os.environ.get("TELEGRAM_OWNER_ID", "").strip()
-    if not owner_id:
+    owners = telegram_owners()
+    if not owners:
         return [service.text(f"Your Telegram ID is {person}. Put TELEGRAM_OWNER_ID={person} in .env and restart.")]
-    is_owner = str(person) == owner_id
+    is_owner = str(person) in owners
     switch = "TELEGRAM_OPEN_SHOP" if _bot == "shop" else "TELEGRAM_OPEN_POSTER"
     opened = os.environ.get(switch, "").strip().lower() == "true"
     helper = _bot == "poster" and str(person) in re.split(r"[,\s]+", os.environ.get("TELEGRAM_POSTER_IDS", ""))
@@ -153,6 +153,17 @@ def answer(chat: int, person: int, text: str = "", voice: dict | None = None, re
         return shop.handle(db, user.store_id, customer, "hi" if start else text[:1000])
 
 
+def _keep_voice(person: int, voice: dict) -> str:
+    """The line recorded for a voice note, saving the sound itself while chats are recorded."""
+    name = ""
+    if chatlog.on() and voice.get("duration", 0) <= 120:
+        try:
+            name = chatlog.keep_audio(_bot, person, _download(voice["file_id"]))
+        except Exception as error:  # the address contains the token, so only the type is logged
+            log.warning("Could not fetch a voice note: %s", type(error).__name__)
+    return f"[voice note: {name}]" if name else "[voice note]"
+
+
 def handle_update(update: dict) -> None:
     if tap := update.get("callback_query"):
         _call("answerCallbackQuery", {"callback_query_id": tap["id"]})
@@ -167,7 +178,14 @@ def handle_update(update: dict) -> None:
     if message["chat"]["type"] != "private":
         return
     chat = message["chat"]["id"]
-    for reply in answer(chat, person, **content):
+    name = str((tap or message)["from"].get("first_name", ""))[:60]
+    heard = content.get("text") or (_keep_voice(person, content["voice"]) if content.get("voice") else "")
+    chatlog.record(_bot, person, name, "user", heard)  # what a voice note said is in the reply
+    replies = answer(chat, person, **content)
+    if chatlog.on() and heard.startswith("/start"):
+        replies = [*replies, service.text(chatlog.NOTICE)]
+    for reply in replies:
+        chatlog.record(_bot, person, name, "bot", chatlog.said(reply))
         _send(chat, reply)
 
 

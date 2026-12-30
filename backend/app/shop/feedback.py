@@ -7,6 +7,7 @@ from collections import defaultdict
 
 from sqlalchemy.orm import Session
 
+from app.core.config import telegram_owners
 from app.db.models_core import Feedback
 
 log = logging.getLogger("uvicorn.error")
@@ -16,8 +17,7 @@ _recent: dict[str, list[float]] = defaultdict(list)
 
 def tell_owner(message: str) -> None:
     """A Telegram message from the poster bot, which only the store uses."""
-    owner = os.environ.get("TELEGRAM_OWNER_ID", "").strip()
-    if owner:
+    for owner in telegram_owners():
         tell(int(owner), message)
 
 

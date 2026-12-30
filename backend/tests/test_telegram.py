@@ -2,6 +2,7 @@ import pytest
 from test_app import do_import
 
 from app.bot import telegram
+from app.shop import feedback
 
 OWNER = 111
 
@@ -97,3 +98,14 @@ def test_before_an_owner_is_set_the_bot_only_gives_the_id(chat, monkeypatch):
     monkeypatch.setenv("TELEGRAM_OWNER_ID", "")
     message("sugar 1kg 50", person=333)
     assert "333" in chat[0][1]["text"]
+
+
+def test_a_second_owner_has_the_same_access_and_alerts(owner, chat, monkeypatch):
+    do_import(owner)
+    monkeypatch.setenv("TELEGRAM_OWNER_ID", f"{OWNER}, 333")
+    message("sugar 1kg 50", person=333)
+    assert "Reply YES" in chat[-1][1]["text"]
+    told = []
+    monkeypatch.setattr(feedback, "tell", lambda to, text: told.append(to))
+    feedback.tell_owner("New order")
+    assert told == [OWNER, 333]

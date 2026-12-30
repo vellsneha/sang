@@ -20,6 +20,7 @@ from sqlalchemy import func, select
 
 from app.bot import demo
 from app.catalog import routes as catalog
+from app.core.config import telegram_owners
 from app.db.core import Session
 from app.db.models_core import Category, Order, Product, Store, User
 from app.db.models_marketing import Offer
@@ -65,8 +66,8 @@ def _read(value: str) -> tuple[int, str, int]:
 
 def _known(request: Request, store_id: int, person: str) -> bool:
     if person.startswith("tg-"):
-        owner = os.environ.get("TELEGRAM_OWNER_ID", "").strip()
-        return (person == f"tg-{owner}" or bool(_visitor(store_id, person))) and web._telegram_says(
+        owner = person.removeprefix("tg-") in telegram_owners()
+        return (owner or bool(_visitor(store_id, person))) and web._telegram_says(
             request.headers.get("x-telegram-data", ""), person, "TELEGRAM_BOT_TOKEN")
     expires, _, signature = request.cookies.get(web._cookie(store_id, "owner|" + person), "").partition(".")
     wanted = web._sign(f"owner-device|{store_id}|{person}|{expires}")

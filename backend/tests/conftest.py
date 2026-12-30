@@ -19,7 +19,7 @@ config.VAR_DIR = Path(_var.name)
 os.environ["GEMINI_API_KEY"] = os.environ["SARVAM_API_KEY"] = ""  # tests never call out
 os.environ["TELEGRAM_OWNER_ID"] = ""  # nor message the real owner
 os.environ["TELEGRAM_OPEN_SHOP"] = os.environ["TELEGRAM_OPEN_POSTER"] = ""  # a public demo's switches, off
-os.environ["SHOP_ITEMS_LIMIT"] = ""
+os.environ["SHOP_ITEMS_LIMIT"] = os.environ["CHAT_LOG"] = ""
 
 import pytest
 from alembic import command
