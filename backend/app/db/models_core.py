@@ -66,6 +66,7 @@ class Product(Base):
     needs_check: Mapped[str] = mapped_column(default="")
     image_file: Mapped[str | None]
     is_active: Mapped[bool] = mapped_column(default=True)
+    deleted_at: Mapped[datetime | None]  # deleted by the owner; never active again
     owner_edited: Mapped[bool] = mapped_column(default=False)
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
     category: Mapped[Category | None] = relationship(lazy="joined")

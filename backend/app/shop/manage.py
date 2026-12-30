@@ -9,7 +9,7 @@ import hmac
 import json
 import os
 import time
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -141,14 +141,17 @@ def _item(db, p: Product) -> dict:
     offer = db.scalar(_live(p.store_id).where(Offer.product_ref == p.id).limit(1))
     price = web.shop.price_of(db, p)
     return {"id": p.id, "name": p.name, "brand": p.brand, "pack_size": p.pack_size, "sold_by": p.sold_by,
-            "category_id": p.category_id, "mrp": str(p.mrp), "is_active": p.is_active, "image": bool(p.image_file),
+            "category_id": p.category_id, "mrp": str(p.mrp), "is_active": p.is_active,
+            # A new photo gives a new value, so the phone never shows its old copy.
+            "image": (p.image_file or "").split(".")[0],
             "price": None if price is None else str(price),
             "offer": offer and {"price": str(offer.selling_price), "until": offer.valid_until.isoformat()}}
 
 
 @router.get("/{value}/products")
 def products(q: str = "", category: int = 0, view: str = "", start: int = 0, who: dict = Depends(owner)):
-    wanted = [Product.store_id == who["store_id"], Product.is_active != (view == "hidden")]
+    wanted = [Product.store_id == who["store_id"], Product.deleted_at.is_(None),
+              Product.is_active != (view == "hidden")]
     if category:
         wanted.append(Product.category_id == category)
     for word in q.lower().split()[:6]:
@@ -175,7 +178,8 @@ class Details(catalog.ProductBody):
 @router.put("/{value}/products/{product_id}")
 def save(product_id: int, body: Details, who: dict = Depends(owner)):
     with Session() as db:
-        catalog.get_product(db, who, product_id)
+        if catalog.get_product(db, who, product_id).deleted_at:
+            raise HTTPException(404, "This product was deleted.")
         offer = db.scalar(_live(who["store_id"]).where(Offer.product_ref == product_id).limit(1))
         if offer and offer.selling_price > body.mrp:
             raise HTTPException(422, "The offer price is above this MRP. End the offer first.")
@@ -186,6 +190,20 @@ def save(product_id: int, body: Details, who: dict = Depends(owner)):
             product.current_selling_price = None  # never sell above the printed price
         db.commit()
         return _item(db, product)
+
+
+@router.delete("/{value}/products/{product_id}", status_code=204)
+def delete(product_id: int, who: dict = Depends(owner)):
+    """Gone from the shop, posters and lists. Past orders keep it, so the row itself stays."""
+    if who.get("demo"):
+        raise HTTPException(403, "Deleting products is off in the demo.")
+    with Session() as db:
+        product = catalog.get_product(db, who, product_id)
+        for offer in db.scalars(_live(who["store_id"]).where(Offer.product_ref == product_id)).all():
+            publishing.revoke(offer.id, who, db)
+        product.is_active, product.deleted_at = False, product.deleted_at or datetime.now()
+        catalog.audit(db, who, "product.delete", "product", product.id)
+        db.commit()
 
 
 class NewOffer(BaseModel):

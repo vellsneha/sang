@@ -87,3 +87,26 @@ def test_the_owner_receives_and_handles_orders(owner, monkeypatch):
         assert mine.post(change, json={"status": status}).status_code == 200
     found = mine.get(f"{good}/orders").json()
     assert not found["waiting"] and found["done"][0]["status"] == "collected"
+
+
+def test_the_owner_deletes_a_product(owner, monkeypatch):
+    do_import(owner)
+    monkeypatch.setenv("WHATSAPP_OWNER_EMAIL", "owner@t.local")
+    with Session() as db:
+        store = db.scalar(select(User.store_id).where(User.email == "owner@t.local"))
+    mine, good = browser(), f"/o/{manage.token(store, 'wa-9')}"
+    assert mine.post(f"{good}/open").status_code == 204
+    item = mine.get(f"{good}/products", params={"q": "sugar"}).json()["items"][0]
+    one = f"{good}/products/{item['id']}"
+    offer = {"price": "1", "until": str(date.today() + timedelta(days=3)), "checked": True}
+    assert mine.post(f"{one}/offer", json=offer).status_code == 200
+    assert browser().delete(one).status_code == 401
+    assert mine.delete(one).status_code == 204
+    for view in ("", "hidden", "offers"):
+        found = mine.get(f"{good}/products", params={"view": view}).json()["items"]
+        assert item["id"] not in [i["id"] for i in found]
+    assert item["id"] not in [p["id"] for p in owner.get("/api/products?q=sugar").json()["items"]]
+    assert all(o["product_ref"] != item["id"] or o.get("revoked_at") for o in owner.get("/api/offers").json())
+    body = {k: item[k] for k in ("name", "brand", "pack_size", "sold_by", "category_id", "mrp")}
+    assert mine.put(one, json={**body, "is_active": True}).status_code == 404  # it cannot be brought back by saving
+    assert mine.post(f"{one}/offer", json=offer).status_code == 422

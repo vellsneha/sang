@@ -325,7 +325,7 @@ def thumbnail(product: Product) -> FileResponse:
         flat.paste(picture, mask=picture.getchannel("A"))
         flat.thumbnail((360, 360))
         flat.save(small, "JPEG", quality=82)
-    return FileResponse(small, media_type="image/jpeg", headers={"cache-control": "private, max-age=3600"})
+    return FileResponse(small, media_type="image/jpeg", headers={"cache-control": "private, max-age=60"})
 
 
 class Line(BaseModel):

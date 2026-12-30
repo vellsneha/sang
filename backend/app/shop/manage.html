@@ -202,7 +202,8 @@ let view = {q: "", category: 0, view: ""}, shown = [], asked = 0, categories = [
 async function ask(path, options = {}) {
   const r = await fetch(base + path, {...options, headers: {...headers, ...(options.headers || {})}});
   const data = r.status === 204 ? {} : await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Check what you typed and try again.");
+  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail :
+    r.status === 422 ? "Check what you typed and try again." : "That did not go through. Please try again.");
   return data;
 }
 const send = (method, path, body) => ask(path, {method, headers: {"content-type": "application/json"}, body: body && JSON.stringify(body)});
@@ -211,11 +212,29 @@ const send = (method, path, body) => ask(path, {method, headers: {"content-type"
 function frame(p) {
   const f = el("div", "frame" + (p.image ? "" : " none"));
   if (!p.image) { f.textContent = "🛒"; return f; }
-  fetch(base + "/image/" + p.id + "?v=" + version, {headers}).then(r => r.ok ? r.blob() : null).then(blob => {
+  fetch(base + "/image/" + p.id + "?v=" + p.image, {headers}).then(r => r.ok ? r.blob() : null).then(blob => {
     if (!blob) return;
     const i = el("img"); i.alt = p.name; i.src = URL.createObjectURL(blob); i.onload = () => URL.revokeObjectURL(i.src); f.append(i);
   });
   return f;
+}
+
+// A phone photo is several MB. A smaller copy uploads quickly and is all a poster needs.
+async function shrink(file) {
+  const url = URL.createObjectURL(file), image = new Image();
+  try {
+    image.src = url; await image.decode();
+    const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(image.naturalWidth * scale); canvas.height = Math.round(image.naturalHeight * scale);
+    const draw = canvas.getContext("2d");
+    const type = file.type === "image/png" ? "image/png" : "image/jpeg";  // a cut-out PNG stays see-through
+    if (type === "image/jpeg") { draw.fillStyle = "#fff"; draw.fillRect(0, 0, canvas.width, canvas.height); }
+    draw.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const small = await new Promise(done => canvas.toBlob(done, type, 0.85));
+    return small && small.size < file.size ? small : file;
+  } catch (e) { return file; }
+  finally { URL.revokeObjectURL(url); }
 }
 
 function row(p) {
@@ -301,9 +320,11 @@ function edit(p, message) {
   const side = el("div"); side.style.flex = "1"; side.append(pick, cutL);
   file.onchange = () => {
     if (!file.files.length) return;
-    const form = new FormData(); form.append("file", file.files[0]);
     pick.firstChild.textContent = "Uploading…";
-    run(file, () => ask("/products/" + p.id + "/photo?remove_background=" + cut.checked, {method: "POST", body: form}), "Photo saved.");
+    run(file, async () => {
+      const form = new FormData(); form.append("file", await shrink(file.files[0]), "photo");
+      return ask("/products/" + p.id + "/photo?remove_background=" + cut.checked, {method: "POST", body: form});
+    }, "Photo saved.");
   };
   strip.append(frame(p), side); photo.append(strip);
 
@@ -322,7 +343,17 @@ function edit(p, message) {
     sold_by: sold.value, category_id: cat.value ? +cat.value : null, mrp: mrp.value || "0", is_active: live.checked}), "Saved.");
   details.append(nameL, brandL, pair, catL, soldL, liveL, save);
 
-  body.append(offer, ...(demoStore ? [] : [photo]), details);
+  const remove = el("button", "outline", "Delete product");
+  remove.onclick = () => {
+    // Two taps, so that one slip deletes nothing.
+    if (remove.textContent !== "Tap again to delete") { remove.textContent = "Tap again to delete"; return; }
+    remove.disabled = true;
+    ask("/products/" + p.id, {method: "DELETE"}).then(() => {
+      shown = shown.filter(x => x.id !== p.id); draw(); $("edit").hidden = true;
+    }).catch(e => { problem.textContent = e.message; remove.disabled = false; problem.scrollIntoView({block: "center"}); });
+  };
+
+  body.append(offer, ...(demoStore ? [] : [photo]), details, ...(demoStore ? [] : [remove]));
   panel.append(title, body);
   $("edit").replaceChildren(panel);
   $("edit").hidden = false;

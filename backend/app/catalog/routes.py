@@ -87,7 +87,7 @@ def edit_category(category_id: int, body: CategoryBody, who=Depends(identity.req
 def products(q: str = "", category_id: int | None = None, page: int = 1, size: int = 50,
              who=Depends(identity.current), db: Session = Depends(session)):
     size, page = max(1, min(size, 100)), max(page, 1)
-    where = [Product.store_id == who["store_id"]]
+    where = [Product.store_id == who["store_id"], Product.deleted_at.is_(None)]
     if q:
         where.append(Product.name.icontains(q, autoescape=True))
     if category_id:
