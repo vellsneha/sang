@@ -1,5 +1,7 @@
 """Orders for the store, and a test version of the customer chat."""
 
+from decimal import Decimal
+
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
@@ -7,11 +9,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.catalog.routes import audit
-from app.core import identity
+from app.core import config, identity
 from app.core.translate import translate
 from app.db.core import session
 from app.db.models_core import Customer, Feedback, Order
-from app.shop import service
+from app.shop import changes, service
 
 router = APIRouter(prefix="/api")
 NEXT = {"new": ("accepted", "rejected"), "accepted": ("ready", "rejected"), "ready": ("collected", "rejected")}
@@ -45,14 +47,23 @@ async def test_voice(file: UploadFile, who=Depends(identity.require_owner), db: 
 
 
 def _json(order: Order) -> dict:
-    priced = [line.unit_price * line.qty for line in order.lines if line.unit_price is not None]
+    have = [line for line in order.lines if not line.missing]
+    priced = [line.unit_price * line.qty for line in have if line.unit_price is not None]
+    waiting = len(have) < len(order.lines)  # cannot be handed over until the customer answers
     return {
-        "id": order.id, "customer_name": order.customer_name, "status": order.status,
+        "id": order.id, "customer_name": order.customer_name, "customer_phone": order.customer_phone,
+        "status": order.status,
         "test": order.customer.startswith("test-"), "created_at": order.created_at.isoformat(),
-        "next": list(NEXT.get(order.status, ())),
-        "total": str(sum(priced, start=0)), "complete": len(priced) == len(order.lines),
-        "lines": [{"name": line.name, "qty": f"{line.qty.normalize():f}", "unit": line.unit,
+        "next": [s for s in NEXT.get(order.status, ())
+                 if not (waiting and s in ("ready", "collected"))],
+        "total": str(sum(priced, start=0)),
+        "saved": str(sum((service.saving(line.qty, line.unit_price, line.mrp)
+                          for line in have), start=Decimal()).quantize(Decimal("0.01"))),
+        "complete": len(priced) == len(have),
+        "lines": [{"id": line.id, "missing": line.missing, "name": line.name,
+                   "qty": f"{line.qty.normalize():f}", "unit": line.unit,
                    "unit_price": None if line.unit_price is None else str(line.unit_price),
+                   "mrp": str(line.mrp) if service.saving(line.qty, line.unit_price, line.mrp) else None,
                    "added": line.added} for line in order.lines],
     }
 
@@ -70,11 +81,32 @@ def set_status(order_id: int, body: Status, who=Depends(identity.current), db: S
         raise HTTPException(404, "Order not found")
     if body.status not in NEXT.get(order.status, ()):
         raise HTTPException(409, "That change is not possible for this order")
+    if body.status in ("ready", "collected") and any(line.missing for line in order.lines):
+        raise HTTPException(409, "Waiting for the customer to answer about an item that is not available")
     order.status = body.status
     audit(db, who, f"order.{body.status}", "order", order.id)
     db.commit()
     _tell_customer(db, order)
     return _json(order)
+
+
+class Missing(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    missing: bool
+
+
+@router.post("/orders/{order_id}/lines/{line_id}")
+def set_missing(order_id: int, line_id: int, body: Missing, who=Depends(identity.current),
+                db: Session = Depends(session)):
+    order = db.get(Order, order_id, with_for_update=True)
+    if not order or order.store_id != who["store_id"]:
+        raise HTTPException(404, "Order not found")
+    line = next((line for line in order.lines if line.id == line_id), None)
+    if not line or order.status not in changes.OPEN:
+        raise HTTPException(409, "That item has already changed")
+    audit(db, who, "order.item_missing" if body.missing else "order.item_found", "order", order.id)
+    told = changes.ask(db, order, line, body.missing)
+    return {**_json(order), "told": told}
 
 
 NEWS = {"accepted": "Your order #{} has been accepted by the store.",
@@ -90,9 +122,13 @@ def _tell_customer(db: Session, order: Order) -> None:
     message = NEWS[order.status].format(order.id)
     if order.status != "rejected":
         message += "\n\n" + service.bill(order.lines)
+    if order.status in ("accepted", "ready") and service.reach():
+        message += "\n\n" + service.reach()
     known = order.customer_id and db.get(Customer, order.customer_id)
     if known and known.language != "en":
-        message = translate(message, known.language, (order.customer_name, *(line.name for line in order.lines)))
+        message = translate(message, known.language,
+                            (order.customer_name, config.STORE_ADDRESS, config.STORE_PHONE,
+                             *(line.name for line in order.lines)))
     web.tell(order.customer, message)
 
 

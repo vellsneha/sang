@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.bot import demo
 from app.bot.parse import SIZE, size_key
+from app.core import config
 from app.core.config import VAR_DIR
 from app.core.translate import LANGUAGES, script_of, translate
 from app.db.models_core import Category, Customer, Order, OrderLine, Product
@@ -85,23 +86,35 @@ def price_text(db: Session, product: Product) -> str:
     return f"{money(price)} per kg" if unit_of(product) == "kg" else money(price)
 
 
-def priced(name: str, qty: Decimal, unit: str, price: Decimal | None) -> str:
+def saving(qty: Decimal, price: Decimal | None, mrp: Decimal | None) -> Decimal:
+    """What the customer keeps by paying less than MRP."""
+    return (mrp - price) * qty if price is not None and mrp is not None and price < mrp else Decimal()
+
+
+def priced(name: str, qty: Decimal, unit: str, price: Decimal | None, mrp: Decimal | None = None) -> str:
     """One item with its working: SUGAR 1 kg: 2 × ₹60 = ₹120."""
     count = f"{qty.normalize():f} kg" if unit == "kg" else f"{qty.normalize():f}"
     if price is None:
         return f"{name}: {count} (price to be confirmed)"
-    return f"{name}: {count} × {money(price)} = {money(price * qty)}"
+    row = f"{name}: {count} × {money(price)} = {money(price * qty)}"
+    if saved := saving(qty, price, mrp):
+        row += f" (MRP {money(mrp)}, you save {money(saved)})"
+    return row
 
 
 def bill(lines: list) -> str:
     """An order's items, each with its working, and the total."""
-    rows = [f"• {priced(line.name, line.qty, line.unit, line.unit_price)}" for line in lines]
+    rows = [f"• {line.name}: not available" if line.missing else
+            f"• {priced(line.name, line.qty, line.unit, line.unit_price, line.mrp)}" for line in lines]
+    lines = [line for line in lines if not line.missing]
     total = sum((line.qty * line.unit_price for line in lines if line.unit_price is not None), Decimal())
     unpriced = sum(line.unit_price is None for line in lines)
-    if unpriced == len(lines):
+    if lines and unpriced == len(lines):
         rows.append("Total: confirmed at pickup")
     else:
         rows.append(f"Total: {money(total)}" + (" plus items priced at pickup" if unpriced else ""))
+    if saved := sum((saving(line.qty, line.unit_price, line.mrp) for line in lines), Decimal()):
+        rows.append(f"Your savings: {money(saved)}")
     return "\n".join(rows)
 
 
@@ -123,12 +136,42 @@ def search(db: Session, store_id: int, message: str) -> list[Product]:
     return sorted(found, key=lambda p: p.name.lower().split() != words)  # exact name first
 
 
+def mobile(text: str) -> str:
+    """The ten digits of an Indian mobile number, or "" when it is not one."""
+    digits = re.sub(r"[\s()+.-]", "", text)
+    if len(digits) in (11, 12) and digits.startswith(("0", "91")):
+        digits = digits[-10:]
+    return digits if re.fullmatch(r"[6-9][0-9]{9}", digits) else ""
+
+
+def reach() -> str:
+    """Where the store is and how to call it, as far as they have been set."""
+    lines = [("Address", config.STORE_ADDRESS), ("Store phone", config.STORE_PHONE)]
+    return "\n".join(f"{what}: {value}" for what, value in lines if value)
+
+
+def _checkout(db: Session, store_id: int, customer: str, chat: dict) -> list[dict]:
+    """Ask for whatever is still missing, then for a yes. Both a name and a mobile number are needed."""
+    if not chat["name"]:
+        chat["step"] = "name"
+        return [say("What name should the order be under?")]
+    if not chat["phone"]:
+        chat["step"] = "phone"
+        return [say("What is your 10-digit mobile number? The store uses it only for your order.")]
+    chat["step"] = "confirm"
+    waiting = open_order(db, store_id, customer)
+    what = f"Add these items to your order #{waiting.id}" if waiting else "Place the order for pickup"
+    question = f"{what} under the name {chat['name']}, mobile {chat['phone']}?"
+    return [say(question, [("confirm", "Yes, order"), ("details", "Change details"), ("cart", "Back to cart")])]
+
+
 def _menu(name: str = "") -> dict:
     hello = f"Welcome back, {name}!" if name else "Welcome!"
     demo = f"{stock.notice()} Tap Browse items to see them.\n" if stock.limit() else ""
+    where = f"\n\n{reach()}" if reach() else ""
     return say(f"{hello} {demo}Type what you are looking for, for example: sugar or atta 5kg.\nOrders are for pickup; "
                "pay when you collect.\nSend a voice note in any language. Type my orders to see or repeat them, "
-               "or feedback to tell us something.",
+               f"or feedback to tell us something.{where}",
                [("browse", "Browse items"), ("cart", "My cart"), ("langs:0", "भाषा / Language")])
 
 
@@ -201,12 +244,16 @@ def _cart(db: Session, chat: dict) -> list[dict]:
         price = price_of(db, p)
         unpriced = unpriced or price is None
         total += 0 if price is None else price * qty
-        lines.append(f"{number}. {priced(label(p), qty, unit_of(p), price)}")
+        lines.append(f"{number}. {priced(label(p), qty, unit_of(p), price, p.mrp)}")
     nothing_priced = unpriced and not total
+    picked = [(db.get(Product, i), q) for i, q in chat["cart"].items()]
+    saved = sum((saving(q, price_of(db, p), p.mrp) for p, q in picked), Decimal())
     lines.append("Total: confirmed at pickup" if nothing_priced else
                  f"Total: {money(total)}" + (" plus items to be confirmed" if unpriced else ""))
+    if saved:
+        lines.append(f"Your savings: {money(saved)}")
     return [say("Your cart\n" + "\n".join(lines) + "\n\nType remove 1 to drop an item.",
-                [("place", "Place order"), ("browse", "Add more"), ("clear", "Empty cart")])]
+                [("place", "Place order"), ("add-more", "Add more"), ("clear", "Empty cart")])]
 
 
 def _valid(p: Product, qty: Decimal) -> bool:
@@ -314,25 +361,28 @@ def open_order(db: Session, store_id: int, customer: str, lock: bool = False) ->
 
 
 def _place(db: Session, store_id: int, customer: str, chat: dict) -> list[dict]:
+    if not (chat["name"] and chat["phone"]):
+        return _checkout(db, store_id, customer, chat)
     order = open_order(db, store_id, customer, lock=True)
     adding = order is not None
     if not adding:
         order = Order(store_id=store_id, customer_id=chat["customer_id"], customer=customer)
         db.add(order)
-    order.customer_name = chat["name"]
+    order.customer_name, order.customer_phone = chat["name"], chat["phone"]
     for product_id, qty in chat["cart"].items():
         p = db.get(Product, product_id)
         price = price_of(db, p)
         same = next((line for line in order.lines if adding and line.added and line.product_id == p.id
-                     and line.unit == unit_of(p) and line.unit_price == price), None)
+                     and line.unit == unit_of(p) and line.unit_price == price and not line.missing), None)
         if same:
             same.qty += qty
         else:
             order.lines.append(OrderLine(product_id=p.id, name=label(p), qty=qty, unit=unit_of(p),
-                                         unit_price=price, added=adding))
+                                         unit_price=price, mrp=p.mrp, added=adding))
     if adding:
         order.status = "new"  # the store has to see and accept what was added
-    db.get(Customer, chat["customer_id"]).name = chat["name"]
+    known = db.get(Customer, chat["customer_id"])
+    known.name, known.phone = chat["name"], chat["phone"]
     db.commit()
     wanted = bill([line for line in order.lines if line.added or not adding])
     if adding:
@@ -342,16 +392,24 @@ def _place(db: Session, store_id: int, customer: str, chat: dict) -> list[dict]:
     chat.update(cart={}, step=None)
     done = (f"Added to your order #{order.id}. The store will confirm it." if adding
             else f"Order #{order.id} has reached the store. They will confirm it.")
-    alert = f"{heading} from {order.customer_name}:\n{wanted}\n\nTap Manage store to handle it."
-    if visiting := demo.account(db, store_id):  # a demo order goes to its own visitor, not the store
-        feedback.tell(demo.chat_of(visiting), alert, store_id)
-    else:
-        feedback.tell_owner(alert, store_id)
-    replies = [say(f"Thank you, {order.customer_name}. {done} Pay when you pick up.\n\n{receipt}")]
+    alert = (f"{heading} from {order.customer_name} ({order.customer_phone}):\n{wanted}\n\n"
+             "Tap Manage store to handle it.")
+    visiting = alert_store(db, store_id, alert)
+    replies = [say(f"Thank you, {order.customer_name}. {done} Pay when you pick up.\n\n{receipt}"
+                   + (f"\n\n{reach()}" if reach() else ""))]
     if visiting and (url := _owner_side()):  # the demo's other half, one tap away
         replies.append({"type": "url", "text": "Now see this order as the store owner.", "button": "Manage store",
                         "url": url})
     return replies
+
+
+def alert_store(db: Session, store_id: int, message: str):
+    """Tell whoever runs the store. A demo store's news goes to its own visitor, who is returned."""
+    if visiting := demo.account(db, store_id):
+        feedback.tell(demo.chat_of(visiting), message, store_id)
+    else:
+        feedback.tell_owner(message, store_id)
+    return visiting
 
 
 def _owner_side() -> str:
@@ -370,7 +428,9 @@ def _chat(db: Session, store_id: int, customer: str) -> dict:
             db.commit()
         chat = _chats[(store_id, customer)] = {
             "cart": {}, "rows": [], "step": None, "found": [], "start": 0, "queue": [], "want": 0,
-            "customer_id": known.id, "name": known.name, "language": known.language}
+            "customer_id": known.id, "name": known.name, "language": known.language,
+            # On WhatsApp the chat itself is the customer's number.
+            "phone": known.phone or (mobile(customer.removeprefix("test-wa-")) if "-wa-" in customer else "")}
     chat["at"] = time.monotonic()
     return chat
 
@@ -394,7 +454,9 @@ def _languages(chat: dict, start: int) -> dict:
 
 def _translated(chat: dict, replies: list[dict]) -> list[dict]:
     """Replies in the customer's language. Button ids stay as they are."""
-    language, keep = chat["language"], (chat["name"], "remove 1", "my orders")
+    language = chat["language"]
+    keep = (chat["name"], chat["phone"], config.STORE_ADDRESS, config.STORE_PHONE,
+            "remove 1", "my orders")
     for reply in replies:
         reply["text"] = translate(reply["text"], language, keep)
         for button in reply.get("buttons", []):
@@ -416,7 +478,7 @@ def handle(db: Session, store_id: int, customer: str, message: str) -> list[dict
         chat.update(language=named[said], step=None)
         _keep_language(db, chat)
         return _translated(chat, [_menu(chat["name"])])
-    if chat["step"] != "name":  # a name says nothing about the language wanted
+    if chat["step"] not in ("name", "phone"):  # a name says nothing about the language wanted
         _by_script(chat, message)
     match = re.fullmatch(r"langs:(\d+)", said)
     if match or said in LANGUAGE_REQUESTS:
@@ -434,6 +496,44 @@ def _by_script(chat: dict, message: str) -> None:
 
 
 def _handle(db: Session, store_id: int, customer: str, message: str) -> list[dict]:
+    replies = _steps(db, store_id, customer, message)
+    chat = _chat(db, store_id, customer)
+    if chat.get("swap") and chat["cart"]:  # what was just picked is the replacement, not a new basket
+        from app.shop import changes  # it builds on this module
+
+        line_id, new = chat["swap"], chat["cart"]
+        _end_swap(chat)
+        chat.update(step=None, queue=[], want=0)
+        found = changes.find(db, store_id, customer, line_id)
+        return [say(changes.swap(db, *found, new) if found else changes.DONE)]
+    return replies
+
+
+def _end_swap(chat: dict) -> None:
+    """Give back the basket that was set aside while a replacement was chosen."""
+    if chat.pop("swap", None):
+        chat["cart"] = chat.pop("stash")
+
+
+def _missing(db: Session, store_id: int, customer: str, chat: dict, choice: str, line_id: int) -> list[dict]:
+    """The customer's answer about an item the store does not have."""
+    from app.shop import changes  # it builds on this module
+
+    _end_swap(chat)
+    found = changes.find(db, store_id, customer, line_id)
+    if not found:
+        return [say(changes.DONE)]
+    if choice == "remove":
+        return [say(changes.remove(db, *found))]
+    order, line = found
+    chat.update(swap=line.id, stash=chat["cart"], cart={}, step=None, queue=[], want=0)
+    gone = db.get(Product, line.product_id)
+    similar = [p for p in _products(db, store_id, Product.category_id == gone.category_id) if p.id != gone.id]
+    heading = f"Tap an item to have instead of {line.name}, or type what you want."
+    return _show(db, chat, similar, heading) if similar else [say(heading)]
+
+
+def _steps(db: Session, store_id: int, customer: str, message: str) -> list[dict]:
     chat = _chat(db, store_id, customer)
     said = message.strip().rstrip(".?!।").strip()  # speech adds punctuation
     low = said.lower()
@@ -451,14 +551,23 @@ def _handle(db: Session, store_id: int, customer: str, message: str) -> list[dic
                     else "You have sent several messages this hour. Please try again later.",
                     [("browse", "Browse items")])]
 
-    if chat["step"] == "name" and ":" not in low and low not in ("cancel", "menu", "cart", "my orders"):
-        chat.update(name=said[:60], step="confirm")
-        return [say(f"Place the order for pickup under the name {chat['name']}?",
-                                          [("confirm", "Yes, order"), ("cart", "Back to cart")])]
+    asked = ":" not in low and low not in ("cancel", "menu", "cart", "my orders")
+    if chat["step"] == "name" and asked:
+        chat["name"] = said[:60]
+        return _checkout(db, store_id, customer, chat)
+    if chat["step"] == "phone" and asked:  # never sent to the AI
+        chat["phone"] = mobile(said)
+        if not chat["phone"]:
+            return [say("That is not a 10-digit mobile number. Please type it again.", [("cart", "Back to cart")])]
+        return _checkout(db, store_id, customer, chat)
     if chat["step"] == "qty" and (low.startswith("q:") or re.fullmatch(r"\d+(\.\d+)?\s*(kg)?", low)):
         return _add(db, store_id, chat, low)
     if low.isdigit() and 1 <= int(low) <= len(chat["rows"]):
         low = chat["rows"][int(low) - 1]
+    if match := re.fullmatch(r"gone:(remove|swap):(\d+)", low):
+        return _missing(db, store_id, customer, chat, match[1], int(match[2]))
+    if low in GREETINGS | {"cancel", "cart", "place", "clear", "my orders", "orders"}:
+        _end_swap(chat)
 
     if low in GREETINGS or low == "cancel":
         chat.update(step=None, queue=[], want=0)
@@ -471,7 +580,10 @@ def _handle(db: Session, store_id: int, customer: str, message: str) -> list[dic
     if low == "rename":
         chat["step"] = "name"
         return [say("What name should the order be under?")]
-    if low == "browse":
+    if low == "details":
+        chat.update(name="", phone="")
+        return _checkout(db, store_id, customer, chat)
+    if low in ("browse", "add-more"):  # "Add more" stays in the chat, where this cart is
         chat["step"] = None
         return [_categories(db, store_id, chat, 0)]
     if match := re.fullmatch(r"cats:(\d+)", low):
@@ -500,14 +612,7 @@ def _handle(db: Session, store_id: int, customer: str, message: str) -> list[dic
     if low == "place":
         if not chat["cart"]:
             return _cart(db, chat)
-        if chat["name"]:  # remembered from last time
-            chat["step"] = "confirm"
-            waiting = open_order(db, store_id, customer)
-            what = f"Add these items to your order #{waiting.id}" if waiting else "Place the order for pickup"
-            question = f"{what} under the name {chat['name']}?"
-            return [say(question, [("confirm", "Yes, order"), ("rename", "Change name"), ("cart", "Back to cart")])]
-        chat["step"] = "name"
-        return [say("What name should the order be under?")]
+        return _checkout(db, store_id, customer, chat)  # name and number are remembered from last time
     if low in ("confirm", "yes", "ok") and chat["step"] == "confirm" and chat["cart"]:
         return _place(db, store_id, customer, chat)
 
@@ -532,7 +637,7 @@ def handle_voice(db: Session, store_id: int, customer: str, audio: bytes, mime: 
         return _translated(chat, [say("Sorry, I could not hear that. Please try again, or type it.",
                                       [("browse", "Browse items")])])
     spoken = getattr(heard, "language", "")
-    if chat["step"] != "name":
+    if chat["step"] not in ("name", "phone"):
         # One English word, such as a product name, does not mean the customer wants English.
         if spoken in LANGUAGES and (spoken != "en" or len(heard.split()) > 2):
             chat["language"] = spoken

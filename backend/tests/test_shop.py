@@ -18,6 +18,8 @@ def test_search_order_and_accept(owner, staff):
     assert "price to be confirmed" in say(owner, "cart")["text"]
     assert "name" in say(owner, "place")["text"]
     say(owner, "Ravi")
+    assert "not a 10-digit" in say(owner, "12345")["text"]
+    assert "98765" in say(owner, "+91 98765 43210")["text"]
     assert owner.get("/api/orders").json() == []  # not until confirmed
     assert "Order #1" in say(owner, "confirm")["text"]
     order = staff.get("/api/orders").json()[0]
@@ -38,7 +40,7 @@ def test_only_approved_prices_are_quoted(owner):
 
 def test_orders_stay_inside_their_store(owner, other):
     do_import(owner)
-    for words in ("sugar", "1", "place", "Ravi", "confirm"):
+    for words in ("sugar", "1", "place", "Ravi", "9876543210", "confirm"):
         say(owner, words)
     assert other.get("/api/orders").json() == []
     assert other.post("/api/orders/1/status", json={"status": "accepted"}).status_code == 404
@@ -92,7 +94,7 @@ def test_voice_note_is_read_back_and_cannot_place_an_order(owner, monkeypatch):
     monkeypatch.setattr(ai, "transcribe", lambda audio, mime, customer: next(spoken))
     replies = voice(owner)
     assert "Sugar" in replies[0]["text"] and "How many" in replies[1]["text"]
-    for words in ("1", "place", "Ravi"):
+    for words in ("1", "place", "Ravi", "9876543210"):
         say(owner, words)
     assert "tap" in voice(owner)[1]["text"]
     assert owner.get("/api/orders").json() == []

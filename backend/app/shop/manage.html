@@ -169,6 +169,10 @@ h3{font-size:14px;padding:8px 0 2px}
 .later{background:#fde68a;color:#7c4a03;border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:800;margin-right:5px}
 #orders{min-height:60vh}
 .order small.each{display:block;color:var(--soft);font-size:12px}
+.order a.call{display:inline-block;font-weight:700;color:inherit;margin:2px 0}
+.order li.gone{display:flex;gap:8px;justify-content:flex-end;align-items:center;font-size:12px;color:var(--soft)}
+.order li.gone button{border:1px solid var(--line);border-radius:8px;background:none;color:inherit;padding:5px 10px;font-size:12px}
+.order .saved{text-align:right;font-size:13px;font-weight:700;margin-top:2px}
 </style>
 </head>
 <body>
@@ -381,19 +385,41 @@ let tab = "", last = "";
 function orderCard(o) {
   const c = el("div", "order"), top = el("div", "top"), lines = el("ul");
   top.append(el("h3", "", "#" + o.id + " · " + o.customer_name + (o.test ? " (test)" : "")), el("span", "status " + o.status, SAYS[o.status]));
-  c.append(top, el("div", "when", new Date(o.placed * 1000).toLocaleString("en-IN", {day: "numeric", month: "short", hour: "numeric", minute: "2-digit"})));
+  if (o.customer_phone) {
+    const call = el("a", "call", "📞 " + o.customer_phone); call.href = "tel:+91" + o.customer_phone;
+    c.append(top, call);
+  } else c.append(top);
+  c.append(el("div", "when", new Date(o.placed * 1000).toLocaleString("en-IN", {day: "numeric", month: "short", hour: "numeric", minute: "2-digit"})));
   for (const l of o.lines) {
     const li = el("li"), what = el("span");
     if (l.added && ["new", "accepted", "ready"].includes(o.status)) what.append(el("span", "later", "added later"));
     const count = l.unit === "kg" ? l.qty + " kg" : l.qty;
-    what.append(l.name, el("small", "each", l.unit_price === null ? "Quantity " + count : count + " × " + rupees(+l.unit_price)));
-    li.append(what, el("span", "", l.unit_price === null ? "Price to set" : rupees(l.unit_price * l.qty)));
+    const working = el("small", "each", l.unit_price === null ? "Quantity " + count : count + " × " + rupees(+l.unit_price) + " ");
+    if (l.mrp) working.append(el("s", "", "MRP " + rupees(+l.mrp)));
+    what.append(l.name, working);
+    li.append(what, el("span", "", l.missing ? "Not available" : l.unit_price === null ? "Price to set" : rupees(l.unit_price * l.qty)));
     lines.append(li);
+    if (["new", "accepted", "ready"].includes(o.status)) {
+      const row = el("li", "gone"), b = el("button", "", l.missing ? "It is available" : "Not available");
+      if (l.missing) row.append(el("span", "", "Waiting for the customer's answer"));
+      b.onclick = async () => {
+        // It sends the customer a message, so it takes a second tap.
+        if (!l.missing && b.textContent === "Not available") { b.textContent = "Tap again to ask them"; return; }
+        b.disabled = true;
+        try {
+          const done = await send("POST", "/orders/" + o.id + "/lines/" + l.id, {missing: !l.missing});
+          if (!done.told) alert("Could not message the customer. Please call them.");
+          await incoming(true);
+        } catch (e) { b.textContent = e.message; }
+      };
+      row.append(b); lines.append(row);
+    }
   }
   const sum = el("div", "sum");
   const priced = o.lines.some(l => l.unit_price !== null);
   sum.append(el("span", "", "Total"), el("span", "", !priced ? "Set at pickup" : rupees(o.total) + (o.complete ? "" : " + unpriced items")));
   c.append(lines, sum);
+  if (+o.saved) c.append(el("div", "saved", "Customer saves " + rupees(+o.saved)));
   if (o.next.length) {
     const acts = el("div", "acts"), problem = el("div", "problem");
     for (const s of o.next) {

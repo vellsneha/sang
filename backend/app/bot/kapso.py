@@ -77,6 +77,22 @@ def buttoned(reply: dict) -> list[dict]:
     return [{"type": "text", "text": reply["text"]}, {"type": "buttons", "text": "Confirm?", "buttons": buttons}]
 
 
+def one_tap(replies: list[dict], url: str) -> list[dict]:
+    """A reply button cannot open a page, so a message offering Browse items opens the shop itself.
+    Its other buttons follow under a pointing hand, which needs no translating."""
+    out = []
+    for reply in replies:
+        buttons = reply.get("buttons", [])
+        browse = next((b for b in buttons if b["id"] == "browse"), None)
+        if not (url and browse) or len(reply["text"]) > 1024:
+            out.append(reply)
+            continue
+        out.append({"type": "link", "text": reply["text"], "button": f"🛒 {browse['title']}"[:20], "url": url})
+        if others := [b for b in buttons if b is not browse]:
+            out.append({"type": "buttons", "text": "👇", "buttons": others})
+    return out
+
+
 def with_feedback(replies: list[dict]) -> list[dict]:
     """WhatsApp has no floating button, so the shop's messages carry one where there is room."""
     button = {"id": "feedback", "title": "💬 Feedback"}
@@ -146,9 +162,11 @@ def _replies(db, user: User, sender: str, message: dict) -> list[dict]:
         customer = f"test-wa-{sender}"
         if not audio and command in ("browse", "browse items") and (url := web.link(user.store_id, customer)):
             return with_feedback([{"type": "link", "text": "Pick your items and send them as one order.", "url": url}])
-        if audio:
-            return with_feedback(shop.handle_voice(db, user.store_id, customer, audio, "audio/ogg"))
-        return with_feedback(shop.handle(db, user.store_id, customer, said[:1000]))
+        replies = (shop.handle_voice(db, user.store_id, customer, audio, "audio/ogg") if audio
+                   else shop.handle(db, user.store_id, customer, said[:1000]))
+        link = web.link(user.store_id, customer) if any(
+            b["id"] == "browse" for r in replies for b in r.get("buttons", [])) else ""
+        return with_feedback(one_tap(replies, link))
     if command in manage.COMMANDS:  # only the owner's number gets this far
         return [manage.reply(user.store_id, f"wa-{sender}")]
     who = {"user_id": user.id, "store_id": user.store_id, "role": "owner", "person": f"wa-{sender}"}
@@ -161,6 +179,16 @@ def _replies(db, user: User, sender: str, message: dict) -> list[dict]:
     else:
         replies = service.handle(db, who, said[:300], reply_to)
     return [shaped for reply in replies for shaped in buttoned(reply)]
+
+
+def _typing(number_id: str, message_id: str) -> None:
+    """Two blue ticks and "typing…", so a slow answer does not look like silence."""
+    body = {"messaging_product": "whatsapp", "status": "read", "message_id": message_id,
+            "typing_indicator": {"type": "text"}}
+    try:
+        _call("POST", _messages_url(number_id, "messages"), json.dumps(body).encode())
+    except Exception as error:  # only a courtesy
+        log.info("Kapso: no typing sign: %s", type(error).__name__)
 
 
 def answer(number_id: str, sender: str, message: dict) -> None:
@@ -200,6 +228,7 @@ def handle_new(number_id: str, messages: list[dict], since: float) -> None:
             log.info("Kapso: ignored a message from another number")
             continue
         try:
+            _typing(number_id, message.get("id"))
             answer(number_id, sender, message)
         except Exception as error:
             log.error("Kapso message failed: %s %s", type(error).__name__, getattr(error, "code", ""))

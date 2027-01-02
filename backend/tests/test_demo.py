@@ -8,9 +8,9 @@ from test_telegram import chat, message  # noqa: F401  (chat is a fixture)
 
 from app.bot import demo, telegram
 from app.db.core import Session
-from app.db.models_core import Order, Product, User
+from app.db.models_core import Category, Order, Product, User
 from app.marketing.providers import background as images
-from app.shop import feedback, manage, service, web
+from app.shop import feedback, manage, service, stock, web
 
 VISITOR = 999
 
@@ -31,7 +31,7 @@ def test_a_visitor_works_in_a_store_of_their_own(owner, chat, monkeypatch):  # n
     monkeypatch.setenv("TELEGRAM_OPEN_POSTER", "true")
     real = owner.get("/api/products?search=sugar").json()
     message("/start", person=VISITOR)
-    assert "only these 20 items" in _texts(chat) and "SUGAR" in _texts(chat)
+    assert "these 20 items and Kerala items" in _texts(chat) and "SUGAR" in _texts(chat)
     message("sugar 1kg 41", person=VISITOR)
     message("yes", person=VISITOR)
     assert [m for m, _ in chat][-2:] == ["sendPhoto", "sendSticker"]
@@ -75,7 +75,7 @@ def test_a_visitor_orders_from_their_own_shop_and_manages_it(owner, chat, monkey
         mine = db.scalar(select(User.store_id).where(User.email == f"tg-{VISITOR}{demo.DOMAIN}"))
         assert mine and mine != real
         product = db.scalar(select(Product).where(Product.store_id == mine, Product.name == "SUGAR"))
-        for said in (f"p:{product.id}", "1", "place", "Asha", "confirm"):
+        for said in (f"p:{product.id}", "1", "place", "Asha", "9876543210", "confirm"):
             service.handle(db, mine, f"tg-{VISITOR}", said)
         assert [o.store_id for o in db.scalars(select(Order))] == [mine]
     assert alerts == [VISITOR]  # the visitor is told, not the store's owner
@@ -107,3 +107,16 @@ def test_nobody_has_to_type_manage(owner, chat, monkeypatch):  # noqa: F811
     chat.clear()
     message("/start manage")  # the button under a shop order
     assert chat[-1][1]["reply_markup"]["inline_keyboard"][0][0]["text"] == "Manage store"
+
+
+def test_the_speciality_category_is_on_sale_beyond_the_limit(owner, monkeypatch):
+    do_import(owner)
+    monkeypatch.setenv("SHOP_ITEMS_LIMIT", "1")
+    with Session() as db:
+        store = db.scalar(select(User.store_id).where(User.email == "owner@t.local"))
+        first = db.scalars(select(Product).where(*stock.on_sale(store))).all()
+        other = db.scalar(select(Product).where(Product.store_id == store, Product.is_active, Product.mrp > 0,
+                                                Product.id != first[0].id))
+        other.category = Category(store_id=store, name=stock.SPECIAL)
+        db.commit()
+        assert {p.id for p in db.scalars(select(Product).where(*stock.on_sale(store)))} == {first[0].id, other.id}

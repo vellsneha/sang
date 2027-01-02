@@ -119,6 +119,7 @@ class Customer(Base):
     store_id: Mapped[int] = mapped_column(ForeignKey("core.stores.id"), index=True)
     contact: Mapped[str]  # phone number; test-N in the test chat
     name: Mapped[str] = mapped_column(default="")
+    phone: Mapped[str] = mapped_column(String(10), default="", server_default="")
     language: Mapped[str] = mapped_column(String(3), default="en")
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
@@ -133,6 +134,7 @@ class Order(Base):
     customer_id: Mapped[int | None] = mapped_column(index=True)
     customer: Mapped[str]
     customer_name: Mapped[str]
+    customer_phone: Mapped[str] = mapped_column(String(10), default="", server_default="")
     status: Mapped[str] = mapped_column(String(10), default="new")
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     lines: Mapped[list["OrderLine"]] = relationship(lazy="selectin", order_by="OrderLine.id")
@@ -148,7 +150,9 @@ class OrderLine(Base):
     qty: Mapped[Decimal] = mapped_column(QTY)
     unit: Mapped[str]
     unit_price: Mapped[Decimal | None] = mapped_column(MONEY)
+    mrp: Mapped[Decimal | None] = mapped_column(MONEY)  # when it was ordered
     added: Mapped[bool] = mapped_column(default=False, server_default=false())  # after the order was first sent
+    missing: Mapped[bool] = mapped_column(default=False, server_default=false())  # the customer has to answer
 
 
 class Feedback(Base):

@@ -21,7 +21,8 @@ def test_only_new_messages_from_the_owner_reach_the_shop(owner, monkeypatch):
     assert sent == []
     kapso.handle_new("1", [message("919000000000", "c")], since=100)
     count = len(sent)
-    assert count and sent[0]["to"] == "919000000000" and sent[0]["type"] in ("text", "interactive")
+    assert sent[0]["status"] == "read" and sent[0]["message_id"] == "c"  # then the reply
+    assert count > 1 and sent[1]["to"] == "919000000000" and sent[1]["type"] in ("text", "interactive")
     kapso.handle_new("1", [message("919000000000", "c")], since=100)  # seen already
     assert len(sent) == count
 
@@ -61,3 +62,13 @@ def test_posters_after_switching_and_back(owner, monkeypatch):
     # The welcome menu is full, so the feedback button follows it.
     assert "Welcome" in sent[-2]["interactive"]["body"]["text"]
     assert sent[-1]["interactive"]["action"]["buttons"][0]["reply"]["id"] == "feedback"
+
+
+def test_browse_items_opens_the_shop_in_one_tap():
+    menu = {"type": "buttons", "text": "Welcome!", "buttons": [{"id": "browse", "title": "Browse items"},
+            {"id": "cart", "title": "My cart"}, {"id": "langs:0", "title": "Language"}]}
+    link, others = kapso.one_tap([menu], "https://shop.example/s/x")
+    assert link["type"] == "link" and link["button"] == "🛒 Browse items" and link["text"] == "Welcome!"
+    assert [b["id"] for b in others["buttons"]] == ["cart", "langs:0"]
+    assert [b["id"] for b in kapso.with_feedback([link, others])[-1]["buttons"]] == ["cart", "langs:0", "feedback"]
+    assert kapso.one_tap([menu], "") == [menu]  # with no page, the chat's own list still works

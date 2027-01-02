@@ -73,14 +73,16 @@ def test_the_owner_receives_and_handles_orders(owner, monkeypatch):
     with Session() as db:
         store = db.scalar(select(User.store_id).where(User.email == "owner@t.local"))
     service._chats.clear()
-    for words in ("sugar", "1", "place", "Ravi", "confirm"):
+    for words in ("sugar", "1", "place", "Ravi", "9876543210", "confirm"):
         say(owner, words)
     assert told[0].startswith("New order #") and "Ravi" in told[0]
 
     sent = []
-    monkeypatch.setattr(web, "tell", lambda customer, text: sent.append(text))
+    monkeypatch.setattr(web, "tell", lambda customer, text, buttons=(): sent.append(text))
     assert "SUGAR 1 kg: 1" in told[0] and "Total:" in told[0]  # each item and the total, for the owner
     assert service.priced("SUGAR 1 kg", Decimal(2), "pack", Decimal(60)) == "SUGAR 1 kg: 2 × ₹60 = ₹120"
+    assert "you save ₹30" in service.priced("SUGAR 1 kg", Decimal(2), "pack", Decimal(45), Decimal(60))
+    assert "save" not in service.priced("SUGAR 1 kg", Decimal(2), "pack", Decimal(60), Decimal(60))
     assert service.priced("RICE", Decimal("1.5"), "kg", Decimal(70)) == "RICE: 1.5 kg × ₹70 = ₹105"
     mine, good = browser(), f"/o/{manage.token(store, 'wa-orders')}"
     assert browser().get(f"{good}/orders").status_code == 401
@@ -95,6 +97,42 @@ def test_the_owner_receives_and_handles_orders(owner, monkeypatch):
     assert "Total:" in sent[1]
     found = mine.get(f"{good}/orders").json()
     assert not found["waiting"] and found["done"][0]["status"] == "collected"
+
+
+def test_an_item_the_store_does_not_have(owner, monkeypatch):
+    do_import(owner)
+    monkeypatch.setenv("WHATSAPP_OWNER_EMAIL", "owner@t.local")
+    told, sent = [], []
+    monkeypatch.setattr(feedback, "tell_owner", lambda text, store_id=0: told.append(text))
+    monkeypatch.setattr(web, "tell", lambda customer, text, buttons=(): sent.append((text, buttons)) or True)
+    with Session() as db:
+        store = db.scalar(select(User.store_id).where(User.email == "owner@t.local"))
+    service._chats.clear()
+    for words in ("sugar", "1", "place", "Ravi", "9876543210", "confirm"):
+        say(owner, words)
+    mine, good = browser(), f"/o/{manage.token(store, 'wa-missing')}"
+    assert mine.post(f"{good}/open").status_code == 204
+    order = mine.get(f"{good}/orders").json()["waiting"][0]
+    line = order["lines"][0]
+    one = f"{good}/orders/{order['id']}/lines/{line['id']}"
+    assert browser().post(one, json={"missing": True}).status_code == 401
+    asked = mine.post(one, json={"missing": True}).json()
+    assert asked["lines"][0]["missing"] and asked["total"] == "0" and "ready" not in asked["next"]
+    assert "not available" in sent[-1][0] and [title for _, title in sent[-1][1]] == ["Choose another", "Cancel order"]
+    swap, cancel = (button for button, _ in sent[-1][1])
+
+    say(owner, swap)  # then something else is picked, as if it were being ordered
+    say(owner, "toor dal")
+    reply = say(owner, "1")
+    assert "Replaced SUGAR" in reply["text"] and "replaced SUGAR" in told[-1]
+    lines = mine.get(f"{good}/orders").json()["waiting"][0]["lines"]
+    assert len(lines) == 1 and "DAL" in lines[0]["name"] and not lines[0]["missing"]
+    assert "already been updated" in say(owner, cancel)["text"]
+
+    again = f"{good}/orders/{order['id']}/lines/{lines[0]['id']}"
+    assert mine.post(again, json={"missing": True}).status_code == 200
+    assert "cancelled" in say(owner, f"gone:remove:{lines[0]['id']}")["text"]
+    assert mine.get(f"{good}/orders").json()["done"][0]["status"] == "rejected"
 
 
 def test_the_owner_deletes_a_product(owner, monkeypatch):

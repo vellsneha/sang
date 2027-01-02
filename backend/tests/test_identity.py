@@ -9,6 +9,7 @@ def order(client, name=True):
         reply = say(client, words)
     if name:
         say(client, "Ravi")
+        say(client, "9876543210")
     return reply, say(client, "confirm")
 
 

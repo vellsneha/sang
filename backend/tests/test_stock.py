@@ -19,7 +19,7 @@ def test_a_demo_shop_offers_only_the_top_items(owner, monkeypatch):
         assert service.search(db, store, hidden.name) == []
         # A button naming a hidden item does not order it.
         service.handle(db, store, "tg-5", f"p:{hidden.id}")
-        assert "only 1 items" in service.handle(db, store, "tg-5", "hi")[0]["text"]
+        assert "only the top 1 items" in service.handle(db, store, "tg-5", "hi")[0]["text"]
         assert not service._chats[(store, "tg-5")]["cart"]
     monkeypatch.delenv("SHOP_ITEMS_LIMIT")
     assert stock.limit() == 0

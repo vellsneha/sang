@@ -84,7 +84,9 @@ def _send(chat: int, reply: dict) -> None:
         button = {"text": reply.get("button", "Open shop"), "web_app": {"url": reply["url"]}}
         _call("sendMessage", {**message, "reply_markup": {"inline_keyboard": [[button]]}})
         return
-    buttons = [[{"text": b["title"], "callback_data": b["id"]}] for b in reply.get("buttons", [])]
+    shop_page = web.menu_url() if _bot == "shop" else ""
+    buttons = [[{"text": b["title"], "web_app": {"url": shop_page}} if b["id"] == "browse" and shop_page
+                else {"text": b["title"], "callback_data": b["id"]}] for b in reply.get("buttons", [])]
     buttons += [[{"text": row["description"], "callback_data": row["id"]}] for row in reply.get("rows", [])]
     if "Reply YES" in reply["text"]:
         buttons = [[{"text": "Yes", "callback_data": "yes"}, {"text": "No", "callback_data": "no"}]]
@@ -120,8 +122,7 @@ def answer(chat: int, person: int, text: str = "", voice: dict | None = None, re
     if command == "/start manage":  # arrived by the "Manage store" button in the shop
         command = "manage"
     with Session() as db:
-        email = os.environ.get("TELEGRAM_OWNER_EMAIL", "").strip() or "owner@store.local"
-        user = db.scalar(select(User).where(User.email == email, User.role == "owner", User.is_active))
+        user = _store_owner(db)
         if not user:
             log.error("No active owner account")
             return []
@@ -147,9 +148,7 @@ def answer(chat: int, person: int, text: str = "", voice: dict | None = None, re
             if visiting and any(r.get("text", "").startswith("I could not find") for r in replies):
                 replies = [*replies, service.text(demo.NOTICE)]
             return replies
-        if not is_owner and demo.is_open():  # their own demo shop, which they also manage
-            user = demo.visitor(db, f"tg-{person}", user.store_id)
-        customer = f"test-tg-{person}" if is_owner else f"tg-{person}"
+        user, customer = shopper(db, person)
         if voice:
             if voice.get("duration", 0) > 30 or not shop.ai.voice_available():
                 return [service.text("Please send a voice note of up to 30 seconds, or type it.")]
@@ -157,6 +156,22 @@ def answer(chat: int, person: int, text: str = "", voice: dict | None = None, re
         if command in ("browse", "browse items") and (url := web.link(user.store_id, customer)):
             return [{"type": "link", "text": "Pick your items and send them as one order.", "url": url}]
         return shop.handle(db, user.store_id, customer, "hi" if start else text[:1000])
+
+
+def _store_owner(db) -> User | None:
+    email = os.environ.get("TELEGRAM_OWNER_EMAIL", "").strip() or "owner@store.local"
+    return db.scalar(select(User).where(User.email == email, User.role == "owner", User.is_active))
+
+
+def shopper(db, person: int) -> tuple[User, str] | None:
+    """Whose shop this person buys from, and what they are called there."""
+    is_owner = str(person) in telegram_owners()
+    opened = os.environ.get("TELEGRAM_OPEN_SHOP", "").strip().lower() == "true"
+    if not (is_owner or opened) or not (user := _store_owner(db)):
+        return None
+    if not is_owner and demo.is_open():  # their own demo shop, which they also manage
+        user = demo.visitor(db, f"tg-{person}", user.store_id)
+    return user, f"test-tg-{person}" if is_owner else f"tg-{person}"
 
 
 def _keep_voice(person: int, voice: dict) -> str:
@@ -195,11 +210,22 @@ def handle_update(update: dict) -> None:
         _send(chat, reply)
 
 
+def show_shop_button() -> None:
+    """A Shop button that stays beside the message box, for customers who would rather tap than type."""
+    if url := web.menu_url():
+        try:
+            _call("setChatMenuButton", {"menu_button": {"type": "web_app", "text": "🛒 Shop", "web_app": {"url": url}}})
+        except Exception as error:  # the chat works without it
+            log.warning("No Shop button: %s", type(error).__name__)
+
+
 def main(bot: str = "poster") -> None:
     global _bot
     _bot = bot
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     log.info("Telegram %s bot: listening", bot)
+    if bot == "shop":
+        show_shop_button()
     offset = 0
     while True:
         try:

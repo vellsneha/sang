@@ -280,6 +280,12 @@ def orders(who: dict = Depends(owner)):
         return {"waiting": [card(o) for o in waiting], "done": [card(o) for o in done]}
 
 
+@router.post("/{value}/orders/{order_id}/lines/{line_id}")
+def set_missing(order_id: int, line_id: int, body: orders_api.Missing, who: dict = Depends(owner)):
+    with Session() as db:
+        return orders_api.set_missing(order_id, line_id, body, who, db)
+
+
 @router.post("/{value}/orders/{order_id}/status")
 def set_status(order_id: int, body: orders_api.Status, who: dict = Depends(owner)):
     with Session() as db:

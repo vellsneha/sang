@@ -7,7 +7,7 @@ limited."""
 import os
 from datetime import date, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.db.models_core import Category, Product, Store, User
@@ -50,7 +50,8 @@ def visitor(db: Session, person: str, real_store: int) -> User:
                 is_active=False)
     db.add(user)
     db.flush()
-    top = db.scalars(select(Product).where(Product.id.in_(stock.top(real_store, ITEMS))))
+    shown = or_(Product.id.in_(stock.top(real_store, ITEMS)), Product.id.in_(stock.special(real_store)))
+    top = db.scalars(select(Product).where(shown, Product.is_active))
     categories: dict[int, Category] = {}
     copies = []
     for product in top:
@@ -76,17 +77,17 @@ def visitor(db: Session, person: str, real_store: int) -> User:
 
 
 def welcome(db: Session, store_id: int) -> str:
-    items = db.scalars(select(Product).where(Product.store_id == store_id)
+    items = db.scalars(select(Product).where(Product.store_id == store_id, Product.id.not_in(stock.special(store_id)))
                        .order_by(Product.sales_rank.asc().nulls_last(), Product.name))
     lines = "\n".join(f"• {p.name} {p.pack_size}".rstrip() + f" (MRP ₹{p.mrp:,.0f})" for p in items)
-    return (f"Welcome to the Sang poster demo.\n\nPlease note: only these {ITEMS} items are available in the demo.\n"
+    return (f"Welcome to the Sang poster demo.\n\nPlease note: the demo has these {ITEMS} items and Kerala items.\n"
             f"{lines}\n\nSend an item and your price, such as: sugar 1kg 50\n"
             "Reply to a poster to change it. Send items to see this list again.\n\n"
             "You are also the owner of your own demo shop. Order something in our shop bot, then tap Manage store "
             "below to see the order and change products and offers.")
 
 
-NOTICE = f"This is a demo: only {ITEMS} items are available. Send items to see them."
+NOTICE = f"This is a demo: only the top {ITEMS} items and Kerala items are available. Send items to see them."
 
 
 def may_draw(db: Session, store_id: int) -> str:

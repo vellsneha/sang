@@ -141,6 +141,15 @@ label input{display:block;width:100%;margin-top:7px;border:1px solid #cfd5d1;bor
 .buy .control{position:static}
 .buy .price{font-size:19px}
 .order small.each{display:block;color:var(--soft);font-size:12px}
+#reach{padding:12px 16px 0;font-size:13px;color:var(--soft);display:grid;gap:4px}
+#reach[hidden]{display:none}
+#reach a{color:var(--go);font-weight:700;text-decoration:none}
+#swap{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:10px 16px 0;padding:10px 12px;border:1px solid var(--go);border-radius:10px;font-weight:700;font-size:14px}
+#swap[hidden]{display:none}
+#swap button,.order li.gone button{border:1px solid var(--go);border-radius:8px;background:none;color:var(--go);font-weight:700;padding:7px 12px}
+.order li.gone{display:flex;gap:8px;justify-content:flex-end}
+.order .saved,.bill .save{color:var(--go);font-weight:700}
+.order .saved{text-align:right;font-size:13px;margin-top:2px}
 </style>
 </head>
 <body>
@@ -153,7 +162,9 @@ label input{display:block;width:100%;margin-top:7px;border:1px solid #cfd5d1;bor
   <input id="search" type="search" placeholder="Search for atta, dal, oil…" aria-label="Search items" autocomplete="off">
 </header>
 
+<div id="swap" hidden><span></span><button type="button">Cancel</button></div>
 <div id="home">
+  <div id="reach" hidden></div>
   <div id="offers" hidden>
     <div class="head"><h2>Offers today</h2><button id="all-offers">See all</button></div>
     <div id="rail-offers"></div>
@@ -202,13 +213,13 @@ const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const key = "cart:" + base.slice(-32);
 let cart = {}; try { cart = JSON.parse(localStorage.getItem(key)) || {}; } catch {}
-let shown = [], asked = 0, customer = "", waitingOrder = null, categories = [];
+let swapping = null, phone = "", shown = [], asked = 0, customer = "", waitingOrder = null, categories = [];
 let state = {screen: "home"};
 
 const ICONS = {"Spices and masala": "🌶️", "Personal care": "🧴", "Dry fruits and nuts": "🥜", "Household cleaning": "🧽",
   "Pulses and lentils": "🫘", "Cooking oils": "🫗", "Snacks": "🍪", "Rice and grains": "🍚", "Atta and flour": "🌾",
   "Dairy": "🥛", "Beverages": "☕", "Sugar and salt": "🧂", "Sauces, pickles and ready mixes": "🥫", "Pooja and home": "🪔",
-  "Fresh produce and eggs": "🥬", "Cosmetics": "💄", "Baby care": "🍼"};
+  "Fresh produce and eggs": "🥬", "Kerala items": "🥥", "Cosmetics": "💄", "Baby care": "🍼"};
 
 const stepOf = p => p.unit === "kg" ? 0.25 : 1;
 const amount = (p, q) => p.unit === "kg" ? q + " kg" : String(q);
@@ -246,7 +257,18 @@ function change(p, delta) {
 
 function control(p) {
   const line = cart[p.id], box = el("div", "control");
-  box.dataset.id = p.id;
+  box.dataset.id = p.id; box.p = p;
+  if (swapping) {
+    const b = el("button", "add", "CHOOSE");
+    b.onclick = async () => {
+      if (b.textContent === "CHOOSE") { b.textContent = "CONFIRM"; return; }  // it changes the order, so two taps
+      b.disabled = true;
+      try { await ask("/line", {line: swapping.id, choice: "swap", product: p.id, qty: p.unit === swapping.unit ? swapping.n : "1"}); }
+      catch (e) { $("swap").firstChild.textContent = e.message; b.disabled = false; return; }
+      swap(null); seen = ""; go({screen: "orders"});
+    };
+    box.append(b); return box;
+  }
   if (!line) {
     const b = el("button", "add", "ADD"); b.setAttribute("aria-label", "Add " + p.name); b.onclick = () => change(p, 1);
     box.append(b); return box;
@@ -365,15 +387,31 @@ function orderCard(o) {
   for (const l of o.lines) {
     const li = el("li");
     const what = el("span", "", l.name + (l.added && at >= 0 ? " (added later)" : ""));
-    what.append(el("small", "each", l.each ? `${l.qty} × ${l.each}` : `Quantity ${l.qty}`));
-    li.append(what, el("span", "", l.amount || "At pickup"));
+    const working = el("small", "each", l.each ? `${l.qty} × ${l.each} ` : `Quantity ${l.qty}`);
+    if (l.mrp) working.append(el("s", "", "MRP " + l.mrp));
+    what.append(working);
+    li.append(what, el("span", "", l.missing ? "Not available" : l.amount || "At pickup"));
     lines.append(li);
+    if (l.missing && at >= 0) {
+      const ask_ = el("li", "gone"), remove = el("button", "", o.lines.length === 1 ? "Cancel order" : "Remove it"), other = el("button", "", "Choose another");
+      remove.onclick = async () => {
+        if (remove.dataset.sure !== "1") { remove.dataset.sure = "1"; remove.textContent = "Tap again"; return; }
+        remove.disabled = true;
+        try { await ask("/line", {line: l.id, choice: "remove"}); } catch (e) { remove.textContent = e.message; return; }
+        seen = ""; myOrders();
+      };
+      other.onclick = () => { swap(l); go({screen: "home"}); };
+      ask_.append(other, remove); lines.append(ask_);
+    }
   }
   const sum = el("div", "sum");
-  const priced = o.lines.length > o.unpriced;
+  const priced = o.priced > 0;
   sum.append(el("span", "", "Total"), el("span", "", !priced ? "Confirmed at pickup" : o.total + (o.unpriced ? " + pickup prices" : "")));
   c.append(lines);
-  if (o.status !== "rejected") c.append(sum);
+  if (o.status !== "rejected") {
+    c.append(sum);
+    if (o.saved) c.append(el("div", "saved", "Your savings: " + o.saved));
+  }
   // Only on the order that the next send will really join.
   if (waitingOrder && waitingOrder.id === o.id) {
     const more = el("button", "more", "Add more items");
@@ -381,6 +419,15 @@ function orderCard(o) {
     c.append(more);
   }
   return c;
+}
+
+// While a replacement is being picked, every ADD button reads CHOOSE.
+function swap(line) {
+  swapping = line;
+  $("swap").hidden = !line;
+  if (line) $("swap").firstChild.textContent = "Choose what to have instead of " + line.name;
+  document.querySelectorAll(".control").forEach(c => c.replaceWith(control(c.p)));
+  bar();
 }
 
 let seen = "";  // what My orders is showing, so it is redrawn only when the store changes something
@@ -480,7 +527,7 @@ function totals() {
 
 function bar() {
   const {sum, unpriced, count} = totals();
-  $("bar").hidden = !count;
+  $("bar").hidden = !count || !!swapping;
   document.body.classList.toggle("has-cart", !!count);
   if (!count) return;
   const thumbs = el("div", "thumbs"), text = el("div", "sum");
@@ -494,7 +541,7 @@ function basket(problem) {
   const lines = Object.values(cart);
   if (!lines.length) { if (history.state?.cart) history.back(); else $("cart").hidden = true; return; }
   const {sum, saved, unpriced} = totals();
-  const typed = $("cart").querySelector("input"); if (typed) customer = typed.value;
+  const typed = $("cart").querySelectorAll("input"); if (typed.length) [customer, phone] = [typed[0].value, typed[1].value];
   const scrolled = $("cart").querySelector(".body")?.scrollTop || 0;
   const panel = el("div", "panel"), title = el("div", "title"), close = el("button", "close", "Add more items"), body = el("div", "body");
   close.onclick = () => history.back();
@@ -512,14 +559,19 @@ function basket(problem) {
   const bill = el("div", "box bill");
   const line = (label, value, cls) => { const d = el("div", cls); d.append(el("span", "", label), el("span", "", value)); bill.append(d); };
   if (sum) line(unpriced ? "Priced items" : "Items", rupees(sum));
-  if (saved > 0) line("You save on MRP", rupees(saved), "save");
   if (unpriced) line("Priced at pickup", unpriced + (unpriced === 1 ? " item" : " items"));
   line("Total", unpriced ? (sum ? rupees(sum) + " + pickup prices" : "Confirmed at pickup") : rupees(sum), "total");
+  if (saved > 0) line("Your savings", rupees(saved), "save");
   body.append(bill);
 
   const who = el("div", "box"), label = el("label", "", "Your name for pickup"), name = el("input");
   name.value = customer; name.maxLength = 60; name.autocomplete = "name";
   label.append(name); who.append(label);
+  const numberLabel = el("label", "", "Your mobile number"), number = el("input");
+  name.required = number.required = true;
+  number.type = "tel"; number.inputMode = "numeric"; number.autocomplete = "tel-national"; number.maxLength = 20;
+  number.placeholder = "10-digit number"; number.value = phone;
+  numberLabel.append(number); who.append(numberLabel);
   if (waitingOrder) who.append(el("div", "pack", "Already in order #" + waitingOrder.id + ": " + waitingOrder.items.join(", ")));
   body.append(who);
 
@@ -528,9 +580,12 @@ function basket(problem) {
   foot.append(send);
   send.onclick = async () => {
     if (!name.value.trim()) { name.focus(); name.scrollIntoView({block: "center"}); return; }
+    let digits = number.value.replace(/\D/g, "");
+    if (digits.length > 10) digits = digits.slice(-10);
+    if (!/^[6-9]\d{9}$/.test(digits)) { number.setCustomValidity("Write your 10-digit mobile number"); number.reportValidity(); number.scrollIntoView({block: "center"}); number.oninput = () => number.setCustomValidity(""); return; }
     send.disabled = true; send.textContent = "Sending…";
     try {
-      const data = await ask("/order", {name: name.value.trim(), items: lines.map(l => ({id: l.p.id, qty: String(l.qty)}))});
+      const data = await ask("/order", {phone: digits, name: name.value.trim(), items: lines.map(l => ({id: l.p.id, qty: String(l.qty)}))});
       cart = {}; localStorage.removeItem(key); bar(); refresh();
       lines.forEach(l => document.querySelectorAll(`.control[data-id="${l.p.id}"]`).forEach(c => c.replaceWith(control(l.p))));
       const done = el("button", "big", "Back to chat"), end = el("div", "foot"), said = el("div", "body"), box = el("div", "box");
@@ -595,9 +650,21 @@ function lock(chat) {
   box.hidden = false;
 }
 
+$("swap").lastChild.onclick = () => swap(null);
+
 ask("/open", {}).then(() => get("/shop")).then(data => {
   waitingOrder = data.order; categories = data.categories; customer = data.name || "";
   $("store").textContent = data.store; document.title = data.store;
+  phone = data.phone || "";
+  if (data.address || data.store_phone) {
+    const box = $("reach");
+    if (data.address) box.append(el("div", "", "📍 " + data.address));
+    if (data.store_phone) {
+      const call = el("a", "", "📞 " + data.store_phone); call.href = "tel:" + data.store_phone.replace(/[^\d+]/g, "");
+      box.append(call);
+    }
+    box.hidden = false;
+  }
   if (data.notice) $("sub").textContent = data.notice;
   // A reload lands on the home screen.
   history.replaceState({screen: "home"}, "");

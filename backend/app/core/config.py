@@ -17,6 +17,8 @@ def _load_env() -> None:
 _load_env()
 
 STORE_NAME = os.environ.get("STORE_NAME", "")
+STORE_ADDRESS = os.environ.get("STORE_ADDRESS", "")  # shown to customers; left out until set
+STORE_PHONE = os.environ.get("STORE_PHONE", "")
 VAR_DIR = Path(os.environ.get("SANG_VAR_DIR", ROOT / "var"))
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "true").lower() != "false"
 SESSION_HOURS = 12

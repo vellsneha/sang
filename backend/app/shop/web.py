@@ -23,12 +23,13 @@ import urllib.request
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from typing import Literal
 from urllib.parse import parse_qsl
 
 import certifi
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from PIL import Image
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
@@ -39,7 +40,7 @@ from app.db.core import Session
 from app.db.models_core import Category, Order, Product, Store
 from app.db.models_marketing import Offer
 from app.marketing.render import money
-from app.shop import feedback, stock
+from app.shop import changes, feedback, stock
 from app.shop import service as shop
 
 log = logging.getLogger("uvicorn.error")
@@ -74,12 +75,12 @@ def token(store_id: int, customer: str, now: float | None = None) -> str:
     return f"{body}.{_sign(body)}"
 
 
-def _who(value: str) -> tuple[int, str]:
+def _who(value: str, old_is_fine: bool = False) -> tuple[int, str]:
     body, _, signature = value.partition(".")
     if not hmac.compare_digest(signature.encode(), _sign(body).encode()):
         raise HTTPException(404)
     store_id, customer, expires = json.loads(base64.urlsafe_b64decode(body))
-    if expires < time.time():
+    if expires < time.time() and not old_is_fine:
         raise HTTPException(410, "This link has expired. Ask the chat for a new one.")
     return store_id, customer
 
@@ -202,9 +203,70 @@ def link(store_id: int, customer: str) -> str:
     return f"{base}/s/{token(store_id, customer)}" if base else ""
 
 
+# One address for every Telegram customer, behind the Shop button and Browse items. It never expires:
+# Telegram signs who opened it, and that person is sent on to their own link.
+MENU = """<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>Shop</title>
+<body style="font:15px system-ui;padding:32px;text-align:center"><p id="say">Opening the shop…</p>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+fetch("/s/menu/enter", {method: "POST", headers: {"content-type": "application/json"},
+  body: JSON.stringify({data: window.Telegram?.WebApp?.initData || ""})})
+  .then(r => r.ok ? r.json() : Promise.reject())
+  .then(d => location.replace(d.path + location.hash))
+  .catch(() => document.getElementById("say").textContent = "Open the shop from your chat with the store.");
+</script>"""
+
+
+class Entry(BaseModel):
+    data: str = Field(max_length=4000)
+
+
+def menu_url() -> str:
+    base = os.environ.get("SHOP_PUBLIC_URL", "").strip().rstrip("/") or public_url()
+    return f"{base}/s/menu" if base else ""
+
+
+@app.get("/s/menu", response_class=HTMLResponse)
+def menu():
+    return HTMLResponse(MENU, headers=HEADERS)
+
+
+@app.post("/s/menu/enter")
+def enter(entry: Entry):
+    from app.bot import telegram
+
+    try:
+        person = int(json.loads(dict(parse_qsl(entry.data))["user"])["id"])
+    except (KeyError, TypeError, ValueError):
+        raise HTTPException(401, "Open the shop from your chat with the store.") from None
+    with Session() as db:
+        # Nothing is looked up or made until Telegram's signature has been checked.
+        found = _telegram_says(entry.data, f"tg-{person}") and telegram.shopper(db, person)
+        if not found:
+            raise HTTPException(401, "Open the shop from your chat with the store.")
+        user, customer = found
+        return {"path": f"/s/{token(user.store_id, customer)}"}
+
+
+OLD_LINK = """<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>Shop</title>
+<body style="font:16px system-ui;padding:40px 24px;text-align:center"><h2>This link is old</h2>
+<p>Get a fresh one from your chat with the store.</p>{button}"""
+
+
 @app.get("/s/{value}", response_class=HTMLResponse)
-def page(value: str):
-    _who(value)
+def page(value: str, request: Request):
+    store_id, customer = _who(value, old_is_fine=True)
+    try:
+        _who(value)
+    except HTTPException:
+        # The phone that used this link before goes straight in, so an old button in the chat keeps working.
+        if _known(request, store_id, customer):
+            return RedirectResponse(f"/s/{token(store_id, customer)}", 303, headers=HEADERS)
+        chat = start_link(customer)
+        button = f'<a href="{chat}" style="font-weight:700">Open my chat</a>' if chat else ""
+        return HTMLResponse(OLD_LINK.replace("{button}", button), 410, headers=HEADERS)
     return HTMLResponse((Path(__file__).parent / "page.html").read_text(), headers=HEADERS)
 
 
@@ -232,10 +294,20 @@ def front(value: str, request: Request, response: Response):
         order = waiting and {"id": waiting.id, "items": [
             f"{li.name} {li.qty.normalize():f} kg" if li.unit == "kg" else f"{li.name} × {li.qty.normalize():f}"
             for li in waiting.lines]}
-        return {"store": db.get(Store, store_id).name, "notice": stock.notice(),
+        mine = shop._chat(db, store_id, customer)["phone"]
+        return {"phone": mine, "address": config.STORE_ADDRESS, "store_phone": config.STORE_PHONE,
+                "store": db.get(Store, store_id).name, "notice": stock.notice(),
                 "name": shop._chat(db, store_id, customer)["name"],
                 "order": order,
                 "categories": [{"id": i, "name": name, "image": pictures.get(i, 0)} for i, name, _ in rows]}
+
+
+def _sums(have: list) -> dict:
+    """The total of what will be handed over, and how many of those items have a price."""
+    priced = [li.qty * li.unit_price for li in have if li.unit_price is not None]
+    saved = sum((shop.saving(li.qty, li.unit_price, li.mrp) for li in have), Decimal())
+    return {"saved": money(saved) if saved else "", "total": money(sum(priced, Decimal())),
+            "priced": len(priced), "unpriced": len(have) - len(priced)}
 
 
 @app.get("/s/{value}/orders")
@@ -253,14 +325,47 @@ def my_orders(value: str, request: Request, response: Response):
         products = {p.id: p for p in db.scalars(select(Product).where(Product.id.in_(ids)))}
         return {"orders": [{
             "id": order.id, "status": order.status, "placed": int(at),
-            "lines": [{"name": li.name, "added": li.added, "category": products[li.product_id].category_id,
+            "lines": [{"id": li.id, "missing": li.missing, "unit": li.unit, "n": f"{li.qty.normalize():f}",
+                       "name": li.name, "added": li.added, "category": products[li.product_id].category_id,
                        "image": li.product_id if products[li.product_id].image_file else 0,
                        "qty": f"{li.qty.normalize():f} kg" if li.unit == "kg" else f"{li.qty.normalize():f}",
                        "each": "" if li.unit_price is None else money(li.unit_price),
+                       "mrp": money(li.mrp) if shop.saving(li.qty, li.unit_price, li.mrp) else "",
                        "amount": "" if li.unit_price is None else money(li.qty * li.unit_price)}
                       for li in order.lines],
-            "total": money(sum((li.qty * li.unit_price for li in order.lines if li.unit_price is not None), Decimal())),
-            "unpriced": sum(li.unit_price is None for li in order.lines)} for order, at in found]}
+            **_sums([li for li in order.lines if not li.missing])} for order, at in found]}
+
+
+class Answer(BaseModel):
+    line: int
+    choice: Literal["remove", "swap"]
+    product: int = 0
+    qty: str = Field("1", max_length=8)
+
+
+@app.post("/s/{value}/line")
+def answer_missing(value: str, answer: Answer, request: Request):
+    """What to do about an item the store does not have."""
+    store_id, customer = _who(value)
+    _own_phone(request, store_id, customer)
+    with Session() as db:
+        found = changes.find(db, store_id, customer, answer.line)
+        if not found:
+            raise HTTPException(409, changes.DONE)
+        if answer.choice == "remove":
+            message = changes.remove(db, *found)
+        else:
+            product = stock.sold(db, store_id, answer.product)
+            try:
+                qty = Decimal(answer.qty)
+                usable = product and qty.is_finite() and shop._valid(product, qty)
+            except InvalidOperation:
+                usable = False
+            if not usable:
+                raise HTTPException(422, "That item is not available. Choose another.")
+            message = changes.swap(db, *found, {product.id: qty})
+    tell(customer, message)
+    return {"message": message}
 
 
 def _card(db, product: Product) -> dict:
@@ -336,6 +441,7 @@ class Line(BaseModel):
 
 class Basket(BaseModel):
     name: str = Field(min_length=1, max_length=60)
+    phone: str = Field(min_length=10, max_length=20)
     items: list[Line] = Field(min_length=1, max_length=60)
 
 
@@ -356,21 +462,24 @@ def chat_link(customer: str) -> str:
     return f"whatsapp://send?phone={_chat_number[0]}"
 
 
-def tell(customer: str, message: str) -> bool:
-    """Send a message to the customer's own chat."""
+def tell(customer: str, message: str, buttons: list[tuple[str, str]] | tuple = ()) -> bool:
+    """Send a message to the customer's own chat, with any (id, title) buttons to answer it."""
+    reply = {"type": "text", "text": message}
+    if buttons:
+        reply = {"type": "buttons", "text": message, "buttons": [{"id": b, "title": t} for b, t in buttons]}
     try:
         if customer.startswith("test-wa-"):
             from app.bot import kapso
 
             numbers = kapso._call("GET", f"{kapso.API}/platform/v1/whatsapp/phone_numbers")["data"]
             number = next(n["phone_number_id"] for n in numbers if n.get("kind") == "sandbox")
-            for reply in kapso.with_feedback([{"type": "text", "text": message}]):
-                kapso._send(number, customer.removeprefix("test-wa-"), reply)
+            for part in kapso.with_feedback([reply]):
+                kapso._send(number, customer.removeprefix("test-wa-"), part)
         elif customer.startswith(("test-tg-", "tg-")):
             from app.bot import telegram
 
             telegram._bot = "shop"
-            telegram._call("sendMessage", {"chat_id": int(customer.rsplit("-", 1)[1]), "text": message})
+            telegram._send(int(customer.rsplit("-", 1)[1]), reply)
         else:
             return False
     except Exception as error:  # an order is saved either way
@@ -416,7 +525,12 @@ def order(value: str, basket: Basket, request: Request, response: Response):
                 raise HTTPException(422, "An item or quantity is not available. Remove it and try again.")
             cart[product.id] = qty
         chat = shop._chat(db, store_id, customer)
-        chat.update(cart=cart, name=basket.name.strip() or "Customer")
+        name, phone = basket.name.strip(), shop.mobile(basket.phone)
+        if not name:
+            raise HTTPException(422, "Write your name for pickup.")
+        if not phone:
+            raise HTTPException(422, "Write your 10-digit mobile number.")
+        chat.update(cart=cart, name=name, phone=phone)
         replies = shop._place(db, store_id, customer, chat)
         thanks = replies[0]["text"]
     recent.append(time.time())

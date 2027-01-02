@@ -2,10 +2,12 @@
 
 import os
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import aliased
 
-from app.db.models_core import Product
+from app.db.models_core import Category, Product
+
+SPECIAL = "Kerala items"  # this category is on sale in full, on top of the limit
 
 
 def limit() -> int:
@@ -22,10 +24,18 @@ def top(store_id: int, count: int):
             .limit(count))
 
 
+def special(store_id: int):
+    """The ids of the products in the speciality category."""
+    return (select(Product.id).join(Category, Product.category_id == Category.id)
+            .where(Product.store_id == store_id, Category.name == SPECIAL, Product.mrp > 0))
+
+
 def on_sale(store_id: int) -> tuple:
     """The conditions for a product a customer may see and order."""
     mine = (Product.store_id == store_id, Product.is_active)
-    return (*mine, Product.id.in_(top(store_id, limit()))) if limit() else mine
+    if not limit():
+        return mine
+    return (*mine, or_(Product.id.in_(top(store_id, limit())), Product.id.in_(special(store_id))))
 
 
 def sold(db, store_id: int, product_id: int):
@@ -34,4 +44,4 @@ def sold(db, store_id: int, product_id: int):
 
 
 def notice() -> str:
-    return f"This is a demo: only {limit()} items are available." if limit() else ""
+    return f"This is a demo: only the top {limit()} items and {SPECIAL} are available." if limit() else ""
